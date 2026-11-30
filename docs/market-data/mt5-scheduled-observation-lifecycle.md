@@ -124,3 +124,7 @@ Modern Standby can suspend execution without the usual classic sleep event.
 Use available Task Scheduler and Kernel-Power records. Where a channel or a
 time bracket is missing, keep the timing or cause unresolved. An interrupted
 official capture requires a new explicit human decision before any new run.
+
+The [isolated network acquisition qualification](mt5-isolated-network-acquisition-qualification.md)
+can exercise downstream receipt recovery and causal availability over real
+loopback TCP. Provider reconnection and terminal acquisition require their own evidence.
