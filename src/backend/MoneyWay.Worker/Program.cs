@@ -67,7 +67,8 @@ internal static class WorkerEntryPoint
                 Console.CancelKeyPress += cancel;
                 try
                 {
-                    return await new Mt5ReceiptObservationCommand().ExecuteAsync(args, Console.Out, Console.Error, cancellation.Token);
+                    using var control = args.Contains("--stop-on-stdin-eof", StringComparer.Ordinal) ? Console.OpenStandardInput() : null;
+                    return await new Mt5ReceiptObservationCommand().ExecuteAsync(args, Console.Out, Console.Error, cancellation.Token, control);
                 }
                 finally
                 {

@@ -50,6 +50,142 @@ public sealed class Mt5ReceiptObservationTests
     private static int Count(JsonObject row, string name) => row[name]!.GetValue<int>();
     private static JsonObject Changes(JsonObject row) => row["changes"]!.AsObject();
 
+    private static readonly DateTimeOffset Deadline = new(2026, 11, 30, 16, 30, 0, TimeSpan.Zero);
+    private static string[] Scheduled(Fixture f, string passes = "3") =>
+        [.. f.Args(passes, "60000"), "--mode", "scheduled", "--deadline-utc", "2026-11-30T16:30:00Z"];
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("11:30")]
+    [InlineData("2026-11-30T11:30:00-05:00")]
+    public async Task ScheduledModeRequiresExplicitUtcBeforeAccessingPaths(string? value)
+    {
+        using var f = new Fixture();
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        var args = value is null ? Scheduled(f)[..^2] : [.. Scheduled(f)[..^1], value];
+        Assert.Equal(2, await new Mt5ReceiptObservationCommand().ExecuteAsync(args, output, error));
+        Assert.Contains("invalid_observation_arguments", error.ToString());
+        Assert.Empty(output.ToString());
+        Assert.Empty(Directory.GetFiles(f.State.DirectoryPath));
+    }
+
+    [Fact]
+    public async Task ExpiredScheduledDeadlineIsRejectedBeforeStartup()
+    {
+        using var f = new Fixture();
+        using var output = new StringWriter();
+        var clock = new ObservationClock(Deadline);
+        Assert.Equal(2, await new Mt5ReceiptObservationCommand(clock: clock).ExecuteAsync(Scheduled(f), output, TextWriter.Null));
+        var final = Assert.Single(Lines(output.ToString()));
+        Assert.Equal("deadline_expired_before_start", final["reason"]!.GetValue<string>());
+        Assert.Equal(Deadline, final["endedAtHostUtcCandidate"]!.GetValue<DateTimeOffset>());
+        Assert.Empty(Directory.GetFiles(f.State.DirectoryPath));
+    }
+
+    [Fact]
+    public async Task ValidScheduledDeadlineAllowsObservationWithoutAdmission()
+    {
+        using var f = new Fixture();
+        f.Source.Add();
+        using var output = new StringWriter();
+        var clock = new ObservationClock(Deadline.AddMinutes(-1));
+        Assert.Equal(0, await new Mt5ReceiptObservationCommand(clock: clock)
+            .ExecuteAsync(Scheduled(f, "1"), output, TextWriter.Null));
+        var rows = Lines(output.ToString());
+        Assert.Equal(2, rows.Length);
+        Assert.Equal("pass_limit", rows[1]["reason"]!.GetValue<string>());
+        Assert.True(Flag(rows[0], "receiptIntegrityValidated"));
+        Assert.False(Flag(rows[1], "canonicalReady"));
+        Assert.False(Flag(rows[1], "canonicalAdmissionPermitted"));
+        Assert.False(Flag(rows[1], "operationalSignal"));
+        Assert.False(File.Exists(f.Checkpoint));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DelayedExecutionRechecksAbsoluteUtcBeforeFirstPassOrFollowingWait(bool firstPass)
+    {
+        using var f = new Fixture();
+        f.Source.Add();
+        using var output = new StringWriter();
+        var reads = 0;
+        var clock = new ObservationClock(Deadline.AddSeconds(-2), firstPass ? 2 : 0);
+        var reader = new CallbackReader(() => reads++);
+        var command = new Mt5ReceiptObservationCommand(reader, (delay, _) =>
+        {
+            Assert.Equal(TimeSpan.FromSeconds(2), delay);
+            clock.AdvanceTo(Deadline.AddMinutes(30));
+            return Task.CompletedTask;
+        }, clock);
+        Assert.Equal(0, await command.ExecuteAsync(Scheduled(f), output, TextWriter.Null));
+        var final = Lines(output.ToString())[^1];
+        Assert.Equal("deadline_reached", final["reason"]!.GetValue<string>());
+        Assert.Equal(firstPass ? 0 : 1, reads);
+        Assert.Equal(reads, Count(final, "completedPasses"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ScheduledDeadlineBoundsInFlightInspectionOrCancellableWait(bool blockInspection)
+    {
+        using var f = new Fixture();
+        f.Source.Add();
+        using var output = new StringWriter();
+        using var blockedInspection = new ManualResetEventSlim();
+        var operationEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var waitCancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var readerReleased = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var clock = new ObservationClock(Deadline.AddSeconds(-2));
+        var reader = new CallbackReader(() =>
+        {
+            if (!blockInspection) return;
+            operationEntered.SetResult();
+            blockedInspection.Wait(TimeSpan.FromSeconds(15));
+            readerReleased.SetResult();
+        });
+        var command = new Mt5ReceiptObservationCommand(reader, async (delay, token) =>
+        {
+            Assert.Equal(TimeSpan.FromSeconds(2), delay);
+            operationEntered.SetResult();
+            try { await Task.Delay(Timeout.InfiniteTimeSpan, token); }
+            finally { waitCancelled.SetResult(); }
+        }, clock);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var execution = command.ExecuteAsync(Scheduled(f), output, TextWriter.Null, timeout.Token);
+        try
+        {
+            await operationEntered.Task.WaitAsync(timeout.Token);
+            clock.AdvanceTo(Deadline);
+            Assert.Equal(0, await execution.WaitAsync(timeout.Token));
+            var rows = Lines(output.ToString());
+            Assert.Equal(blockInspection ? 1 : 2, rows.Length);
+            Assert.Equal("deadline_reached", rows[^1]["reason"]!.GetValue<string>());
+            if (blockInspection) Assert.False(readerReleased.Task.IsCompleted);
+            else await waitCancelled.Task.WaitAsync(timeout.Token);
+        }
+        finally
+        {
+            blockedInspection.Set();
+            if (blockInspection) await readerReleased.Task.WaitAsync(timeout.Token);
+        }
+    }
+
+    private sealed class ObservationClock(DateTimeOffset start, int readsBeforeJump = 0) : TimeProvider
+    {
+        private long ticks = start.UtcTicks;
+        private int reads;
+        public void AdvanceTo(DateTimeOffset now) => Interlocked.Exchange(ref ticks, now.UtcTicks);
+        public override DateTimeOffset GetUtcNow()
+        {
+            if (readsBeforeJump > 0 && Interlocked.Increment(ref reads) > readsBeforeJump)
+                return Deadline;
+            return new DateTimeOffset(Interlocked.Read(ref ticks), TimeSpan.Zero);
+        }
+    }
+
     [Fact]
     public async Task PinnedRangeIgnoresEarlierFilesAndNeverOffersAcknowledgment()
     {

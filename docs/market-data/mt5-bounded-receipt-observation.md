@@ -62,8 +62,9 @@ the anchor remains outside the checked range.
 
 This mode never offers acknowledgment and uses the same source identity and
 integrity checks for observations within the range. The observer remains
-bounded by its pass limit. Use a separate operational deadline if the
-observation must end at a specific wall-clock instant. The anchor and
+bounded by its pass limit. Scheduled observation also requires an
+[absolute operational deadline and supervised Windows containment](mt5-scheduled-observation-lifecycle.md).
+The anchor and
 observed sequence numbers do not authenticate UTC or source publication.
 
 The output schema is `moneyway.mt5-receipt-observation`, version 1. Each completed
