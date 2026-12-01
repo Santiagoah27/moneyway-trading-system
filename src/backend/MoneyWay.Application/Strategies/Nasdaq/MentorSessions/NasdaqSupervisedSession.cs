@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using MoneyWay.Application.Strategies.Nasdaq.ReplayInputs;
 
 namespace MoneyWay.Application.Strategies.Nasdaq.MentorSessions;
@@ -41,6 +44,10 @@ public static class NasdaqSupervisedSessionPolicy
 {
     public static readonly TimeZoneInfo Zone = TimeZoneInfo.FindSystemTimeZoneById("America/Bogota");
     public static DateOnly TradingDay(DateTimeOffset time) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(time, Zone).DateTime);
+    public static string SessionKey(NasdaqDemoSessionIdentity identity) =>
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n',
+            identity.StrategyId.Value, identity.StrategyVersion.Value, identity.ProviderId.Value, identity.Symbol.Value,
+            identity.TradingDay.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)))));
     public static NasdaqSupervisedSessionState Project(IReadOnlyList<NasdaqSupervisedSessionEvent> events, string hash, DateTimeOffset now)
     {
         if (events.Count == 0) throw new ArgumentException("A persisted session-open event is required.");
