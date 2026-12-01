@@ -20,6 +20,20 @@ and the [production receipt cut](nasdaq-prospective-receipt-cut-diagnostic-v1.md
 - The Job Object owns only the observer. The supervisor observes one Worker,
   closes it once through the adapter and requires a matching count and final
   record. Early, forced, incomplete or cancelled exits cannot satisfy cutoff.
+- Receipt discovery stops at the first of the exclusive UTC cutoff and the
+  projected monotonic cutoff. The Worker independently checks the UTC cutoff
+  before inspecting and before publishing. Any observation pass timestamped
+  at or after cutoff blocks acceptance. During natural finalization the
+  supervisor never adds discoveries, even if the host clock moves backward.
+- The supervisor leaves the control pipe open for at most five monotonic
+  seconds from that boundary to observe the Worker's own deadline exit. This
+  budget absorbs scheduling latency and a small disagreement between the
+  two clocks. It is limited to finalization. Operator stop and a wall-clock
+  lag that places the UTC cutoff beyond the remaining budget trigger normal
+  controlled shutdown immediately. On timeout, the adapter keeps its
+  existing five-second EOF cancellation and five-second forced-exit
+  verification budgets. Timeout, clock disagreement and forced termination
+  preserve the actual outcome and cannot satisfy natural cutoff.
 - The first locally discovered receipt in each half-open milestone window is
   pinned by sequence and hash. Preparation uses `[preparation, evaluation)`;
   evaluation uses `[evaluation, cutoff)`. The last recorded receipt before
@@ -72,6 +86,10 @@ a real Task Scheduler parent Job and executes the staged command.
 `Invoke-SyntheticProspectiveCaptureTask.ps1` runs and removes the on-demand
 synthetic Interactive/Limited task. Use a short evidence directory on Windows
 so the nested publish paths fit hosts without extended path support.
+Use a fresh evidence directory per run and vary `-IntervalMs` to exercise
+different positions of the Worker poll at cutoff. Run the deterministic
+ordering and boundary cases with
+`python -B tests/tools/test_prospective_capture_deadline.py`.
 The test source lives in a uniquely scoped fixture root. Qualification can
 bypass the physical AC preflight for that synthetic source only. Preserve the
 task XML and battery settings as part of the qualification evidence.

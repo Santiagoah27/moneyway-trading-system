@@ -73,26 +73,27 @@ def synthetic_child(original_launch, case, deadline):
                  "exitCode": 0, "reason": "pass_limit", "completedPasses": 0, "failedPasses": 0,
                  "deadlineUtc": (deadline + timedelta(seconds=1) if case == "invalid_session_end" else deadline).isoformat(),
                  "endedAtHostUtcCandidate": supervisor.now().isoformat(), **supervisor.SAFETY}
-        code = ("import time; time.sleep(60)" if case == "forced_termination" else
+        code = ("import time; time.sleep(120)" if case in ("forced_termination", "cutoff_hang") else
                 "raise SystemExit(7)" if case == "missing_session_end" else
                 f"print({json.dumps(json.dumps(final))}, flush=True)")
         return original_launch(job, [sys.executable, "-I", "-c", code], output, error, cwd)
     return launch
 
 
-def run_case(evidence, fixture, runtime, dotnet, case, staged_cli=False):
+def run_case(evidence, fixture, runtime, dotnet, case, staged_cli=False, interval_ms=500):
     root, source = make_root(evidence, case)
     publish(fixture, source, 1, case)
     base = supervisor.now()
     preflight, begin, prep, evaluation, cutoff = (
-        base + timedelta(seconds=seconds) for seconds in (-2, 15, 19, 25, 36))
-    plan_hash = stage(root, source, dotnet, runtime, make_plan(preflight, begin, prep, evaluation, cutoff))
+        base + timedelta(seconds=seconds) for seconds in (-2, 25, 29, 37, 52))
+    plan = make_plan(preflight, begin, prep, evaluation, cutoff) | {"observerIntervalMs": interval_ms}
+    plan_hash = stage(root, source, dotnet, runtime, plan)
     deployment = supervisor.Deployment(root, plan_hash)
     source_log = root.parent / "publication.ndjson"
     stop = threading.Event()
 
     def feed():
-        schedule = [(begin - timedelta(seconds=3), 2), (prep + timedelta(seconds=1), 3),
+        schedule = [(begin - timedelta(seconds=8), 2), (prep + timedelta(seconds=1), 3),
                     (evaluation + timedelta(seconds=1), 4), (evaluation + timedelta(seconds=3), 5),
                     (evaluation + timedelta(seconds=5), 6), (evaluation + timedelta(seconds=7), 7),
                     (cutoff + timedelta(seconds=0.2), 8)]
@@ -137,9 +138,10 @@ def run_case(evidence, fixture, runtime, dotnet, case, staged_cli=False):
             args = [str(Path(sys.executable).with_name("python.exe")), "-B", str(root / supervisor.SCRIPT),
                     "--start", "--plan-sha256", plan_hash]
             with (root.parent / "launcher.stdout").open("xb") as output, (root.parent / "launcher.stderr").open("xb") as error:
-                code = subprocess.run(args, stdout=output, stderr=error, timeout=50, check=False,
+                code = subprocess.run(args, stdout=output, stderr=error, timeout=90, check=False,
                                       creationflags=subprocess.CREATE_NO_WINDOW).returncode
-        elif case in ("containment_failure", "forced_termination", "early_exit", "missing_session_end", "invalid_session_end"):
+        elif case in ("containment_failure", "forced_termination", "cutoff_hang", "early_exit",
+                      "missing_session_end", "invalid_session_end"):
             with patch.object(adapter, "_launch", synthetic_child(adapter._launch, case, cutoff)):
                 code = supervisor.Capture(deployment).run()
         elif case == "report_hash_mismatch":
@@ -172,6 +174,12 @@ def run_case(evidence, fixture, runtime, dotnet, case, staged_cli=False):
         if case == "positive":
             assert readiness["reachedScheduledCutoff"] and readiness["checkpointUnchanged"]
             assert readiness["observerPasses"] > 0 and readiness["observerFailedPasses"] == 0
+            assert readiness["observerLatePasses"] == 0
+            journal = (root / "receipt-discoveries.ndjson").read_bytes()
+            assert (root / "final-receipt-discoveries.ndjson").read_bytes() == journal
+            assert all(supervisor.instant(row["observedAtHostUtcCandidate"]) < cutoff
+                       for row in supervisor.complete_lines(root / "receipt-discoveries.ndjson"))
+            assert (root / "final-receipt-cut-post.json").is_file()
             assert read(root / "observer-launch.json")["baseline"]["sequence"] == 2
             assert read(root / "observer-end.json")["sessionEnd"]["reason"] == "deadline_reached"
             assert [read(root / f"{name}-pin.json")["sequence"] for name in supervisor.MILESTONES] == [3, 4, 7]
@@ -191,12 +199,13 @@ def run_case(evidence, fixture, runtime, dotnet, case, staged_cli=False):
             assert readiness["receiptVerificationErrors"]
         elif case == "report_hash_mismatch":
             assert "diverged" in readiness["reportErrors"]["preparation-start"]
-        elif case in ("forced_termination", "missing_session_end", "invalid_session_end"):
+        elif case in ("forced_termination", "cutoff_hang", "missing_session_end", "invalid_session_end"):
             assert readiness["stopReason"] == "observer_incomplete_finalization"
             assert not readiness["reachedScheduledCutoff"]
-            if case == "forced_termination":
-                assert any(row["event"] == "worker_forced_exit_observed"
-                           for row in supervisor.complete_lines(root / "supervisor.ndjson"))
+            if case in ("forced_termination", "cutoff_hang"):
+                forced = next(row for row in supervisor.complete_lines(root / "supervisor.ndjson")
+                              if row["event"] == "worker_forced_exit_observed")
+                assert forced["requestedReason"] == ("natural_exit_timeout" if case == "cutoff_hang" else "operator_stop")
         elif case == "early_exit":
             assert readiness["stopReason"] == "observer_ended_early"
         elif case == "interrupted":
@@ -250,6 +259,7 @@ def verify_rejections(evidence, fixture, runtime, dotnet):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("mode", choices=("windows-positive", "negatives", "positive"))
+    parser.add_argument("--interval-ms", type=int, default=500)
     for name in ("evidence", "fixture", "runtime", "dotnet"):
         parser.add_argument(name, type=Path)
     args = parser.parse_args()
@@ -261,15 +271,15 @@ def main():
         assert adapter._is_in_job(kernel.GetCurrentProcess(), None, ctypes.byref(member))
         assert member.value
     if args.mode != "negatives":
-        run_case(*inputs, "positive", staged_cli=True)
+        run_case(*inputs, "positive", staged_cli=True, interval_ms=args.interval_ms)
     else:
         verify_rejections(*inputs)
         parallel = ("late_milestone", "missing_sequence", "invalid_predecessor", "corrupt_probe", "report_hash_mismatch", "fresh_changed")
-        with ThreadPoolExecutor(max_workers=3) as pool:
+        with ThreadPoolExecutor(max_workers=2) as pool:
             for job in [pool.submit(run_case, *inputs, case) for case in parallel]:
                 job.result()
         # These cases modify a test seam of the real Job adapter and run serially.
-        for case in ("containment_failure", "forced_termination", "early_exit", "missing_session_end",
+        for case in ("containment_failure", "forced_termination", "cutoff_hang", "early_exit", "missing_session_end",
                      "invalid_session_end", "interrupted"):
             run_case(*inputs, case)
     supervisor.write_once(args.evidence / f"{args.mode}-result.json", {"passed": True, "taskHostInJob": bool(member.value)})

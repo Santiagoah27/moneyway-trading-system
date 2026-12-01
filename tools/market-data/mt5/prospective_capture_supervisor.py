@@ -27,6 +27,8 @@ PLAN = "capture-plan.json"
 DLL = "MoneyWay.Worker.dll"
 RECEIPT_NAME = re.compile(r"record-([0-9]{12})\.json")
 SHA256 = re.compile(r"[0-9a-f]{64}")
+NATURAL_EXIT_SECONDS = 5
+NATURAL_EXIT_POLL_SECONDS = 0.1
 
 
 def now():
@@ -239,10 +241,10 @@ class Capture:
             self.pause(self.d.begin)
         raise RuntimeError("No verified fresh M1 receipt before observation start")
 
-    def discover(self, floor):
+    def discover(self, floor, elapsed_limit):
         for path in self.record_paths():
             sequence = int(RECEIPT_NAME.fullmatch(path.name)[1])
-            if now() >= self.d.cutoff:
+            if now() >= self.d.cutoff or time.monotonic() >= elapsed_limit:
                 break
             if sequence <= floor or sequence in self.discovered:
                 continue
@@ -252,7 +254,7 @@ class Capture:
                 self.problems[sequence] = type(error).__name__
                 continue
             observed = now()
-            if observed >= self.d.cutoff:
+            if observed >= self.d.cutoff or time.monotonic() >= elapsed_limit:
                 break
             row = {"sequence": sequence, "sha256": sha, "event": record["event"],
                    "observedAtHostUtcCandidate": observed.isoformat(), "monotonicNs": time.monotonic_ns()}
@@ -364,9 +366,30 @@ class Capture:
     def event(self, row):
         append(self.root / "supervisor.ndjson", row)
 
-    def pause(self, end):
+    def pause(self, end, elapsed_limit=None):
         interval = 0.25 if self.d.synthetic else 2
+        if elapsed_limit is not None:
+            interval = min(interval, elapsed_limit - time.monotonic())
         time.sleep(max(0, min(interval, (end - now()).total_seconds())))
+
+    def await_natural_exit(self, worker, elapsed_limit):
+        # The journal is frozen. Keep stdin open while the independent Worker
+        # deadline can still complete inside this monotonic shutdown budget.
+        limit = min(time.monotonic(), elapsed_limit) + NATURAL_EXIT_SECONDS
+        while True:
+            if self.cancel.exists():
+                return "operator_stop"
+            remaining = limit - time.monotonic()
+            wall_remaining = (self.d.cutoff - now()).total_seconds()
+            if wall_remaining > max(0, remaining):
+                return "monotonic_deadline"
+            if remaining < 0:
+                return "natural_exit_timeout"
+            if worker.poll() is not None:
+                return "scheduled_cutoff" if wall_remaining <= 0 else "observer_ended_early"
+            if remaining <= 0:
+                return "natural_exit_timeout"
+            time.sleep(min(NATURAL_EXIT_POLL_SECONDS, remaining))
 
     def observe(self, baseline, pool):
         args = [str(self.d.dotnet), str(self.d.worker), "mt5-receipt", "observe", "--source", str(self.d.source),
@@ -382,23 +405,25 @@ class Capture:
             self.started = started.isoformat()
             write_once(self.root / "observer-launch.json", {"pid": worker.pid, "baseline": baseline,
                         "startedAtHostUtcCandidate": self.started, "deadlineUtc": worker.deadline.isoformat()})
-            while now() < self.d.cutoff:
+            while True:
                 if self.cancel.exists():
                     reason = "operator_stop"
                     break
-                if time.monotonic() >= elapsed_limit:
-                    reason = "monotonic_deadline"
+                if now() >= self.d.cutoff or time.monotonic() >= elapsed_limit:
+                    reason = self.await_natural_exit(worker, elapsed_limit)
                     break
-                self.discover(baseline["sequence"])
                 if worker.poll() is not None:
                     reason = "observer_ended_early"
                     break
+                self.discover(baseline["sequence"], elapsed_limit)
+                if now() >= self.d.cutoff or time.monotonic() >= elapsed_limit:
+                    continue
                 self.milestones(pool, baseline)
                 if time.monotonic() >= next_heartbeat:
                     self.event({"event": "heartbeat", "hostUtcCandidate": now().isoformat(),
                                 "receiptsObserved": len(self.discovered)})
                     next_heartbeat = time.monotonic() + 60
-                self.pause(self.d.cutoff)
+                self.pause(self.d.cutoff, elapsed_limit)
         except Exception:
             reason = "supervisor_error"
             raise
@@ -415,11 +440,14 @@ class Capture:
         failed = sum(row.get("exitCode") != 0 for row in passes)
         final_matches = (final is not None and completed and final.get("completedPasses") == len(passes)
                          and final.get("failedPasses") == failed and completed[-1] == final)
-        natural = (final_matches and final["reason"] == "deadline_reached"
+        late_passes = sum(instant(row["passCompletedAtHostUtcCandidate"]) >= self.d.cutoff for row in passes)
+        natural = (final_matches and final["reason"] == "deadline_reached" and not late_passes
                    and reason in ("scheduled_cutoff", "observer_ended_early")
                    and instant(final["endedAtHostUtcCandidate"]) >= self.d.cutoff)
         if not final_matches:
             reason = "observer_incomplete_finalization"
+        elif late_passes:
+            reason = "observer_late_passes"
         elif natural:
             reason = "scheduled_cutoff"
         elif reason == "scheduled_cutoff":
@@ -448,7 +476,8 @@ class Capture:
                  "startedAtHostUtcCandidate": self.started, "workerSessionEnd": final,
                  "scheduledCutoffUtc": self.d.cutoff.isoformat(), "stopReason": reason,
                  "reachedScheduledCutoff": natural, "observerPasses": len(passes), "observerFailedPasses": failed,
-                 "checkpointUnchanged": checkpoint_unchanged, "reportErrors": report_errors,
+                 "observerLatePasses": late_passes, "checkpointUnchanged": checkpoint_unchanged,
+                 "reportErrors": report_errors,
                  "historicalAvailability": "unresolved", "providerClosure": "unresolved", **SAFETY}
         write_once(self.root / "final-readiness.json", readiness)
         accepted = (natural and passes and failed == 0 and len(results) == len(MILESTONES)

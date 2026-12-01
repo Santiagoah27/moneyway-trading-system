@@ -1,7 +1,8 @@
 param(
     [Parameter(Mandatory)][string]$EvidenceDirectory,
     [Parameter(Mandatory)][string]$FixtureDirectory,
-    [Parameter(Mandatory)][string]$RuntimeDirectory
+    [Parameter(Mandatory)][string]$RuntimeDirectory,
+    [ValidateRange(1, 60000)][int]$IntervalMs = 500
 )
 
 $ErrorActionPreference = 'Stop'
@@ -12,7 +13,7 @@ $script = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot 'test_prospective_
 $python = (Get-Command python.exe).Source
 $dotnet = (Get-Command dotnet.exe).Source
 $launcher = Join-Path $evidence 'synthetic-launcher.cmd'
-$command = '@"{0}" -B "{1}" windows-positive "{2}" "{3}" "{4}" "{5}" >"{2}\scheduler.stdout" 2>"{2}\scheduler.stderr"' -f $python,$script,$evidence,$fixture,$runtime,$dotnet
+$command = '@"{0}" -B "{1}" windows-positive "{2}" "{3}" "{4}" "{5}" --interval-ms {6} >"{2}\scheduler.stdout" 2>"{2}\scheduler.stderr"' -f $python,$script,$evidence,$fixture,$runtime,$dotnet,$IntervalMs
 if (Test-Path -LiteralPath $launcher) { throw 'Use a fresh qualification evidence directory' }
 [IO.File]::WriteAllLines($launcher, @($command, '@exit /b %ERRORLEVEL%'))
 $taskName = 'MoneyWay-Synthetic-FullCapture-' + [guid]::NewGuid().ToString('N')
@@ -20,7 +21,7 @@ $action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\cmd.exe" -A
 $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
 $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
 # This test is synthetic and on-demand. Allow the test to run even on battery.
-$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::FromMinutes(2))
+$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::FromMinutes(3))
 $registered = $false
 try {
     Register-ScheduledTask -TaskName $taskName -Action $action -Principal $principal -Settings $settings -Description 'Isolated synthetic prospective capture qualification' | Out-Null
@@ -28,7 +29,7 @@ try {
     Export-ScheduledTask -TaskName $taskName | Set-Content -LiteralPath (Join-Path $evidence 'synthetic-task.xml')
     $requested = Get-Date
     Start-ScheduledTask -TaskName $taskName
-    $limit = $requested.AddSeconds(72)
+    $limit = $requested.AddSeconds(110)
     do {
         Start-Sleep -Milliseconds 350
         $current = Get-ScheduledTask -TaskName $taskName
@@ -36,11 +37,20 @@ try {
     } until (($current.State -eq 'Ready' -and $info.LastRunTime -ge $requested.AddSeconds(-1)) -or (Get-Date) -ge $limit)
     [ordered]@{task=$taskName; exit=$info.LastTaskResult; state=$current.State.ToString();
         lastRun=$info.LastRunTime.ToString('o'); logon=$current.Principal.LogonType.ToString();
-        runLevel=$current.Principal.RunLevel.ToString(); batteryOverrideSyntheticOnly=$true} |
+        runLevel=$current.Principal.RunLevel.ToString(); intervalMs=$IntervalMs;
+        triggerCount=@($current.Triggers | Where-Object { $_ }).Count; restartCount=$current.Settings.RestartCount;
+        batteryOverrideSyntheticOnly=$true} |
         ConvertTo-Json | Tee-Object -FilePath (Join-Path $evidence 'synthetic-task-result.json')
     if ($info.LastTaskResult -ne 0 -or !(Test-Path -LiteralPath (Join-Path $evidence 'windows-positive-result.json'))) {
         Get-Content -LiteralPath (Join-Path $evidence 'scheduler.stderr') -ErrorAction SilentlyContinue
         throw 'Synthetic scheduled supervisor did not pass'
+    }
+    $launchFile = Get-ChildItem -LiteralPath $evidence -Recurse -File -Filter 'observer-launch.json'
+    if (@($launchFile).Count -ne 1) { throw 'Expected exactly one synthetic Worker launch' }
+    $launch = Get-Content -LiteralPath $launchFile.FullName -Raw | ConvertFrom-Json
+    if (Get-Process -Id $launch.pid -ErrorAction SilentlyContinue) { throw 'Synthetic Worker is still present' }
+    if (@($current.Triggers | Where-Object { $_ }).Count -ne 0 -or $current.Settings.RestartCount -ne 0) {
+        throw 'Unexpected trigger or retry on the synthetic task'
     }
 } finally {
     if ($registered) {
