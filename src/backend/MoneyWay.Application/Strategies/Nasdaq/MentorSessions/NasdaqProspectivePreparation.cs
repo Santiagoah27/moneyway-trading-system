@@ -110,12 +110,19 @@ public static class NasdaqProspectivePreparationProjection
         new(identity.StrategyId, identity.StrategyVersion, identity.ProviderId, identity.Symbol, []);
     public static NasdaqProspectivePreparationView View(NasdaqProspectivePreparationRecord record, string hash)
     {
-        var d = record.Evidence; d.Validate(record.Identity); var missing = new List<string>();
+        var d = record.Evidence;
+        d.Validate(record.Identity);
+        return new(record, hash, MissingDocumentaryInputs(d, record.Artifacts.Count > 0), AdmissibleInputs(record.Identity).Observations.Count);
+    }
+
+    internal static IReadOnlyList<string> MissingDocumentaryInputs(NasdaqProspectivePreparationDraft d, bool hasOriginalArtifact)
+    {
+        var missing = new List<string>();
         if (d.SourceProviderId is null || d.OriginalSymbol is null) missing.Add("ObservationSourceIdentityUnreported");
         if (d.Direction is null or "Unresolved" || d.H4Context is null or "Unresolved") missing.Add("HumanH4ContextSelectionMissingOrUnresolved");
         if (!d.H4ReviewReportedComplete) missing.Add("H4ReviewCompletionNotReported");
         if (!d.LiquidityReviewReportedComplete) missing.Add("LiquidityReviewCompletionNotReported");
-        if (d.ArtifactReference is null && record.Artifacts.Count == 0) missing.Add("OriginalArtifactReferenceMissing");
+        if (d.ArtifactReference is null && !hasOriginalArtifact) missing.Add("OriginalArtifactReferenceMissing");
         if (d.OriginalTime is null || d.OriginalClockDomain is null || d.TimePrecision == "Unknown") missing.Add("OriginalObservationTimingUnreported");
         if (d.HumanValidationStatus != "confirmed") missing.Add("HumanValidationRequired");
         if (!d.References.Any(r => r.Category == "Structure")) missing.Add("HumanStructuralReferenceMissing");
@@ -126,6 +133,6 @@ public static class NasdaqProspectivePreparationProjection
             if (r.Price is null && (r.LowerPrice is null || r.UpperPrice is null)) missing.Add("OriginalReferencePriceMissing:" + r.LocalReferenceId);
             if (r.HumanValidationStatus != "confirmed") missing.Add("ReferenceHumanValidationRequired:" + r.LocalReferenceId);
         }
-        return new(record, hash, missing, AdmissibleInputs(record.Identity).Observations.Count);
+        return missing;
     }
 }

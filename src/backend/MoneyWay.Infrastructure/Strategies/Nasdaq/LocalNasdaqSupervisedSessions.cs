@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -11,8 +10,7 @@ namespace MoneyWay.Infrastructure.Strategies.Nasdaq;
 public sealed partial class LocalNasdaqExecutionEvidenceStore
 {
     private sealed record SessionEnvelope(NasdaqSupervisedSessionEvent Event, string Sha256, int SchemaVersion = 1);
-    private static string SessionKey(NasdaqDemoSessionIdentity identity) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(
-        string.Join('\n', identity.StrategyId.Value, identity.StrategyVersion.Value, identity.ProviderId.Value, identity.Symbol.Value, identity.TradingDay.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)))));
+    private static string SessionKey(NasdaqDemoSessionIdentity identity) => NasdaqSupervisedSessionPolicy.SessionKey(identity);
     private static void SessionText(string? text)
     { if (string.IsNullOrWhiteSpace(text) || text != text.Trim() || text.Length > 2048 || text.Any(char.IsControl)) throw new ArgumentException("Explicit bounded operational identity/provenance required."); }
     private List<SessionEnvelope> ReadSessions(List<Envelope> captures)
