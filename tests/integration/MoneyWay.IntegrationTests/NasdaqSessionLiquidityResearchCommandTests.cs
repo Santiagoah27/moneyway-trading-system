@@ -22,6 +22,35 @@ public sealed class NasdaqSessionLiquidityResearchCommandTests : IDisposable
     private static int ContextSc(string input, string output) => new NasdaqSessionLiquidityResearchCommand().Execute(["nasdaq-session-liquidity", "--input", input, "--output", output, "--compare-context-sc"], TextWriter.Null, TextWriter.Null);
 
     [Fact]
+    public void PriorPivotScUsesOnlyPinnedDevelopmentAndProducesReproducibleArms()
+    {
+        const string filename = "nasdaq-prior-pivot-sc-v1.json";
+        int RunPivot(string input, string name, string cutoff = "2026-06-23T16:30:00Z") => new NasdaqSessionLiquidityResearchCommand().Execute(
+            ["nasdaq-session-liquidity", "--input", input, "--output", Path.Combine(owned, name),
+                "--compare-prior-pivot-sc-v1", "--cutoff-utc", cutoff], TextWriter.Null, TextWriter.Null);
+        Assert.Equal(0, RunPivot(ContextPath, "first"));
+        Assert.Equal(0, RunPivot(ContextPath, "second"));
+        var bytes = File.ReadAllBytes(Path.Combine(owned, "first", filename));
+        Assert.Equal(bytes, File.ReadAllBytes(Path.Combine(owned, "second", filename)));
+        using var doc = JsonDocument.Parse(bytes);
+        var research = doc.RootElement.GetProperty("research");
+        Assert.False(research.GetProperty("canonicalAdmissionPermitted").GetBoolean());
+        Assert.False(research.GetProperty("operationalSignal").GetBoolean());
+        Assert.Equal(new[] { "ContextualV1", "PriorPivot-1/1", "PriorPivot-2/2", "PriorPivot-3/3" },
+            research.GetProperty("arms").EnumerateArray().Select(arm => arm.GetProperty("id").GetString()));
+        Assert.Equal(0, RunPivot(ContextPath, "early", "2026-06-23T14:00:00Z"));
+        using var early = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(owned, "early", filename)));
+        Assert.Equal(new DateTimeOffset(2026, 6, 23, 14, 0, 0, TimeSpan.Zero),
+            early.RootElement.GetProperty("research").GetProperty("asOfUtc").GetDateTimeOffset());
+        Assert.Equal(2, RunPivot(ContextPath, "beyond", "2026-06-23T16:31:00Z"));
+
+        var edited = Path.Combine(owned, "unregistered.json");
+        File.WriteAllText(edited, File.ReadAllText(ContextPath) + "\n");
+        Assert.Equal(2, RunPivot(edited, "blocked"));
+        Assert.False(Directory.Exists(Path.Combine(owned, "blocked")));
+    }
+
+    [Fact]
     public void FrozenIndependentReviewSourceHasCompleteSessionsAndPreservesNativeIdentityWithoutLabels()
     {
         var data = Path.Combine(Root(), "src/frontend/moneyway-web/src/research/context/data/contextual-validation");
