@@ -157,8 +157,12 @@ public static class Rfc3161WitnessVerifier
     public static Rfc3161ChainResult VerifyChain(Rfc3161ProtocolResult result, X509Certificate2 root, bool online, int timeoutSeconds)
         => VerifyChainCore(result, root, DigiCertRootSha256, online, timeoutSeconds);
 
+    // The observation binding reports the retained path and archived revocation independently of the platform cache.
+    public static Rfc3161ChainResult VerifyOfflinePath(Rfc3161ProtocolResult result, X509Certificate2 root, int timeoutSeconds)
+        => VerifyChainCore(result, root, DigiCertRootSha256, false, timeoutSeconds, checkPlatformRevocation: false);
+
     internal static Rfc3161ChainResult VerifyChainCore(Rfc3161ProtocolResult result, X509Certificate2 root,
-        string rootPin, bool online, int timeoutSeconds)
+        string rootPin, bool online, int timeoutSeconds, bool checkPlatformRevocation = true)
     {
         if (timeoutSeconds is < 1 or > 30) throw new ArgumentOutOfRangeException(nameof(timeoutSeconds));
         if (!result.SignatureVerified || result.SignedTime is null || Mt5TimestampManifest.Hash(root.RawData) != rootPin)
@@ -166,7 +170,8 @@ public static class Rfc3161WitnessVerifier
         using var chain = new X509Chain();
         chain.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
         chain.ChainPolicy.CustomTrustStore.Add(root);
-        chain.ChainPolicy.RevocationMode = online ? X509RevocationMode.Online : X509RevocationMode.Offline;
+        chain.ChainPolicy.RevocationMode = !checkPlatformRevocation ? X509RevocationMode.NoCheck
+            : online ? X509RevocationMode.Online : X509RevocationMode.Offline;
         chain.ChainPolicy.RevocationFlag = X509RevocationFlag.ExcludeRoot;
         chain.ChainPolicy.VerificationFlags = X509VerificationFlags.NoFlag;
         chain.ChainPolicy.VerificationTime = result.SignedTime.GenTime.UtcDateTime;
@@ -177,14 +182,17 @@ public static class Rfc3161WitnessVerifier
         try
         {
             foreach (var certificate in certificates) chain.ChainPolicy.ExtraStore.Add(certificate);
-            var signer = certificates.Single(c => Mt5TimestampManifest.Hash(c.RawData) == result.SignerSha256);
+            var signer = certificates.FirstOrDefault(c => Mt5TimestampManifest.Hash(c.RawData) == result.SignerSha256);
+            if (signer is null) return new(false, false, "unresolved", ["tsa_signer_certificate_not_retained"], []);
             var passed = chain.Build(signer);
             var flags = chain.ChainStatus.Aggregate(X509ChainStatusFlags.NoError, (f, s) => f | s.Status);
             var nonRevocation = flags & ~(X509ChainStatusFlags.RevocationStatusUnknown | X509ChainStatusFlags.OfflineRevocation);
             var anchored = chain.ChainElements.Count > 0 && Mt5TimestampManifest.Hash(chain.ChainElements[^1].Certificate.RawData) == rootPin;
-            return new(anchored && nonRevocation == X509ChainStatusFlags.NoError, passed,
-                ClassifyRevocation(flags), chain.ChainStatus.Select(s => s.Status.ToString()).ToArray(),
-                chain.ChainElements.Select(e => e.Certificate.RawData).ToArray());
+            var path = chain.ChainElements.Select(e => e.Certificate.RawData).ToArray();
+            var retained = checkPlatformRevocation || path.SkipLast(1).All(der => certificates.Any(c => c.RawData.AsSpan().SequenceEqual(der)));
+            return new(anchored && retained && nonRevocation == X509ChainStatusFlags.NoError, checkPlatformRevocation && passed,
+                checkPlatformRevocation ? ClassifyRevocation(flags) : "platform_revocation_not_checked",
+                chain.ChainStatus.Select(s => s.Status.ToString()).ToArray(), path);
         }
         finally { foreach (var c in certificates) c.Dispose(); }
     }

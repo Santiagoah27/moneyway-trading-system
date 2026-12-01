@@ -783,6 +783,39 @@ The actual diagnostic has already used its one authorized external request.
 Omitting `--verify-bundle` would create a new POST and requires a new authorized
 execution. No MT5 session or Worker background service is needed for verification.
 
+### Offline binding to one native candle
+
+Add `--timeframe M1 --native-open-raw 1794863100` to the offline invocation
+above to select the historical-position M1 observation in receipt 643. Use a
+new output directory outside the source, original bundle, CRL directory and Git.
+Both selector options are required together. Binding requires `--verify-bundle`
+and offline revocation mode.
+
+The Worker reads the complete pinned predecessor chain starting at sequence 1
+and validates the selected receipt/probe bytes. It reconstructs the timestamp
+manifest V1 and compares it byte for byte with the original manifest. The
+selected timeframe and raw native opening must identify a candle in that
+exact pair. The report preserves the source, scope and cutoff, manifest
+hashes, receipt/run/poll and probe, native opening and position, and original
+OHLC literals. Later records and revisions are beyond the pinned cut.
+
+`observation-binding.json` reports the local observation/manifest binding,
+request association, signature, policy, pinned certificate path and archived
+revocation separately. Verification uses the original request and response
+DER. The pinned path uses retained token certificates at signed `genTime`.
+Archived CRLs are checked independently of the platform revocation cache.
+The code reads no prior verification summary or inventory, and it performs
+no network requests. Exit 0 in binding mode means the request-linked signature
+and protocol profile passed. Path and archived revocation outcomes have their
+own fields.
+
+Signed time and any signed accuracy are retained as witness metadata. The
+authorized UTC interval and conservative availability remain null. Provider
+authenticity, publication, native UTC mapping, candle finality and historical
+UTC availability remain unresolved. Both current and historical positions
+are diagnostic. Temporal admission, canonical readiness, canonical admission
+and operational signals remain disabled.
+
 The [synthetic suite](../../tests/integration/MoneyWay.IntegrationTests/Mt5TimestampWitnessTests.cs)
 uses generated certificates/tokens/CRLs for signature, nonce, imprint, ESS, EKU,
 expiry, policy, accuracy, revoked/stale/future/tampered CRL, transport and retention

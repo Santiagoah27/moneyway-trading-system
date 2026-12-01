@@ -13,7 +13,8 @@ public sealed class Mt5TimestampWitnessCommand
     private const string Usage = "mt5-timestamp-witness --source <absolute-directory> --through-sequence <N> --through-sha256 <hash> "
         + "--record <record-N.json> --record-sha256 <hash> --probe-sha256 <hash> --tsa <reviewed-uri> --timeout-seconds <1..30> "
         + "--trust-root <absolute-DER-file> --output <new-absolute-directory-outside-source-and-git> "
-        + "[--revocation-mode <offline|online>] [--verify-bundle <existing-absolute-directory>] [--crl-directory <absolute-directory>]";
+        + "[--revocation-mode <offline|online>] [--verify-bundle <existing-absolute-directory>] [--crl-directory <absolute-directory>] "
+        + "[--timeframe <M1|M5|H1|H4> --native-open-raw <integer> (offline bundle only)]";
     private static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower, WriteIndented = true };
 
     public async Task<int> ExecuteAsync(IReadOnlyList<string> args, TextWriter output, TextWriter error)
@@ -25,7 +26,8 @@ public sealed class Mt5TimestampWitnessCommand
             for (var i = 1; i < args.Count; i += 2)
                 if (i + 1 == args.Count || args[i] is not ("--source" or "--through-sequence" or "--through-sha256"
                     or "--record" or "--record-sha256" or "--probe-sha256" or "--tsa" or "--timeout-seconds"
-                    or "--trust-root" or "--output" or "--revocation-mode" or "--verify-bundle" or "--crl-directory") || !options.TryAdd(args[i], args[i + 1]))
+                    or "--trust-root" or "--output" or "--revocation-mode" or "--verify-bundle" or "--crl-directory"
+                    or "--timeframe" or "--native-open-raw") || !options.TryAdd(args[i], args[i + 1]))
                     throw new ArgumentException();
             string Required(string name) => options.TryGetValue(name, out var value) ? value : throw new ArgumentException();
             string Absolute(string name) => Path.IsPathFullyQualified(Required(name)) ? Path.GetFullPath(Required(name)) : throw new ArgumentException();
@@ -34,18 +36,31 @@ public sealed class Mt5TimestampWitnessCommand
             var timeout = int.Parse(Required("--timeout-seconds"), CultureInfo.InvariantCulture);
             var online = options.GetValueOrDefault("--revocation-mode", "offline") switch
             { "online" => true, "offline" => false, _ => throw new ArgumentException() };
+            var offline = options.ContainsKey("--verify-bundle");
+            var bindObservation = options.ContainsKey("--timeframe") || options.ContainsKey("--native-open-raw");
+            var nativeOpen = 0L;
+            if (bindObservation && (!offline || online || options.GetValueOrDefault("--timeframe") is not ("M1" or "M5" or "H1" or "H4")
+                || !long.TryParse(options.GetValueOrDefault("--native-open-raw"), NumberStyles.None, CultureInfo.InvariantCulture, out nativeOpen)))
+                throw new ArgumentException("Observation binding requires an offline bundle and one native candle selector.");
             if (!Rfc3161WitnessTransport.SupportedEndpoint(endpoint) || timeout is < 1 or > 30) throw new ArgumentException();
             GuardDestination(source, destination);
+            var crlDirectory = bindObservation && options.ContainsKey("--crl-directory") ? Absolute("--crl-directory") : null;
+            if (bindObservation)
+            {
+                GuardDestination(Absolute("--verify-bundle"), destination);
+                if (crlDirectory is not null) GuardDestination(crlDirectory, destination);
+            }
             using var root = X509CertificateLoader.LoadCertificate(ReadBounded(Absolute("--trust-root"), 16384));
             if (Mt5TimestampManifest.Hash(root.RawData) != Rfc3161WitnessVerifier.DigiCertRootSha256)
                 throw new ArgumentException("Trust anchor not in reviewed profile.");
-            var boundary = new Mt5ReceiptPrefixBoundary(long.Parse(Required("--through-sequence"), CultureInfo.InvariantCulture), Required("--through-sha256"));
+            var sequence = long.Parse(Required("--through-sequence"), CultureInfo.InvariantCulture);
+            if (bindObservation && sequence == 0) throw new ArgumentException("Observation binding requires a nonempty prefix.");
+            var boundary = new Mt5ReceiptPrefixBoundary(sequence, Required("--through-sha256"));
             var batch = new LocalMt5CollectorReceiptReader().ReadPrefix(source, boundary);
             var prefix = ValidatedMt5ReceiptPrefix.Select(batch, boundary).Prefix;
             if (prefix is null) { error.WriteLine("validated_prefix_unavailable_no_request_sent"); return 3; }
             var manifest = Mt5TimestampManifest.Create(prefix, Required("--record"), Required("--record-sha256"), Required("--probe-sha256"));
             byte[] request; byte[] response; Rfc3161TransportResult? transport = null;
-            var offline = options.ContainsKey("--verify-bundle");
             if (offline)
             {
                 if (online) throw new ArgumentException("Offline bundle verification cannot enable network revocation.");
@@ -56,6 +71,89 @@ public sealed class Mt5TimestampWitnessCommand
                 response = ReadBounded(Path.Combine(original, "response.tsr"), Rfc3161WitnessVerifier.MaxResponseBytes);
             }
             else { request = Rfc3161WitnessVerifier.CreateRequest(manifest); response = []; }
+
+            if (bindObservation)
+            {
+                var receipt = prefix.Records.Single(r => r.FileName == Required("--record"));
+                var acquisition = receipt.Observation!;
+                var frame = acquisition.Timeframes.SingleOrDefault(f => f.Timeframe == Required("--timeframe"));
+                var candle = frame?.Bars.SingleOrDefault(b => b.OpenTimeNative.Raw == nativeOpen);
+                if (acquisition.EvidenceKind != Mt5ReceiptEvidenceKind.AcquisitionSnapshot || candle is null)
+                {
+                    error.WriteLine("exact_native_candle_not_in_selected_pair");
+                    return 3;
+                }
+                var metadata = acquisition.Metadata;
+                var observation = new Mt5TemporalObservationIdentity(prefix.DirectoryScope, boundary, prefix.EvidenceManifestSha256,
+                    new(acquisition.Company, acquisition.Server, acquisition.NativeSymbol, acquisition.Demo),
+                    new(acquisition.RecordFile, acquisition.RecordSha256, metadata.Sequence, metadata.RunId, metadata.PollSequence, metadata.Event),
+                    metadata.ProbeFile!, metadata.ProbeSha256!, frame!.Timeframe, frame.PeriodSeconds, candle);
+                var verification = Rfc3161WitnessVerifier.Verify(manifest, request, response);
+                var path = Rfc3161WitnessVerifier.VerifyOfflinePath(verification, root, Math.Min(timeout, 5));
+                Directory.CreateDirectory(destination);
+                // Reserve the report before writing any derived CRL files, so concurrent runs cannot mix outputs.
+                using var report = new FileStream(Path.Combine(destination, "observation-binding.json"), FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                var revocation = crlDirectory is null ? null
+                    : await Rfc3161ArchivedRevocation.VerifyAsync(verification, path, crlDirectory, destination, timeout);
+                var diagnostic = new
+                {
+                    Schema = "moneyway.mt5-temporal-witness-observation-binding",
+                    Version = 1,
+                    DiagnosticOnly = true,
+                    ObservationBinding = "exact_native_observation_in_validated_pair",
+                    Observation = observation,
+                    ReceiptStatus = receipt.Status.ToString(),
+                    receipt.CompleteNativeSampleObserved,
+                    ManifestPairCoverage = "exact_reconstructed_manifest",
+                    ManifestSchema = "moneyway.mt5-receipt-pair-timestamp-subject",
+                    ManifestVersion = 1,
+                    ManifestSha256 = Mt5TimestampManifest.Hash(manifest),
+                    RequestSha256 = Mt5TimestampManifest.Hash(request),
+                    ResponseSha256 = Mt5TimestampManifest.Hash(response),
+                    verification.RequestLinked,
+                    verification.SignatureVerified,
+                    verification.PolicyRecognized,
+                    verification.SignerSubject,
+                    verification.SignerIssuer,
+                    verification.SignerSha256,
+                    SignedTime = verification.SignedTime is { } time ? new
+                    {
+                        time.OriginalGenTime, time.GenTime, time.FractionalSecondDigits,
+                        time.AccuracyMicroseconds, time.PolicyOid, time.SerialHex, time.Ordering
+                    } : null,
+                    verification.Diagnostics,
+                    path.PathToPinnedAnchor,
+                    PinnedRootSha256 = Rfc3161WitnessVerifier.DigiCertRootSha256,
+                    PinnedPathCertificateSha256 = path.PathToPinnedAnchor
+                        ? path.ChainCertificates.Select(der => Mt5TimestampManifest.Hash(der)).ToArray() : [],
+                    ArchivedRevocation = revocation,
+                    ArchivedRevocationStatus = revocation?.Status ?? "archived_revocation_evidence_not_supplied",
+                    WitnessTimeUncertainty = "unresolved",
+                    AuthorizedUtcInterval = (object?)null,
+                    ProviderAuthenticity = "unresolved",
+                    AuthenticatedPublication = "unresolved",
+                    NativeUtcMapping = "unresolved",
+                    ProviderFinality = "unresolved",
+                    HistoricalUtcAvailability = "unresolved",
+                    AtomicMultiTimeframeSnapshot = "unresolved",
+                    SelectionIntervalPropagation = "unresolved",
+                    OverallUtcUncertainty = "unresolved",
+                    WindowsClockAuthenticated = false,
+                    Mt5NativeUtcAuthenticated = false,
+                    CanonicalUtcConversionAuthorized = false,
+                    UtcConversionAuthenticated = false,
+                    ConservativeAvailableByUtc = (DateTimeOffset?)null,
+                    TemporalAdmissionSupported = false,
+                    CanonicalReady = false,
+                    CanonicalAdmissionPermitted = false,
+                    OperationalSignal = false
+                };
+                JsonSerializer.Serialize(report, diagnostic, Json);
+                report.Flush(true);
+                output.WriteLine(JsonSerializer.Serialize(diagnostic, Json));
+                return verification.RequestLinked && verification.SignatureVerified && verification.PolicyRecognized
+                    && verification.Diagnostics.Count == 0 ? 0 : 3;
+            }
 
             Directory.CreateDirectory(destination);
             Write("manifest.json", manifest); Write("request.tsq", request); Write("trust-root.cer", root.RawData);
