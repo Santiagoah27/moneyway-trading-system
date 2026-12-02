@@ -1,0 +1,185 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using MoneyWay.Application.Research.Nasdaq;
+using MoneyWay.Domain.MarketData;
+
+namespace MoneyWay.Worker;
+
+/// <summary>Projects raw October Development coordinates into separate, modeled research clocks.</summary>
+public sealed class NasdaqRetrospectiveDevelopmentCommand
+{
+    public const string SourceSchema = "moneyway.nasdaq-retrospective-raw.v1";
+    private const string Availability = "NominalBarCloseResearchOnly";
+    private const string OutputFile = "nasdaq-retrospective-development.json";
+    private static readonly DateTimeOffset RawStart = new(2026, 9, 24, 0, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset RawEnd = new(2026, 10, 31, 0, 0, 0, TimeSpan.Zero);
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        WriteIndented = true,
+        RespectRequiredConstructorParameters = true,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        Converters = { new JsonStringEnumConverter(allowIntegerValues: false) }
+    };
+    private static readonly DateOnly[] OctoberDevelopment = Enumerable.Range(1, 31)
+        .Select(day => new DateOnly(2026, 10, day))
+        .Where(date => date.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday)).ToArray();
+
+    private sealed record RawBar(long OriginalTime, decimal Open, decimal High, decimal Low, decimal Close, decimal TickVolume);
+    private sealed record RawFrame(string Timeframe, string OriginalSha256, string MetadataSha256, RawBar[] Bars);
+    private sealed record Packet(string Schema, string Provider, string Server, bool Demo, string Symbol,
+        string ClockRepresentation, NasdaqEvidenceExposure Exposure, DateOnly[] Sessions, RawFrame[] Frames);
+
+    public int Execute(IReadOnlyList<string> args, TextWriter output, TextWriter error)
+    {
+        try
+        {
+            if (args.Count != 7 || args[0] != "nasdaq-retrospective-development" || args[1] != "--packet"
+                || args[3] != "--sha256" || args[5] != "--output")
+                throw new ArgumentException("nasdaq-retrospective-development --packet <absolute-json> --sha256 <digest> --output <absolute-directory>");
+            var packet = JsonSerializer.Deserialize<Packet>(NasdaqEvidenceSources.ReadPinned(args[2], args[4]), Json)
+                ?? throw new ArgumentException("A raw research packet is required.");
+            if (packet.Schema != SourceSchema || packet.Provider != "OANDA Global Markets Limited"
+                || packet.Server != "OANDA_Global-Demo-1" || !packet.Demo || packet.Symbol != "US100"
+                || packet.ClockRepresentation != "UnshiftedCopyRatesRangeIntegers" || packet.Exposure != NasdaqEvidenceExposure.Development
+                || packet.Sessions is not { Length: > 0 } || packet.Sessions.Distinct().Count() != packet.Sessions.Length
+                || packet.Sessions.Except(OctoberDevelopment).Any())
+                throw new ArgumentException("Only raw, unshifted US100 Demo coordinates and October 2026 Development dates are allowed.");
+            if (packet.Frames is not { Length: 4 } || packet.Frames.Any(frame => frame is null || frame.Bars is not { Length: > 0 }
+                || !IsSha256(frame.OriginalSha256) || !IsSha256(frame.MetadataSha256))
+                || !NasdaqEvidenceCoverage.Timeframes.Keys.ToHashSet(StringComparer.Ordinal)
+                    .SetEquals(packet.Frames.Select(frame => frame.Timeframe)))
+                throw new ArgumentException("Pin one nonempty original and its metadata for each exact timeframe.");
+
+            var report = new
+            {
+                Schema = "moneyway.nasdaq-retrospective-development.v1",
+                PacketSha256 = args[4],
+                packet.Provider, packet.Server, packet.Symbol, packet.Exposure, packet.ClockRepresentation,
+                StrategyTimeZone = "America/Bogota",
+                AvailabilityModel = Availability,
+                OffsetSelection = "None",
+                TimestampEvidenceVerified = false,
+                AuthenticatedTemporalAvailability = false,
+                CanonicalReady = false,
+                CanonicalAdmissionPermitted = false,
+                OperationalSignal = false,
+                StandardEvaluation = "NotEvaluated",
+                SimulatedOutcomes = "NotEvaluated_NoCompatibleExecutionContract",
+                SourceInventory = packet.Frames.Select(frame => new
+                {
+                    frame.Timeframe, frame.OriginalSha256, frame.MetadataSha256, CandleCount = frame.Bars.Length,
+                    FirstOriginalTime = frame.Bars[0].OriginalTime, LastOriginalTime = frame.Bars[^1].OriginalTime
+                }).ToArray(),
+                Hypotheses = new[] { 0, 3, 2 }.Select(offset =>
+                {
+                    var id = $"copy-rates-offset-plus-{offset}-v1";
+                    var sources = packet.Frames.Select(frame => Project(frame, offset)).ToArray();
+                    var cuts = packet.Sessions.Order().Select(day =>
+                    {
+                        // Bogota uses UTC-05:00 throughout the authorized October 2026 scope.
+                        var preparation = new DateTimeOffset(day.ToDateTime(new TimeOnly(13, 0)), TimeSpan.Zero);
+                        var cutoff = preparation.AddMinutes(210);
+                        var h4Start = preparation.AddHours(-40);
+                        var prefix = sources.Select(source =>
+                        {
+                            var hours = source.Timeframe.Unit == TimeframeUnit.Minute ? 6 : source.Timeframe.Amount == 4 ? 40 : 15;
+                            var start = preparation.AddHours(-hours);
+                            var end = source.Timeframe == NasdaqEvidenceCoverage.Timeframes["H4"] ? preparation : cutoff;
+                            return new CandleSeries(source.ProviderId, source.Symbol, source.Timeframe,
+                                source.Candles.Where(candle => candle.OpenTimeUtc >= start && candle.CloseTimeUtc <= end));
+                        }).ToArray();
+                        var result = new CompareNasdaqH4LiquidityUseCase().Execute(new($"october-development-202610-{id}",
+                            day, cutoff, prefix, h4Start, $"{Availability}/{id}"));
+                        return new
+                        {
+                            result.OperatingDate,
+                            FirstProfileAbstentions = result.Arms.Where(arm => arm.H4 is not null).Select(arm => new
+                            {
+                                Profile = arm.Id,
+                                Reasons = arm.H4!.Direction is null ? [arm.H4.Status]
+                                    : arm.References == 0 ? ["NoEligibleH1LiquidityReference"]
+                                    : arm.Paths.Where(path => path.FirstBlock != "OppositeSideToPersistentStructure")
+                                        .Select(path => path.FirstBlock).Distinct().Order(StringComparer.Ordinal).ToArray()
+                            }).ToArray(),
+                            Result = Summarize(result)
+                        };
+                    }).ToArray();
+                    return new { Id = id, AssumedOffsetHours = offset, Cuts = cuts };
+                }).ToArray()
+            };
+            NasdaqEvidenceReadinessCommand.Publish(args[6], new Dictionary<string, string>
+            {
+                [OutputFile] = JsonSerializer.Serialize(report, Json) + "\n",
+            }, allowIdentical: true);
+            output.WriteLine(Path.Combine(args[6], OutputFile));
+            return 0;
+        }
+        catch (Exception e) when (e is ArgumentException or IOException or UnauthorizedAccessException or JsonException
+                                   or InvalidOperationException or FormatException or OverflowException)
+        {
+            error.WriteLine("Nasdaq retrospective Development packet rejected: " + e.Message);
+            return 2;
+        }
+    }
+
+    private static object Summarize(NasdaqH4LiquidityResearchReport result) => new
+    {
+        result.CandidateId, result.Version, result.DatasetId, result.ReplayCutoff, result.PreparationUtc,
+        result.Window, result.FrozenControl, result.FrozenControlOutcome, result.UnavailableLiquidityReferences,
+        Arms = result.Arms.Select(arm => new
+        {
+            arm.Id, arm.H4, arm.Inventory, arm.References, arm.Setups, arm.Triggers, arm.Pullbacks,
+            arm.Realignments, arm.StructuralSl, arm.StructuralTp, arm.BothReferences, arm.LongestChain, arm.FirstBlocks,
+            Paths = arm.Paths.Where(path => path.TakeId is not null).ToArray()
+        }).ToArray(),
+        DocumentaryPaths = result.DocumentaryPaths
+            .Where(path => path.Triggers.Count > 0 || path.FvgAnchoredMarketRealignmentId is not null)
+            .Select(path => new
+            {
+                path.EpisodeId, path.Configuration, path.Profile, path.TriggerOrdering, path.M1Outcome,
+                path.AssessmentUtc, path.MarketRealignmentId, path.FvgAnchoredMarketRealignmentId,
+                path.M5SourceGaps, path.M1SourceGaps,
+                Triggers = path.Triggers.Select(trigger => new
+                {
+                    trigger.ConfirmationId, trigger.MarketEventId, trigger.Kind, trigger.Direction,
+                    trigger.ConfirmedAtUtc, trigger.ValidityAtAssessment, trigger.OriginZone,
+                    trigger.OptionalFvgStatus, trigger.OptionalFvgs
+                }).ToArray()
+            }).ToArray(),
+        GeometryByMarketRealignmentId = result.GeometryByMarketRealignmentId.ToDictionary(pair => pair.Key, pair => new
+        {
+            EntryReference = pair.Value.Stops[0].CloseReference,
+            Stops = pair.Value.Stops.Select(stop => new
+            {
+                stop.Profile, stop.Direction, stop.Selected, stop.OnProtectiveSide, stop.DistancePoints,
+                stop.Outcome, stop.ReasonCode, stop.SourceGaps
+            }).ToArray(),
+            Targets = pair.Value.Targets.Select(target => new
+            {
+                target.Profile, target.TargetPrice, target.RewardDistancePoints, target.Outcome, target.ReasonCode,
+                Selected = target.Candidates.Where(candidate => target.SelectedIds.Contains(candidate.Id)).ToArray()
+            }).ToArray()
+        })
+    };
+
+    private static CandleSeries Project(RawFrame frame, int offset)
+    {
+        var timeframe = NasdaqEvidenceCoverage.Timeframes[frame.Timeframe];
+        var duration = NasdaqEvidenceCoverage.Duration(timeframe);
+        var provider = NasdaqEvidenceSources.Provider;
+        var symbol = NasdaqEvidenceSources.Instrument;
+        return new CandleSeries(provider, symbol, timeframe, frame.Bars.Select(raw =>
+        {
+            if (raw is null || raw.OriginalTime % (long)duration.TotalSeconds != 0)
+                throw new ArgumentException($"Off-grid raw {frame.Timeframe} opening coordinate.");
+            var coordinate = DateTimeOffset.FromUnixTimeSeconds(raw.OriginalTime);
+            if (coordinate < RawStart || coordinate + duration > RawEnd)
+                throw new ArgumentException($"Raw {frame.Timeframe} bar outside the authorized original range.");
+            var open = coordinate.AddHours(-offset);
+            return new Candle(provider, symbol, timeframe, open, open + duration, raw.Open, raw.High, raw.Low,
+                raw.Close, raw.TickVolume);
+        }));
+    }
+
+    private static bool IsSha256(string? value) => value is { Length: 64 } && value.All(Uri.IsHexDigit);
+}
