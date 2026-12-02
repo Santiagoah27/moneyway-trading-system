@@ -99,6 +99,62 @@ public sealed class H4CausalContextResearchTests
         Assert.Null(gap.SelectedScenario);
     }
 
+    [Theory]
+    [InlineData(false, 0, H4ResearchDirection.Sell)]
+    [InlineData(true, 0, H4ResearchDirection.Buy)]
+    [InlineData(false, 1, H4ResearchDirection.Sell)]
+    [InlineData(true, 1, H4ResearchDirection.Buy)]
+    [InlineData(false, 2, H4ResearchDirection.Sell)]
+    [InlineData(true, 2, H4ResearchDirection.Buy)]
+    public void FakeoutDirectionStartsOnlyAtTheFirstStrictSubsequentReturn(
+        bool mirror, int wait, H4ResearchDirection expected)
+    {
+        var bars = Trend(mirror);
+        var waiting = wait == 0 ? Array.Empty<Candle>() :
+            new[] { Later(8, wait == 1 ? 24 : 25) };
+        var returning = Later(8 + waiting.Length, 22);
+        Candle[] complete = [.. bars, .. waiting, returning];
+        var beforeReturn = returning.CloseTimeUtc.AddTicks(-1);
+        var prefix = NasdaqH4ScenarioResearch.AssessFakeout(Execute([.. bars, .. waiting], beforeReturn));
+        Assert.DoesNotContain(prefix.ObservedEvents, item => item.Kind == H4CausalContextKind.DelayedFakeout);
+        Assert.Equal(JsonSerializer.Serialize(prefix),
+            JsonSerializer.Serialize(NasdaqH4ScenarioResearch.AssessFakeout(Execute(complete, beforeReturn))));
+
+        var actual = NasdaqH4ScenarioResearch.AssessFakeout(Execute(complete));
+        Assert.Equal(expected, actual.Decision.Direction);
+        Assert.Equal(H4CausalContextKind.DelayedFakeout, actual.SelectedScenario!.Kind);
+        Assert.Equal(bars[^1].OpenTimeUtc, actual.SelectedScenario.OriginalBreakoutOpenUtc);
+        Assert.Equal(returning.CloseTimeUtc, actual.SelectedScenario.ObservedAtUtc);
+        Assert.True(actual.SelectedScenario.Reference.ConfirmedAtUtc <= bars[^1].OpenTimeUtc);
+        Assert.Equal(JsonSerializer.Serialize(actual), JsonSerializer.Serialize(NasdaqH4ScenarioResearch.AssessFakeout(
+            Execute([.. complete, Bar(9 + waiting.Length, -200, 900)], returning.CloseTimeUtc))));
+
+        var frozen = NasdaqH4ScenarioResearch.Assess(Execute(complete, horizon: 1));
+        Assert.Equal(wait == 0, frozen.SelectedScenario?.Kind == H4CausalContextKind.DelayedFakeout);
+
+        Candle Later(int index, decimal close) => mirror
+            ? Bar(index, 72, 83, 75, 100 - close) : Bar(index, 17, 28, 25, close);
+    }
+
+    [Fact]
+    public void FakeoutAbstainsForSameBarRejectionMissingSlotsAndAmbiguousOrigin()
+    {
+        var bars = Trend();
+        var immediate = NasdaqH4ScenarioResearch.AssessFakeout(Execute([.. bars[..^1], Bar(7, 13, 27, 21, 22)]));
+        Assert.Equal("ImmediateRejectionWithoutSubsequentReturn", immediate.Decision.Status);
+        var sourceGap = new[] { Bar(9, 17, 28, 25, 22) };
+        Assert.Equal("UnclassifiedH4Gap", NasdaqH4ScenarioResearch.AssessFakeout(Execute([.. bars, .. sourceGap])).Decision.Status);
+        var closure = new H4DocumentedClosure(At(8), At(9), "synthetic:documented closure");
+        Assert.Equal("FakeoutReturnSequenceNotContiguous", NasdaqH4ScenarioResearch.AssessFakeout(
+            Execute([.. bars, .. sourceGap], closures: [closure])).Decision.Status);
+
+        bars[^1] = Bar(7, 6, 27, 21, 25);
+        var ambiguous = NasdaqH4ScenarioResearch.AssessFakeout(Execute([.. bars, Bar(8, 17, 28, 25, 22)]));
+        Assert.Equal("FakeoutSequenceOpposingPenetration", ambiguous.Decision.Status);
+        Assert.Null(ambiguous.Decision.Direction);
+        Assert.Contains(ambiguous.ObservedEvents, item => item.Kind == H4CausalContextKind.DelayedFakeout);
+    }
+
     [Fact]
     public void AProvisionalExtremeCannotBecomeConfirmedBeforeTheExactRightClose()
     {
@@ -318,9 +374,9 @@ public sealed class H4CausalContextResearchTests
     private static Candle Bar(int i, decimal low, decimal high, decimal? open = null, decimal? close = null) =>
         new(Provider, Symbol, H4, At(i), At(i + 1), open ?? (low + high) / 2, high, low, close ?? (low + high) / 2, null);
     private static H4CausalContextObservation Execute(Candle[] bars, DateTimeOffset? cutoff = null,
-        DateTimeOffset? start = null, H4PivotProfile? profile = null, H4DocumentedClosure[]? closures = null) =>
+        DateTimeOffset? start = null, H4PivotProfile? profile = null, H4DocumentedClosure[]? closures = null, int horizon = 2) =>
         Subject.Execute(new(new(Provider, Symbol, H4, bars), start ?? Start, cutoff ?? bars[^1].CloseTimeUtc,
-            profile ?? Profile, "synthetic:causal H4", closures), 2);
+            profile ?? Profile, "synthetic:causal H4", closures), horizon);
 
     private static NasdaqH4CausalContextComparison Compare(Candle[] bars)
     {

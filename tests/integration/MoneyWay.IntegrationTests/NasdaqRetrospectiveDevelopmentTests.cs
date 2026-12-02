@@ -141,6 +141,34 @@ public sealed class NasdaqRetrospectiveDevelopmentTests
     }
 
     [Fact]
+    public void FakeoutComparisonPreservesFrozenScenarioAndRejectsProtectedData()
+    {
+        using var work = new Scratch();
+        var packet = Packet();
+        using var baseline = work.Run(packet, "scenario", mode: "--compare-h4-scenarios");
+        const string mode = "--compare-h4-fakeout";
+        using var result = work.Run(packet, "fakeout", mode: mode);
+        var report = result.RootElement;
+        Assert.Equal("moneyway.nasdaq-h4-fakeout-comparison.v1", report.GetProperty("schema").GetString());
+        Assert.False(report.GetProperty("canonicalAdmissionPermitted").GetBoolean());
+        Assert.False(report.GetProperty("operationalSignal").GetBoolean());
+        foreach (var (oldClock, newClock) in baseline.RootElement.GetProperty("hypotheses").EnumerateArray()
+                     .Zip(report.GetProperty("hypotheses").EnumerateArray()))
+        {
+            Assert.Equal(oldClock.GetProperty("id").GetString(), newClock.GetProperty("id").GetString());
+            Assert.Equal("Optional", newClock.GetProperty("continuationFvg").GetString());
+            var cut = newClock.GetProperty("cuts")[0];
+            Assert.True(JsonElement.DeepEquals(oldClock.GetProperty("cuts")[0].GetProperty("profiles"),
+                cut.GetProperty("scenarioContextV1")));
+            Assert.Equal(3, cut.GetProperty("fakeoutReturnV1").GetArrayLength());
+            Assert.All(cut.GetProperty("fakeoutBoundary").EnumerateArray(),
+                arm => Assert.Equal(6, arm.GetProperty("lanes").GetArrayLength()));
+        }
+        packet["exposure"] = "HeldOut";
+        Assert.Equal(2, work.Invoke(packet, "protected-fakeout", mode: mode).Status);
+    }
+
+    [Fact]
     public void LatestClosedPreparationUsesWholeSlotsAndKeepsBaselineAndFutureSuffixInvariant()
     {
         using var work = new Scratch();

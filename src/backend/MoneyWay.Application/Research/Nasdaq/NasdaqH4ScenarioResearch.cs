@@ -13,9 +13,50 @@ public sealed record NasdaqH4ScenarioComparison(NasdaqH4LiquidityResearchReport 
     public const string Version = "1.0.0";
 }
 
+public sealed record NasdaqH4FakeoutComparison(NasdaqH4ScenarioComparison Frozen,
+    NasdaqH4ScenarioComparison Extended)
+{
+    public const string CandidateId = "EXP-NQ-H4-FAKEOUT-RETURN-V1";
+    public const string Version = "1.0.0";
+    internal const int ReturnHorizon = 2;
+}
+
 /// <summary>Applies a preparation-time hypothesis to existing closed-candle scenario evidence.</summary>
 internal static class NasdaqH4ScenarioResearch
 {
+    internal static NasdaqH4ScenarioAssessment AssessFakeout(H4CausalContextObservation evidence)
+    {
+        var assessment = Assess(evidence);
+        if (assessment.SelectedScenario is not { Kind: H4CausalContextKind.DelayedFakeout } scenario)
+            return assessment;
+
+        var sequence = evidence.ClosedSourceCandles.Where(candle =>
+            candle.OpenTimeUtc >= scenario.OriginalBreakoutOpenUtc &&
+            candle.CloseTimeUtc <= scenario.ObservedAtUtc).ToArray();
+        if (sequence.Length < 2 || sequence.Length > NasdaqH4FakeoutComparison.ReturnHorizon + 1 ||
+            sequence.Zip(sequence.Skip(1)).Any(pair => pair.First.CloseTimeUtc != pair.Second.OpenTimeUtc))
+            return Abstain("FakeoutReturnSequenceNotContiguous");
+
+        // A strict break on one side supplies no ordering against an opposing penetration.
+        // Keep such a sequence as evidence without assigning a reversal.
+        var opposingKind = scenario.Reference.Kind == H4PivotKind.High ? H4PivotKind.Low : H4PivotKind.High;
+        foreach (var candle in sequence)
+        {
+            var opposing = evidence.StructureEvidence.ConfirmedPivots.LastOrDefault(pivot =>
+                pivot.Kind == opposingKind && pivot.ConfirmedAtUtc <= candle.OpenTimeUtc);
+            if (opposing is not null && (opposingKind == H4PivotKind.Low
+                ? candle.Low < opposing.Price : candle.High > opposing.Price))
+                return Abstain("FakeoutSequenceOpposingPenetration");
+        }
+        return assessment;
+
+        NasdaqH4ScenarioAssessment Abstain(string reason) => assessment with
+        {
+            Decision = assessment.Decision with { Status = reason, Direction = null },
+            SelectedScenario = null
+        };
+    }
+
     internal static NasdaqH4ScenarioAssessment Assess(H4CausalContextObservation evidence)
     {
         var structure = evidence.StructureEvidence;
