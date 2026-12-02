@@ -39,13 +39,29 @@ public sealed partial class Mt5TimestampWitnessTests
             using var cert = leaf.Create(Root, GenTime.AddDays(-2), fault == "expired" ? GenTime.AddDays(-1) : GenTime.AddDays(2), [1, 2, 3]);
             Signer = cert.CopyWithPrivateKey(key);
         }
-        public byte[] Response(byte[] requestDer, string fault = "", long? accuracy = 1_234_567)
+        public byte[] Response(byte[] requestDer, string fault = "", long? accuracy = 1_234_567,
+            string policyOid = Rfc3161WitnessVerifier.DigiCertPolicy, string? originalGenTime = null)
         {
             Assert.True(Rfc3161TimestampRequest.TryDecode(requestDer, out var request, out _));
-            var info = new Rfc3161TimestampTokenInfo(new(fault == "policy" ? "1.2.3.4" : Rfc3161WitnessVerifier.DigiCertPolicy),
+            var info = new Rfc3161TimestampTokenInfo(new(fault == "policy" ? "1.2.3.4" : policyOid),
                 request!.HashAlgorithmId, fault == "imprint" ? new byte[32] : request.GetMessageHash(), new byte[] { 1, 2, 3 }, GenTime,
                 accuracy, false, fault == "nonce" ? new byte[] { 1, 2, 3, 4 } : request.GetNonce());
-            var cms = new SignedCms(new ContentInfo(new("1.2.840.113549.1.9.16.1.4"), info.Encode()));
+            var content = info.Encode();
+            if (originalGenTime is not null)
+            {
+                var original = new AsnReader(content, AsnEncodingRules.DER).ReadSequence();
+                var modified = new AsnWriter(AsnEncodingRules.DER);
+                using (modified.PushSequence())
+                {
+                    for (var field = 0; field < 4; field++) modified.WriteEncodedValue(original.ReadEncodedValue().Span);
+                    original.ReadEncodedValue();
+                    var encoded = Encoding.ASCII.GetBytes(originalGenTime);
+                    modified.WriteEncodedValue([0x18, checked((byte)encoded.Length), .. encoded]);
+                    while (original.HasData) modified.WriteEncodedValue(original.ReadEncodedValue().Span);
+                }
+                content = modified.Encode();
+            }
+            var cms = new SignedCms(new ContentInfo(new("1.2.840.113549.1.9.16.1.4"), content));
             var signer = new CmsSigner(Signer)
             {
                 IncludeOption = fault == "missing_certificate" ? X509IncludeOption.None : X509IncludeOption.EndCertOnly,

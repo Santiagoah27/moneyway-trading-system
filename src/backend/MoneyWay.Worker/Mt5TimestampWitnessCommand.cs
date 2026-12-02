@@ -17,7 +17,11 @@ public sealed class Mt5TimestampWitnessCommand
         + "[--timeframe <M1|M5|H1|H4> --native-open-raw <integer> (offline bundle only)]";
     private static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower, WriteIndented = true };
 
-    public async Task<int> ExecuteAsync(IReadOnlyList<string> args, TextWriter output, TextWriter error)
+    public Task<int> ExecuteAsync(IReadOnlyList<string> args, TextWriter output, TextWriter error)
+        => ExecuteAsync(args, output, error, emissionProfile: null);
+
+    internal async Task<int> ExecuteAsync(IReadOnlyList<string> args, TextWriter output, TextWriter error,
+        Rfc3161EmissionProfile? emissionProfile)
     {
         if (args.Count == 2 && args[1] == "--help") { output.WriteLine(Usage); return 0; }
         try
@@ -38,6 +42,8 @@ public sealed class Mt5TimestampWitnessCommand
             { "online" => true, "offline" => false, _ => throw new ArgumentException() };
             var offline = options.ContainsKey("--verify-bundle");
             var bindObservation = options.ContainsKey("--timeframe") || options.ContainsKey("--native-open-raw");
+            if (emissionProfile is not null && !bindObservation)
+                throw new ArgumentException("An emission profile requires an exact offline observation binding.");
             var nativeOpen = 0L;
             if (bindObservation && (!offline || online || options.GetValueOrDefault("--timeframe") is not ("M1" or "M5" or "H1" or "H4")
                 || !long.TryParse(options.GetValueOrDefault("--native-open-raw"), NumberStyles.None, CultureInfo.InvariantCulture, out nativeOpen)))
@@ -51,7 +57,8 @@ public sealed class Mt5TimestampWitnessCommand
                 if (crlDirectory is not null) GuardDestination(crlDirectory, destination);
             }
             using var root = X509CertificateLoader.LoadCertificate(ReadBounded(Absolute("--trust-root"), 16384));
-            if (Mt5TimestampManifest.Hash(root.RawData) != Rfc3161WitnessVerifier.DigiCertRootSha256)
+            var rootPin = emissionProfile?.RootSha256 ?? Rfc3161WitnessVerifier.DigiCertRootSha256;
+            if (Mt5TimestampManifest.Hash(root.RawData) != rootPin)
                 throw new ArgumentException("Trust anchor not in reviewed profile.");
             var sequence = long.Parse(Required("--through-sequence"), CultureInfo.InvariantCulture);
             if (bindObservation && sequence == 0) throw new ArgumentException("Observation binding requires a nonempty prefix.");
@@ -88,13 +95,18 @@ public sealed class Mt5TimestampWitnessCommand
                     new(acquisition.Company, acquisition.Server, acquisition.NativeSymbol, acquisition.Demo),
                     new(acquisition.RecordFile, acquisition.RecordSha256, metadata.Sequence, metadata.RunId, metadata.PollSequence, metadata.Event),
                     metadata.ProbeFile!, metadata.ProbeSha256!, frame!.Timeframe, frame.PeriodSeconds, candle);
-                var verification = Rfc3161WitnessVerifier.Verify(manifest, request, response);
-                var path = Rfc3161WitnessVerifier.VerifyOfflinePath(verification, root, Math.Min(timeout, 5));
+                var verification = Rfc3161WitnessVerifier.Verify(manifest, request, response,
+                    emissionProfile?.PolicyOid ?? Rfc3161WitnessVerifier.DigiCertPolicy);
+                var path = Rfc3161WitnessVerifier.VerifyChainCore(verification, root, rootPin, false,
+                    Math.Min(timeout, 5), checkPlatformRevocation: false);
                 Directory.CreateDirectory(destination);
                 // Reserve the report before writing any derived CRL files, so concurrent runs cannot mix outputs.
                 using var report = new FileStream(Path.Combine(destination, "observation-binding.json"), FileMode.CreateNew, FileAccess.Write, FileShare.None);
-                var revocation = crlDirectory is null ? null
-                    : await Rfc3161ArchivedRevocation.VerifyAsync(verification, path, crlDirectory, destination, timeout);
+                var emission = emissionProfile is null ? new Rfc3161EmissionAssessment("quantitative_profile_not_approved")
+                    : await Rfc3161EmissionIntervalVerifier.VerifyAsync(emissionProfile, verification, path, crlDirectory, destination, timeout);
+                var revocation = emissionProfile is null && crlDirectory is not null
+                    ? await Rfc3161ArchivedRevocation.VerifyAsync(verification, path, crlDirectory, destination, timeout)
+                    : emission.Revocation;
                 var diagnostic = new
                 {
                     Schema = "moneyway.mt5-temporal-witness-observation-binding",
@@ -123,12 +135,14 @@ public sealed class Mt5TimestampWitnessCommand
                     } : null,
                     verification.Diagnostics,
                     path.PathToPinnedAnchor,
-                    PinnedRootSha256 = Rfc3161WitnessVerifier.DigiCertRootSha256,
+                    PinnedRootSha256 = rootPin,
                     PinnedPathCertificateSha256 = path.PathToPinnedAnchor
                         ? path.ChainCertificates.Select(der => Mt5TimestampManifest.Hash(der)).ToArray() : [],
                     ArchivedRevocation = revocation,
-                    ArchivedRevocationStatus = revocation?.Status ?? "archived_revocation_evidence_not_supplied",
-                    WitnessTimeUncertainty = "unresolved",
+                    ArchivedRevocationStatus = revocation?.Status ?? (crlDirectory is null
+                        ? "archived_revocation_evidence_not_supplied" : "archived_revocation_not_evaluated"),
+                    WitnessTimeUncertainty = emission.Interval is null ? "unresolved" : "bounded_for_emission",
+                    WitnessEmission = emission,
                     AuthorizedUtcInterval = (object?)null,
                     ProviderAuthenticity = "unresolved",
                     AuthenticatedPublication = "unresolved",
@@ -152,7 +166,7 @@ public sealed class Mt5TimestampWitnessCommand
                 report.Flush(true);
                 output.WriteLine(JsonSerializer.Serialize(diagnostic, Json));
                 return verification.RequestLinked && verification.SignatureVerified && verification.PolicyRecognized
-                    && verification.Diagnostics.Count == 0 ? 0 : 3;
+                    && verification.Diagnostics.Count == 0 && (emissionProfile is null || emission.Interval is not null) ? 0 : 3;
             }
 
             Directory.CreateDirectory(destination);

@@ -29,6 +29,8 @@ public sealed partial class Mt5TimestampWitnessTests
         Assert.False((bool?)current["path_to_pinned_anchor"]);
         Assert.Equal("archived_revocation_evidence_not_supplied", (string?)current["archived_revocation_status"]);
         Assert.NotNull((long?)current["signed_time"]!["accuracy_microseconds"]);
+        Assert.Equal("quantitative_profile_not_approved", (string?)current["witness_emission"]!["status"]);
+        Assert.Null(current["witness_emission"]!["interval"]);
         var identity = current["observation"]!;
         Assert.Equal("OANDA Global Markets Limited", (string?)identity["source"]!["company"]);
         Assert.Equal("OANDA_Global-Demo-1", (string?)identity["source"]!["server"]);
@@ -185,10 +187,11 @@ public sealed partial class Mt5TimestampWitnessTests
         Assert.Equal(summaryHash, Mt5ReceiptSyntheticFixture.Hash(summary));
     }
 
-    private static void AssertDiagnosticOnly(JsonNode report)
+    private static void AssertDiagnosticOnly(JsonNode report, string witnessTimeUncertainty = "unresolved")
     {
         Assert.True((bool?)report["diagnostic_only"]);
-        foreach (var key in new[] { "witness_time_uncertainty", "provider_authenticity", "authenticated_publication",
+        Assert.Equal(witnessTimeUncertainty, (string?)report["witness_time_uncertainty"]);
+        foreach (var key in new[] { "provider_authenticity", "authenticated_publication",
                      "native_utc_mapping", "provider_finality", "historical_utc_availability" })
             Assert.Equal("unresolved", (string?)report[key]);
         foreach (var key in new[] { "temporal_admission_supported", "canonical_ready", "canonical_admission_permitted",
@@ -209,6 +212,7 @@ public sealed partial class Mt5TimestampWitnessTests
         private string Bundle => Path.Combine(storage.DirectoryPath, "original");
         public string RootFile => Path.Combine(storage.DirectoryPath, "root.cer");
         public byte[] SyntheticRoot => tsa.Root.RawData;
+        public Tsa SyntheticTsa => tsa;
 
         public ObservationBindingFixture()
         {
@@ -225,7 +229,8 @@ public sealed partial class Mt5TimestampWitnessTests
         public string ReportPath(string name) => Path.Combine(storage.DirectoryPath, name, "observation-binding.json");
         public JsonNode Report(string name) => JsonNode.Parse(File.ReadAllText(ReportPath(name)))!;
 
-        public void WriteWitness(long through = 1, long record = 1, string fault = "", long? accuracy = 1234567)
+        public void WriteWitness(long through = 1, long record = 1, string fault = "", long? accuracy = 1234567,
+            string policyOid = Rfc3161WitnessVerifier.DigiCertPolicy, string? originalGenTime = null)
         {
             var boundary = new Mt5ReceiptPrefixBoundary(through, RecordHash(through));
             var batch = new LocalMt5CollectorReceiptReader().ReadPrefix(Source.DirectoryPath, boundary);
@@ -234,7 +239,7 @@ public sealed partial class Mt5TimestampWitnessTests
             var request = Rfc3161WitnessVerifier.CreateRequest(manifest);
             File.WriteAllBytes(BundleFile("manifest.json"), manifest);
             File.WriteAllBytes(BundleFile("request.tsq"), request);
-            File.WriteAllBytes(BundleFile("response.tsr"), tsa.Response(request, fault, accuracy));
+            File.WriteAllBytes(BundleFile("response.tsr"), tsa.Response(request, fault, accuracy, policyOid, originalGenTime));
         }
 
         public string[] Args(string output, long through = 1, long record = 1, long nativeOpen = Mt5ReceiptSyntheticFixture.Head) =>

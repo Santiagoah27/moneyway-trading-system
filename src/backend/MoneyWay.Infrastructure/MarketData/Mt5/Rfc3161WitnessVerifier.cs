@@ -70,6 +70,9 @@ public static class Rfc3161WitnessVerifier
     }
 
     public static Rfc3161ProtocolResult Verify(byte[] manifest, byte[] requestDer, byte[] responseDer)
+        => Verify(manifest, requestDer, responseDer, DigiCertPolicy);
+
+    internal static Rfc3161ProtocolResult Verify(byte[] manifest, byte[] requestDer, byte[] responseDer, string policyOid)
     {
         var linked = false; var signature = false; var policy = false;
         var codes = new List<string>(); Rfc3161SignedTime? time = null; X509Certificate2? signer = null;
@@ -96,7 +99,7 @@ public static class Rfc3161WitnessVerifier
                 if (eku is null || !eku.Critical || eku.EnhancedKeyUsages.Count != 1 || eku.EnhancedKeyUsages[0].Value != TimestampEku)
                 { signature = false; codes.Add("tsa_eku_must_be_critical_and_exclusive"); }
             }
-            policy = token.TokenInfo.PolicyId.Value == DigiCertPolicy;
+            policy = token.TokenInfo.PolicyId.Value == policyOid;
             if (!policy) codes.Add("tsa_policy_not_in_reviewed_profile");
             if (signature)
             {
@@ -115,7 +118,7 @@ public static class Rfc3161WitnessVerifier
                 }
                 if (token.TokenInfo.GetExtensions().Cast<X509Extension>().Any(e => e.Critical))
                 { nameMatched = false; codes.Add("unsupported_critical_tstinfo_extension"); }
-                time = ReadSignedTime(token.TokenInfo, policy && nameMatched);
+                time = ReadSignedTime(token.TokenInfo, cms.ContentInfo.Content, policy && nameMatched);
             }
         }
         catch (Exception e) when (e is CryptographicException or AsnContentException or ArgumentException or OverflowException)
@@ -125,10 +128,10 @@ public static class Rfc3161WitnessVerifier
             Array.AsReadOnly(certificates), tokenDer, codes.AsReadOnly());
     }
 
-    private static Rfc3161SignedTime ReadSignedTime(Rfc3161TimestampTokenInfo info, bool policy)
+    private static Rfc3161SignedTime ReadSignedTime(Rfc3161TimestampTokenInfo info, byte[] signedContent, bool policy)
     {
         // Summary only, after framework CMS/ESS validation. Original token bytes are retained unchanged.
-        var sequence = new AsnReader(info.Encode(), AsnEncodingRules.DER).ReadSequence();
+        var sequence = new AsnReader(signedContent, AsnEncodingRules.DER).ReadSequence();
         sequence.ReadInteger(); sequence.ReadObjectIdentifier(); sequence.ReadEncodedValue(); sequence.ReadIntegerBytes();
         var rawTime = sequence.ReadEncodedValue();
         var original = Encoding.ASCII.GetString(new AsnReader(rawTime, AsnEncodingRules.DER).PeekContentBytes().Span);
