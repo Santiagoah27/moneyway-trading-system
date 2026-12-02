@@ -816,6 +816,17 @@ UTC availability remain unresolved. Both current and historical positions
 are diagnostic. Temporal admission, canonical readiness, canonical admission
 and operational signals remain disabled.
 
+The `witness_emission` section reports quantitative verification separately.
+The public command currently reports `quantitative_profile_not_approved`.
+Integration tests exercise a synthetic profile pinned to a signer, root,
+policy OID and inclusive validity window. Positive results require valid
+signed accuracy within the profile maximum and archived revocation checks
+covering the interval. The applied bound is the profile maximum. The lower
+and upper endpoints enclose the original signed `genTime` at 100 ns
+resolution. The report records the applied bound and its profile provenance.
+The interval concerns TSA emission only. Acquisition, publication, candle
+finality and historical availability still require their own evidence.
+
 The [synthetic suite](../../tests/integration/MoneyWay.IntegrationTests/Mt5TimestampWitnessTests.cs)
 uses generated certificates/tokens/CRLs for signature, nonce, imprint, ESS, EKU,
 expiry, policy, accuracy, revoked/stale/future/tampered CRL, transport and retention
