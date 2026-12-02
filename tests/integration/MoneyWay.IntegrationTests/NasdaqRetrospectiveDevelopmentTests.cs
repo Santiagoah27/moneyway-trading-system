@@ -71,6 +71,34 @@ public sealed class NasdaqRetrospectiveDevelopmentTests
     }
 
     [Fact]
+    public void SimulationKeepsEachClockAndH4ArmSeparateAndFailsClosedOnProtectedData()
+    {
+        using var work = new Scratch();
+        var packet = Packet();
+        const string mode = "--simulate-trade-outcomes";
+        using var result = work.Run(packet, "simulation", mode: mode);
+        var report = result.RootElement;
+        Assert.Equal("moneyway.nasdaq-research-trade-simulation.v1", report.GetProperty("schema").GetString());
+        Assert.False(report.GetProperty("canonicalAdmissionPermitted").GetBoolean());
+        Assert.False(report.GetProperty("operationalSignal").GetBoolean());
+        var clocks = report.GetProperty("hypotheses");
+        Assert.Equal(new[] { 0, 3, 2 }, clocks.EnumerateArray().Select(item => item.GetProperty("assumedOffsetHours").GetInt32()));
+        foreach (var clock in clocks.EnumerateArray())
+        {
+            var arms = clock.GetProperty("arms").EnumerateArray().ToArray();
+            Assert.Equal(7, arms.Length);
+            Assert.Single(arms, arm => arm.GetProperty("arm").GetString() == "CompleteH1Inventory");
+            Assert.All(arms, arm =>
+            {
+                Assert.Equal(0, arm.GetProperty("completeReferenceSetups").GetInt32());
+                Assert.Equal(6, arm.GetProperty("lanes").GetArrayLength());
+            });
+        }
+        packet["exposure"] = "HeldOut";
+        Assert.Equal(2, work.Invoke(packet, "protected", mode: mode).Status);
+    }
+
+    [Fact]
     public void LatestClosedPreparationUsesWholeSlotsAndKeepsBaselineAndFutureSuffixInvariant()
     {
         using var work = new Scratch();
@@ -80,7 +108,7 @@ public sealed class NasdaqRetrospectiveDevelopmentTests
         var h4 = new JsonArray(prices.Select((price, index) => Row(first.AddHours(4 * index), price)).ToArray<JsonNode>());
         packet["frames"]![0]!["bars"] = h4;
         using var baseline = work.Run(packet, "frozen");
-        using var compared = work.Run(packet, "comparison", compare: true);
+        using var compared = work.Run(packet, "comparison", mode: "--compare-h4-preparation");
         var original = compared.RootElement.GetProperty("hypotheses")[0].GetProperty("cuts")[0];
         var profile = original.GetProperty("profiles")[0];
         Assert.True(JsonElement.DeepEquals(baseline.RootElement.GetProperty("hypotheses")[0].GetProperty("cuts")[0],
@@ -98,11 +126,11 @@ public sealed class NasdaqRetrospectiveDevelopmentTests
         Assert.Equal(At(13), Assert.Single(trailing.GetProperty("unclassifiedGaps").EnumerateArray()).GetProperty("endUtc").GetDateTimeOffset());
 
         h4.Add(Row(At(12), 200));
-        using var afterPreparation = work.Run(packet, "later-preparation", compare: true);
+        using var afterPreparation = work.Run(packet, "later-preparation", mode: "--compare-h4-preparation");
         Assert.Equal(original.GetRawText(), afterPreparation.RootElement.GetProperty("hypotheses")[0].GetProperty("cuts")[0].GetRawText());
 
         h4.RemoveAt(0);
-        using var missing = work.Run(packet, "missing-leading-slot", compare: true);
+        using var missing = work.Run(packet, "missing-leading-slot", mode: "--compare-h4-preparation");
         var missingProfile = missing.RootElement.GetProperty("hypotheses")[0].GetProperty("cuts")[0].GetProperty("profiles")[0];
         Assert.Equal("UnclassifiedH4Gap", missingProfile.GetProperty("latestClosed").GetProperty("firstH4Block").GetString());
         var gap = Assert.Single(missingProfile.GetProperty("unclassifiedGaps").EnumerateArray());
@@ -135,7 +163,8 @@ public sealed class NasdaqRetrospectiveDevelopmentTests
     {
         private readonly string root = Directory.CreateTempSubdirectory("moneyway-retrospective-test-").FullName;
 
-        public (int Status, string Output, string Error) Invoke(JsonObject packet, string name, string? overrideDigest = null, bool compare = false)
+        public (int Status, string Output, string Error) Invoke(JsonObject packet, string name, string? overrideDigest = null,
+            string? mode = null)
         {
             var input = Path.Combine(root, "packet.json");
             File.WriteAllText(input, packet.ToJsonString());
@@ -143,15 +172,15 @@ public sealed class NasdaqRetrospectiveDevelopmentTests
             using var output = new StringWriter();
             using var error = new StringWriter();
             string[] args = ["nasdaq-retrospective-development", "--packet", input, "--sha256", digest, "--output", Path.Combine(root, name)];
-            if (compare)
-                args = [.. args, "--compare-h4-preparation"];
+            if (mode is not null)
+                args = [.. args, mode];
             var status = new NasdaqRetrospectiveDevelopmentCommand().Execute(args, output, error);
             return (status, output.ToString().Trim(), error.ToString());
         }
 
-        public JsonDocument Run(JsonObject packet, string name, bool compare = false)
+        public JsonDocument Run(JsonObject packet, string name, string? mode = null)
         {
-            var result = Invoke(packet, name, compare: compare);
+            var result = Invoke(packet, name, mode: mode);
             Assert.True(result.Status == 0, result.Error);
             return JsonDocument.Parse(File.ReadAllBytes(result.Output));
         }

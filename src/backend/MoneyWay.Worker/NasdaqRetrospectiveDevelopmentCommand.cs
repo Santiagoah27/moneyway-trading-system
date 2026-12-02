@@ -35,9 +35,10 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
         {
             var comparePreparation = args.Count == 8 && args[7] == "--compare-h4-preparation";
             var compareScenarios = args.Count == 8 && args[7] == "--compare-h4-scenarios";
-            if (args.Count != (comparePreparation || compareScenarios ? 8 : 7) || args[0] != "nasdaq-retrospective-development" || args[1] != "--packet"
+            var simulate = args.Count == 8 && args[7] == "--simulate-trade-outcomes";
+            if (args.Count != (comparePreparation || compareScenarios || simulate ? 8 : 7) || args[0] != "nasdaq-retrospective-development" || args[1] != "--packet"
                 || args[3] != "--sha256" || args[5] != "--output")
-                throw new ArgumentException("nasdaq-retrospective-development --packet <absolute-json> --sha256 <digest> --output <absolute-directory> [--compare-h4-preparation | --compare-h4-scenarios]");
+                throw new ArgumentException("nasdaq-retrospective-development --packet <absolute-json> --sha256 <digest> --output <absolute-directory> [--compare-h4-preparation | --compare-h4-scenarios | --simulate-trade-outcomes]");
             var packet = JsonSerializer.Deserialize<Packet>(NasdaqEvidenceSources.ReadPinned(args[2], args[4]), Json)
                 ?? throw new ArgumentException("A raw research packet is required.");
             if (packet.Schema != SourceSchema || packet.Provider != "OANDA Global Markets Limited"
@@ -54,7 +55,8 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
 
             var report = new
             {
-                Schema = compareScenarios ? "moneyway.nasdaq-h4-scenario-comparison.v1"
+                Schema = simulate ? "moneyway.nasdaq-research-trade-simulation.v1"
+                    : compareScenarios ? "moneyway.nasdaq-h4-scenario-comparison.v1"
                     : comparePreparation ? "moneyway.nasdaq-h4-preparation-comparison.v1" : "moneyway.nasdaq-retrospective-development.v1",
                 PacketSha256 = args[4],
                 packet.Provider, packet.Server, packet.Symbol, packet.Exposure, packet.ClockRepresentation,
@@ -67,7 +69,8 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
                 CanonicalAdmissionPermitted = false,
                 OperationalSignal = false,
                 StandardEvaluation = "NotEvaluated",
-                SimulatedOutcomes = "NotEvaluated_NoCompatibleExecutionContract",
+                SimulatedOutcomes = simulate ? NasdaqResearchTradeSimulation.CandidateId
+                    : "NotEvaluated_NoCompatibleExecutionContract",
                 SourceInventory = packet.Frames.Select(frame => new
                 {
                     frame.Timeframe, frame.OriginalSha256, frame.MetadataSha256, CandleCount = frame.Bars.Length,
@@ -77,6 +80,7 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
                 {
                     var id = $"copy-rates-offset-plus-{offset}-v1";
                     var sources = packet.Frames.Select(frame => Project(frame, offset)).ToArray();
+                    var simulations = new List<NasdaqResearchSimulationArm>();
                     var cuts = packet.Sessions.Order().Select(day =>
                     {
                         // Bogota uses UTC-05:00 throughout the authorized October 2026 scope.
@@ -95,7 +99,14 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
                             day, cutoff, prefix, h4Start, $"{Availability}/{id}");
                         var evaluator = new CompareNasdaqH4LiquidityUseCase();
                         var comparison = comparePreparation ? evaluator.ComparePreparation(request) : null;
-                        var scenarios = compareScenarios ? evaluator.CompareScenarios(request) : null;
+                        var scenarios = compareScenarios || simulate ? evaluator.CompareScenarios(request) : null;
+                        if (simulate)
+                        {
+                            var arms = NasdaqResearchTradeSimulation.Execute(scenarios!,
+                                prefix.Single(series => series.Timeframe == NasdaqEvidenceCoverage.Timeframes["M1"]));
+                            simulations.AddRange(arms);
+                            return new { OperatingDate = day, CutoffUtc = cutoff, Arms = arms };
+                        }
                         var result = scenarios?.Baseline ?? comparison?.Baseline ?? evaluator.Execute(request);
                         var cut = new
                         {
@@ -131,7 +142,25 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
                             Profiles = result.Arms.Skip(1).Zip(comparison.LatestClosedArms, CompareArms).ToArray()
                         };
                     }).ToArray();
-                    return new { Id = id, AssumedOffsetHours = offset, Cuts = cuts };
+                    return simulate ? (object)new
+                    {
+                        Id = id, AssumedOffsetHours = offset, NasdaqResearchTradeSimulation.Version,
+                        TransactionCosts = "Unavailable_GrossOnly",
+                        Arms = simulations.GroupBy(arm => arm.Arm, StringComparer.Ordinal).Select(group => new
+                        {
+                            Arm = group.Key,
+                            RealignmentCandidates = group.Sum(arm => arm.RealignmentCandidates),
+                            CompleteReferenceSetups = group.Sum(arm => arm.CompleteReferenceSetups),
+                            DuplicatePathAssociations = group.Sum(arm => arm.DuplicatePathAssociations),
+                            Lanes = group.SelectMany(arm => arm.Lanes).GroupBy(lane => (lane.StopProfile, lane.TargetPolicy))
+                                .Select(lane => new
+                                {
+                                    lane.Key.StopProfile, lane.Key.TargetPolicy,
+                                    Metrics = NasdaqResearchTradeSimulation.Summarize(lane.SelectMany(item => item.Outcomes))
+                                }).ToArray()
+                        }).ToArray(),
+                        Cuts = cuts
+                    } : new { Id = id, AssumedOffsetHours = offset, Cuts = cuts };
                 }).ToArray()
             };
             NasdaqEvidenceReadinessCommand.Publish(args[6], new Dictionary<string, string>
