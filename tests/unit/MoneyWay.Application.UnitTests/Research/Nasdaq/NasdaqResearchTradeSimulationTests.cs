@@ -1,5 +1,6 @@
 using MoneyWay.Application.Research.Nasdaq;
 using MoneyWay.Domain.MarketData;
+using MoneyWay.Domain.TradeEvaluation;
 
 namespace MoneyWay.Application.UnitTests.Research.Nasdaq;
 
@@ -91,6 +92,45 @@ public sealed class NasdaqResearchTradeSimulationTests
         Assert.Equal(1.5m, metrics.SettledMaxDrawdownR);
         Assert.Null(NasdaqResearchTradeSimulation.Summarize([open]).SettledMaxDrawdownR);
         Assert.Null(NasdaqResearchTradeSimulation.Summarize([positive]).SettledProfitFactor);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ExcursionSeparatesPreTerminalPathAndUnorderedTerminalRange(bool sell)
+    {
+        Candle Mirror(Candle candle) => sell
+            ? new(Provider, Symbol, M1, candle.OpenTimeUtc, candle.CloseTimeUtc,
+                200 - candle.Open, 200 - candle.Low, 200 - candle.High, 200 - candle.Close, null)
+            : candle;
+        var candidate = sell ? Setup() with { Direction = M5FvgDirection.Bearish, Stop = 110, Target = 90 } : Setup();
+        var bars = new[] { Bar(0, 100, 96, 104), Bar(1, 100, 96, 106), Bar(2, 103, 91, 117) }.Select(Mirror).ToArray();
+        var result = Assert.Single(Run([candidate], 3, bars));
+        var excursion = NasdaqResearchTradeDiagnostics.MeasureExcursion(result, Start.AddMinutes(3),
+            bars.ToDictionary(c => c.OpenTimeUtc));
+        Assert.Equal(new NasdaqResearchPriceExcursion(6, 17, 4, 9, Start.AddMinutes(3), "TerminalRangeUpperBound"), excursion);
+        var future = bars.Append(Mirror(Bar(3, 100, 5, 195))).ToDictionary(c => c.OpenTimeUtc);
+        Assert.Equal(excursion, NasdaqResearchTradeDiagnostics.MeasureExcursion(result, Start.AddMinutes(3), future));
+    }
+
+    [Fact]
+    public void DiagnosticsKeepOpeningGapAndMissingSourceSeparateFromStrategyLoss()
+    {
+        var bars = new[] { Bar(0, 100, 96, 104), Bar(1, 100, 97, 106), Bar(2, 87, 80, 117) };
+        var gapStop = Assert.Single(Run([Setup()], 3, bars));
+        var excursion = NasdaqResearchTradeDiagnostics.MeasureExcursion(gapStop, Start.AddMinutes(3),
+            bars.ToDictionary(c => c.OpenTimeUtc));
+        Assert.Equal(new NasdaqResearchPriceExcursion(6, 6, 13, 13, Start.AddMinutes(2), "ThroughTerminalOpen"), excursion);
+        Assert.Equal((FailureClassification.Inconclusive, "SimulatedStop_CanonicalRuleComplianceNotEvaluated"),
+            NasdaqResearchTradeDiagnostics.Attribute(gapStop));
+
+        var missing = Assert.Single(Run([Setup()], 4, bars[..2]));
+        var missingExcursion = NasdaqResearchTradeDiagnostics.MeasureExcursion(missing, Start.AddMinutes(4),
+            bars[..2].ToDictionary(c => c.OpenTimeUtc));
+        Assert.Equal(new NasdaqResearchPriceExcursion(6, 6, 3, 3, Start.AddMinutes(2), "ContiguousPrefixBeforeMissingM1"),
+            missingExcursion);
+        Assert.Equal((FailureClassification.Inconclusive, "MarketDataCoverageLimited"),
+            NasdaqResearchTradeDiagnostics.Attribute(missing));
     }
 
     private static NasdaqResearchSimulationOutcome[] Run(NasdaqResearchSimulationOutcome[] setups, int cutoff, params Candle[] candles) =>

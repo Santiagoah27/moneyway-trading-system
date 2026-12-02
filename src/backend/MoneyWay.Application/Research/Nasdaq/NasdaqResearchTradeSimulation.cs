@@ -41,15 +41,7 @@ public static class NasdaqResearchTradeSimulation
             throw new ArgumentException("Execution evidence must match the original M1 research series.", nameof(m1));
         var cutoff = report.ReplayCutoff.RequestedUtc;
         var window = report.Window.Candidate!;
-        var closed = new Dictionary<DateTimeOffset, Candle>();
-        var cursor = new CanonicalMultiTimeframeReplayCursor([m1]);
-        while (cursor.TryAdvance(out var frame) && frame!.AsOfUtc <= cutoff)
-        {
-            var candle = frame.FramesByTimeframe[M1].CurrentCandle;
-            if (candle.CloseTimeUtc - candle.OpenTimeUtc != Minute)
-                throw new ArgumentException("Execution requires exact M1 intervals.", nameof(m1));
-            closed.Add(candle.OpenTimeUtc, candle);
-        }
+        var closed = ReadClosedMinutes(m1, cutoff);
 
         return report.Arms.Select(arm => Project(arm.Id, arm))
             .Concat(comparison.ScenarioArms.Select(arm => Project("ScenarioContext/" + arm.Progression.Id, arm.Progression))).ToArray();
@@ -77,6 +69,20 @@ public static class NasdaqResearchTradeSimulation
                         }).ToArray(), window.StartUtc, window.EndUtc, cutoff, closed));
             return new(id, arm.Realignments, setups.Length, setups.Sum(setup => setup.Paths - 1), lanes.ToArray());
         }
+    }
+
+    internal static IReadOnlyDictionary<DateTimeOffset, Candle> ReadClosedMinutes(CandleSeries m1, DateTimeOffset cutoff)
+    {
+        var closed = new Dictionary<DateTimeOffset, Candle>();
+        var cursor = new CanonicalMultiTimeframeReplayCursor([m1]);
+        while (cursor.TryAdvance(out var frame) && frame!.AsOfUtc <= cutoff)
+        {
+            var candle = frame.FramesByTimeframe[M1].CurrentCandle;
+            if (candle.CloseTimeUtc - candle.OpenTimeUtc != Minute)
+                throw new ArgumentException("Execution requires exact M1 intervals.", nameof(m1));
+            closed.Add(candle.OpenTimeUtc, candle);
+        }
+        return closed;
     }
 
     internal static NasdaqResearchSimulationOutcome[] EvaluateLane(IReadOnlyList<NasdaqResearchSimulationOutcome> setups,

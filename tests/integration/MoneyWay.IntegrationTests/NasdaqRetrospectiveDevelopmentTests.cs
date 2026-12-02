@@ -94,8 +94,18 @@ public sealed class NasdaqRetrospectiveDevelopmentTests
                 Assert.Equal(6, arm.GetProperty("lanes").GetArrayLength());
             });
         }
+        const string diagnosticMode = "--diagnose-trade-outcomes";
+        using var diagnostic = work.Run(packet, "diagnostics", mode: diagnosticMode);
+        Assert.Equal("moneyway.nasdaq-research-trade-diagnostics.v1", diagnostic.RootElement.GetProperty("schema").GetString());
+        var diagnosed = diagnostic.RootElement.GetProperty("hypotheses");
+        foreach (var (simulated, explained) in clocks.EnumerateArray().Zip(diagnosed.EnumerateArray()))
+        {
+            Assert.True(JsonElement.DeepEquals(simulated.GetProperty("arms"), explained.GetProperty("arms")));
+            Assert.Equal(7, explained.GetProperty("distributions").GetArrayLength());
+        }
         packet["exposure"] = "HeldOut";
         Assert.Equal(2, work.Invoke(packet, "protected", mode: mode).Status);
+        Assert.Equal(2, work.Invoke(packet, "protected-diagnostics", mode: diagnosticMode).Status);
     }
 
     [Fact]
