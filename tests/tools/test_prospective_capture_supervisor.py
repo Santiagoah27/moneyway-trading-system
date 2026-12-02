@@ -80,20 +80,26 @@ def synthetic_child(original_launch, case, deadline):
     return launch
 
 
-def run_case(evidence, fixture, runtime, dotnet, case, staged_cli=False, interval_ms=500):
+def run_case(evidence, fixture, runtime, dotnet, case, staged_cli=False, interval_ms=500,
+             battery_resilient=False, physical=False):
     root, source = make_root(evidence, case)
     publish(fixture, source, 1, case)
     base = supervisor.now()
-    preflight, begin, prep, evaluation, cutoff = (
-        base + timedelta(seconds=seconds) for seconds in (-2, 25, 29, 37, 52))
+    times = (-2, 90, 97, 112, 150) if physical else (-2, 25, 29, 37, 52)
+    preflight, begin, prep, evaluation, cutoff = (base + timedelta(seconds=seconds) for seconds in times)
     plan = make_plan(preflight, begin, prep, evaluation, cutoff) | {"observerIntervalMs": interval_ms}
+    if battery_resilient:
+        plan |= {"powerProfile": supervisor.BATTERY_RESILIENT,
+                 "taskPolicy": {"disallowStartIfOnBatteries": False, "stopIfGoingOnBatteries": False,
+                                "restartCount": 0, "startWhenAvailable": False, "multipleInstances": "IgnoreNew"}}
     plan_hash = stage(root, source, dotnet, runtime, plan)
     deployment = supervisor.Deployment(root, plan_hash)
     source_log = root.parent / "publication.ndjson"
     stop = threading.Event()
 
     def feed():
-        schedule = [(begin - timedelta(seconds=8), 2), (prep + timedelta(seconds=1), 3),
+        fresh_lead = 30 if physical else 8
+        schedule = [(begin - timedelta(seconds=fresh_lead), 2), (prep + timedelta(seconds=1), 3),
                     (evaluation + timedelta(seconds=1), 4), (evaluation + timedelta(seconds=3), 5),
                     (evaluation + timedelta(seconds=5), 6), (evaluation + timedelta(seconds=7), 7),
                     (cutoff + timedelta(seconds=0.2), 8)]
@@ -138,7 +144,7 @@ def run_case(evidence, fixture, runtime, dotnet, case, staged_cli=False, interva
             args = [str(Path(sys.executable).with_name("python.exe")), "-B", str(root / supervisor.SCRIPT),
                     "--start", "--plan-sha256", plan_hash]
             with (root.parent / "launcher.stdout").open("xb") as output, (root.parent / "launcher.stderr").open("xb") as error:
-                code = subprocess.run(args, stdout=output, stderr=error, timeout=90, check=False,
+                code = subprocess.run(args, stdout=output, stderr=error, timeout=170 if physical else 90, check=False,
                                       creationflags=subprocess.CREATE_NO_WINDOW).returncode
         elif case in ("containment_failure", "forced_termination", "cutoff_hang", "early_exit",
                       "missing_session_end", "invalid_session_end"):
@@ -180,6 +186,11 @@ def run_case(evidence, fixture, runtime, dotnet, case, staged_cli=False, interva
             assert all(supervisor.instant(row["observedAtHostUtcCandidate"]) < cutoff
                        for row in supervisor.complete_lines(root / "receipt-discoveries.ndjson"))
             assert (root / "final-receipt-cut-post.json").is_file()
+            if battery_resilient:
+                power = supervisor.complete_lines(root / "power-events.ndjson")
+                assert power[0]["source"] in ("AC", "DC")
+                assert [row["event"] for row in power if row.get("applied") is True] == [
+                    "sleep_request_acquired", "sleep_request_released"]
             assert read(root / "observer-launch.json")["baseline"]["sequence"] == 2
             assert read(root / "observer-end.json")["sessionEnd"]["reason"] == "deadline_reached"
             assert [read(root / f"{name}-pin.json")["sequence"] for name in supervisor.MILESTONES] == [3, 4, 7]
@@ -260,6 +271,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("mode", choices=("windows-positive", "negatives", "positive"))
     parser.add_argument("--interval-ms", type=int, default=500)
+    parser.add_argument("--battery-resilient", action="store_true")
+    parser.add_argument("--physical", action="store_true")
     for name in ("evidence", "fixture", "runtime", "dotnet"):
         parser.add_argument(name, type=Path)
     args = parser.parse_args()
@@ -271,7 +284,8 @@ def main():
         assert adapter._is_in_job(kernel.GetCurrentProcess(), None, ctypes.byref(member))
         assert member.value
     if args.mode != "negatives":
-        run_case(*inputs, "positive", staged_cli=True, interval_ms=args.interval_ms)
+        run_case(*inputs, "positive", staged_cli=True, interval_ms=args.interval_ms,
+                 battery_resilient=args.battery_resilient, physical=args.physical)
     else:
         verify_rejections(*inputs)
         parallel = ("late_milestone", "missing_sequence", "invalid_predecessor", "corrupt_probe", "report_hash_mismatch", "fresh_changed")

@@ -13,8 +13,8 @@ and the [production receipt cut](nasdaq-prospective-receipt-cut-diagnostic-v1.md
   Pass the approved plan SHA-256 separately. The adapter validates chronology
   and normalizes the exclusive deadline to UTC.
 - Runtime takes an exclusive create-only session claim before preflight work.
-  Any prior output blocks directory reuse. Development checks AC and standby
-  policy, collects local Windows Time diagnostics, and waits for a verified
+  Any prior output blocks directory reuse. Development logs power state and
+  local Windows Time diagnostics and waits for a verified
   new connected US100 M1 receipt before the observation start. A fresh healthy
   anchor and collector lock marker are checked before launching the Worker.
 - The Job Object owns only the observer. The supervisor observes one Worker,
@@ -69,10 +69,9 @@ python -B "$fresh/prospective_capture_supervisor.py" --verify-config --plan-sha2
 ```
 
 The only start entry is `--start --plan-sha256 <approved digest>` in the
-authorized preflight window. A separately approved one-shot task should use
-the existing Interactive/Limited principal, disallow battery starts, stop on
-battery, ignore overlapping instances, and have zero retries and no late
-start or backup trigger. Leave the official task and prior sessions alone.
+authorized preflight window. A separately approved one-shot task uses the
+existing Interactive/Limited principal and the battery-independent settings
+below. Leave the official task and prior sessions alone.
 
 ## Isolated qualification
 
@@ -90,9 +89,46 @@ Use a fresh evidence directory per run and vary `-IntervalMs` to exercise
 different positions of the Worker poll at cutoff. Run the deterministic
 ordering and boundary cases with
 `python -B tests/tools/test_prospective_capture_deadline.py`.
-The test source lives in a uniquely scoped fixture root. Qualification can
-bypass the physical AC preflight for that synthetic source only. Preserve the
-task XML and battery settings as part of the qualification evidence.
+The test source lives in a uniquely scoped fixture root. Preserve the task XML
+and battery settings as part of the qualification evidence.
 
 The provider recovery blocker, authenticated market UTC, provider finality,
 and Standard eligibility remain independent.
+
+## Battery-independent diagnostic capture
+
+The project owner approved AC-independent diagnostics on December 2, 2026.
+New Development plans require `powerProfile: BatteryResilientV1` and a matching
+task policy with `DisallowStartIfOnBatteries=false`,
+`StopIfGoingOnBatteries=false`, zero retries, no late start, no backup trigger
+and `IgnoreNew`. Verify those values in the registered XML. Existing sealed
+deployments retain their original plans and binaries. Battery availability and
+charging are managed by the operator.
+
+The supervisor requests `ES_CONTINUOUS | ES_SYSTEM_REQUIRED` on its own thread
+before waiting for the preflight receipt. It clears the request after the
+observation and on controlled failure. Thread or process termination also ends
+ownership. The request does not keep the display on, change the power plan or
+bypass user sleep, thermal protection or critical-battery shutdown. Windows
+can limit wakefulness in Modern Standby on DC. No unplugged runtime is
+guaranteed. [Thread execution state](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-setthreadexecutionstate)
+· [Modern Standby power requests](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-powersetrequest)
+
+`power-events.ndjson` records AC, DC, unknown power, critical-battery flags
+and sleep request results with local and monotonic timestamps. These fields
+are informational. Polling cannot establish transition times between samples.
+If Windows shuts down before finalization, retained artifacts remain partial.
+The absolute and monotonic cutoffs, Worker containment and three mandatory
+receipt cuts retain their existing semantics.
+
+Scope approval covers short AC/DC diagnostic continuity. The December 2
+qualification recorded a 154-pass synthetic run with AC to DC to AC
+transitions during observation, natural cutoff, zero late passes, three
+receipt pins and successful request release. Actual suspension and resume
+under this profile remain unqualified and outside this scope.
+
+To exercise the candidate on Windows with the existing isolated fixture, use
+`Invoke-SyntheticProspectiveCaptureTask.ps1 -BatteryResilient`. Add `-Physical`
+for an operator-assisted window. Review the power journal and Windows power
+events before crediting actual transitions. Capture status from a synthetic
+source qualifies the lifecycle only.

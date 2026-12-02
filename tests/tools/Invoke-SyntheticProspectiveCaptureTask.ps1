@@ -2,7 +2,9 @@ param(
     [Parameter(Mandatory)][string]$EvidenceDirectory,
     [Parameter(Mandatory)][string]$FixtureDirectory,
     [Parameter(Mandatory)][string]$RuntimeDirectory,
-    [ValidateRange(1, 60000)][int]$IntervalMs = 500
+    [ValidateRange(1, 60000)][int]$IntervalMs = 500,
+    [switch]$BatteryResilient,
+    [switch]$Physical
 )
 
 $ErrorActionPreference = 'Stop'
@@ -13,7 +15,9 @@ $script = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot 'test_prospective_
 $python = (Get-Command python.exe).Source
 $dotnet = (Get-Command dotnet.exe).Source
 $launcher = Join-Path $evidence 'synthetic-launcher.cmd'
-$command = '@"{0}" -B "{1}" windows-positive "{2}" "{3}" "{4}" "{5}" --interval-ms {6} >"{2}\scheduler.stdout" 2>"{2}\scheduler.stderr"' -f $python,$script,$evidence,$fixture,$runtime,$dotnet,$IntervalMs
+$profileArgs = if ($BatteryResilient) { '--battery-resilient' } else { '' }
+if ($Physical) { $profileArgs += ' --physical' }
+$command = '@"{0}" -B "{1}" windows-positive "{2}" "{3}" "{4}" "{5}" --interval-ms {6} {7} >"{2}\scheduler.stdout" 2>"{2}\scheduler.stderr"' -f $python,$script,$evidence,$fixture,$runtime,$dotnet,$IntervalMs,$profileArgs
 if (Test-Path -LiteralPath $launcher) { throw 'Use a fresh qualification evidence directory' }
 [IO.File]::WriteAllLines($launcher, @($command, '@exit /b %ERRORLEVEL%'))
 $taskName = 'MoneyWay-Synthetic-FullCapture-' + [guid]::NewGuid().ToString('N')
@@ -21,7 +25,8 @@ $action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\cmd.exe" -A
 $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
 $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
 # This test is synthetic and on-demand. Allow the test to run even on battery.
-$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::FromMinutes(3))
+$taskLimit = [TimeSpan]::FromMinutes($(if ($Physical) { 5 } else { 3 }))
+$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew -ExecutionTimeLimit $taskLimit
 $registered = $false
 try {
     Register-ScheduledTask -TaskName $taskName -Action $action -Principal $principal -Settings $settings -Description 'Isolated synthetic prospective capture qualification' | Out-Null
@@ -29,7 +34,7 @@ try {
     Export-ScheduledTask -TaskName $taskName | Set-Content -LiteralPath (Join-Path $evidence 'synthetic-task.xml')
     $requested = Get-Date
     Start-ScheduledTask -TaskName $taskName
-    $limit = $requested.AddSeconds(110)
+    $limit = $requested.AddSeconds($(if ($Physical) { 250 } else { 110 }))
     do {
         Start-Sleep -Milliseconds 350
         $current = Get-ScheduledTask -TaskName $taskName
@@ -39,7 +44,9 @@ try {
         lastRun=$info.LastRunTime.ToString('o'); logon=$current.Principal.LogonType.ToString();
         runLevel=$current.Principal.RunLevel.ToString(); intervalMs=$IntervalMs;
         triggerCount=@($current.Triggers | Where-Object { $_ }).Count; restartCount=$current.Settings.RestartCount;
-        batteryOverrideSyntheticOnly=$true} |
+        batteryOverrideSyntheticOnly=(-not $BatteryResilient);
+        DisallowStartIfOnBatteries=$current.Settings.DisallowStartIfOnBatteries;
+        StopIfGoingOnBatteries=$current.Settings.StopIfGoingOnBatteries} |
         ConvertTo-Json | Tee-Object -FilePath (Join-Path $evidence 'synthetic-task-result.json')
     if ($info.LastTaskResult -ne 0 -or !(Test-Path -LiteralPath (Join-Path $evidence 'windows-positive-result.json'))) {
         Get-Content -LiteralPath (Join-Path $evidence 'scheduler.stderr') -ErrorAction SilentlyContinue

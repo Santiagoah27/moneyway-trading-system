@@ -29,6 +29,9 @@ RECEIPT_NAME = re.compile(r"record-([0-9]{12})\.json")
 SHA256 = re.compile(r"[0-9a-f]{64}")
 NATURAL_EXIT_SECONDS = 5
 NATURAL_EXIT_POLL_SECONDS = 0.1
+BATTERY_RESILIENT = "BatteryResilientV1"
+ES_CONTINUOUS = 0x80000000
+ES_SYSTEM_REQUIRED = 0x00000001
 
 
 def now():
@@ -85,6 +88,18 @@ class Deployment:
         self.dotnet = self.absolute(plan["dotnet"])
         self.worker = self.root / "worker-runtime" / DLL
         self.synthetic = plan["environment"] == "synthetic-qualification"
+        power_profile = plan.get("powerProfile")
+        if power_profile != BATTERY_RESILIENT and not (self.synthetic and power_profile is None):
+            raise ValueError("Expected the BatteryResilientV1 capture power profile")
+        self.battery_resilient = power_profile == BATTERY_RESILIENT
+        if self.battery_resilient:
+            policy = plan.get("taskPolicy", {})
+            if (policy.get("disallowStartIfOnBatteries") is not False
+                    or policy.get("stopIfGoingOnBatteries") is not False
+                    or type(policy.get("restartCount")) is not int or policy["restartCount"] != 0
+                    or policy.get("startWhenAvailable") is not False
+                    or policy.get("multipleInstances") != "IgnoreNew"):
+                raise ValueError("Battery-resilient capture requires the matching one-shot task policy")
         production_source = host_source().resolve()
         if (self.root.is_relative_to(self.source) or self.source.is_relative_to(self.root)
                 or not self.source.is_dir() or self.dotnet.name.lower() != "dotnet.exe"):
@@ -135,22 +150,12 @@ class Deployment:
             raise ValueError("Session directory has already been used or contains unexpected files")
 
 
-def ac_online():
+def system_power():
     status = (ctypes.c_ubyte * 12)()
-    return bool(ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(status))) and status[0] == 1
-
-
-def power_preflight(root):
-    if not ac_online():
-        raise RuntimeError("AC not connected")
-    power = subprocess.run(["powercfg", "/query", "SCHEME_CURRENT", "SUB_SLEEP", "STANDBYIDLE"],
-                           capture_output=True, timeout=10, check=True,
-                           creationflags=subprocess.CREATE_NO_WINDOW).stdout
-    with (root / "power-preflight.txt").open("xb") as handle:
-        handle.write(power)
-    indices = re.findall(rb"0x[0-9a-fA-F]{8}", power)
-    if len(indices) < 2 or int(indices[-2], 16) != 0:
-        raise RuntimeError("Effective AC standby timeout is not zero")
+    if not ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(status)):
+        return "Unknown", None
+    source = {0: "DC", 1: "AC"}.get(status[0], "Unknown")
+    return source, None if status[1] == 255 else bool(status[1] & 4)
 
 
 def clock_snapshot(path):
@@ -175,6 +180,27 @@ class Capture:
         self.pins = {}
         self.live = {}
         self.started = None
+        self.last_power = None
+
+    def record_power(self, phase):
+        if not getattr(self.d, "battery_resilient", False):
+            return
+        source, critical = system_power()
+        state = (source, critical)
+        if self.last_power != state:
+            append(self.root / "power-events.ndjson",
+                   {"event": "power_state_observed", "phase": phase, "source": source,
+                    "criticalBattery": critical, "hostUtcCandidate": now().isoformat(),
+                    "monotonicNs": time.monotonic_ns()})
+            self.last_power = state
+
+    def execution_state(self, flags, event):
+        applied = bool(ctypes.windll.kernel32.SetThreadExecutionState(flags))
+        if self.d.battery_resilient:
+            append(self.root / "power-events.ndjson",
+                   {"event": event, "applied": applied, "pid": os.getpid(),
+                    "hostUtcCandidate": now().isoformat(), "monotonicNs": time.monotonic_ns()})
+        return applied
 
     def record_path(self, sequence):
         return self.d.source / f"record-{sequence:012d}.json"
@@ -233,6 +259,7 @@ class Capture:
         paths = self.record_paths()
         first = paths[-1] if paths else None
         while now() < self.d.begin and not self.cancel.exists():
+            self.record_power("preflight")
             paths = self.record_paths()
             if paths and (first is None or paths[-1] > first):
                 health = self.healthy(paths[-1])
@@ -415,6 +442,7 @@ class Capture:
                 if worker.poll() is not None:
                     reason = "observer_ended_early"
                     break
+                self.record_power("observation")
                 self.discover(baseline["sequence"], elapsed_limit)
                 if now() >= self.d.cutoff or time.monotonic() >= elapsed_limit:
                     continue
@@ -497,22 +525,22 @@ class Capture:
             raise ValueError("Outside the plan preflight window")
         self.d.require_unused()
         write_once(self.root / "task-start.json", {"hostUtcCandidate": now().isoformat(), "monotonicNs": time.monotonic_ns()})
+        request_active = False
         try:
-            if not self.d.synthetic:
-                power_preflight(self.root)
+            if self.d.battery_resilient:
+                self.record_power("preflight")
+                request_active = self.execution_state(ES_CONTINUOUS | ES_SYSTEM_REQUIRED, "sleep_request_acquired")
             clock_snapshot(self.root / "clock-preflight.json")
             fresh = self.preflight_source()
             write_once(self.root / "fresh-source-preflight.json", fresh)
             write_once(self.baseline_path, {"diagnosticOnly": True, "acknowledgment": False})
             initial_hash = digest(self.baseline_path.read_bytes())
-            keep_awake = ctypes.windll.kernel32.SetThreadExecutionState
-            if not self.d.synthetic and not keep_awake(0x80000001):
-                raise RuntimeError("Windows system-required power request failed")
             try:
                 while now() < self.d.begin and not self.cancel.exists():
+                    self.record_power("before_worker")
                     self.pause(self.d.begin)
-                if now() >= self.d.cutoff or self.cancel.exists() or (not self.d.synthetic and not ac_online()):
-                    raise RuntimeError("Capture start blocked by deadline, cancellation or AC state")
+                if now() >= self.d.cutoff or self.cancel.exists():
+                    raise RuntimeError("Capture start blocked by deadline or cancellation")
                 self.d.verify_artifacts()
                 verified_fresh = self.healthy(self.record_path(fresh["sequence"]))
                 if not verified_fresh or any(fresh[key] != value for key, value in verified_fresh.items()):
@@ -521,17 +549,22 @@ class Capture:
                 baseline = self.healthy(paths[-1]) if paths else None
                 if not baseline or baseline["sequence"] < fresh["sequence"] or not (self.d.source / "collector.lock").exists():
                     raise RuntimeError("Fresh healthy anchor or collector lock marker unavailable")
+                self.record_power("worker_launch")
                 with ThreadPoolExecutor(max_workers=2) as pool:
                     reason, final = self.observe(baseline, pool)
-                clock_snapshot(self.root / "clock-postflight.json")
-                return self.finish(baseline, initial_hash, reason, final)
             finally:
-                if not self.d.synthetic:
-                    keep_awake(0x80000000)
+                if request_active:
+                    request_active = False
+                    self.execution_state(ES_CONTINUOUS, "sleep_request_released")
+            clock_snapshot(self.root / "clock-postflight.json")
+            return self.finish(baseline, initial_hash, reason, final)
         except Exception as error:
             write_once(self.root / "task-error.json",
                        {"type": type(error).__name__, "detail": str(error), "hostUtcCandidate": now().isoformat(), **SAFETY})
             return 3
+        finally:
+            if request_active:
+                self.execution_state(ES_CONTINUOUS, "sleep_request_released")
 
 
 def complete_lines(path):
