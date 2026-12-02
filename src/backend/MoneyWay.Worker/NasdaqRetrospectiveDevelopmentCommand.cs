@@ -33,9 +33,10 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
     {
         try
         {
-            if (args.Count != 7 || args[0] != "nasdaq-retrospective-development" || args[1] != "--packet"
+            var comparePreparation = args.Count == 8 && args[7] == "--compare-h4-preparation";
+            if (args.Count != (comparePreparation ? 8 : 7) || args[0] != "nasdaq-retrospective-development" || args[1] != "--packet"
                 || args[3] != "--sha256" || args[5] != "--output")
-                throw new ArgumentException("nasdaq-retrospective-development --packet <absolute-json> --sha256 <digest> --output <absolute-directory>");
+                throw new ArgumentException("nasdaq-retrospective-development --packet <absolute-json> --sha256 <digest> --output <absolute-directory> [--compare-h4-preparation]");
             var packet = JsonSerializer.Deserialize<Packet>(NasdaqEvidenceSources.ReadPinned(args[2], args[4]), Json)
                 ?? throw new ArgumentException("A raw research packet is required.");
             if (packet.Schema != SourceSchema || packet.Provider != "OANDA Global Markets Limited"
@@ -52,7 +53,7 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
 
             var report = new
             {
-                Schema = "moneyway.nasdaq-retrospective-development.v1",
+                Schema = comparePreparation ? "moneyway.nasdaq-h4-preparation-comparison.v1" : "moneyway.nasdaq-retrospective-development.v1",
                 PacketSha256 = args[4],
                 packet.Provider, packet.Server, packet.Symbol, packet.Exposure, packet.ClockRepresentation,
                 StrategyTimeZone = "America/Bogota",
@@ -88,9 +89,12 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
                             return new CandleSeries(source.ProviderId, source.Symbol, source.Timeframe,
                                 source.Candles.Where(candle => candle.OpenTimeUtc >= start && candle.CloseTimeUtc <= end));
                         }).ToArray();
-                        var result = new CompareNasdaqH4LiquidityUseCase().Execute(new($"october-development-202610-{id}",
-                            day, cutoff, prefix, h4Start, $"{Availability}/{id}"));
-                        return new
+                        var request = new NasdaqResearchReplayRequest($"october-development-202610-{id}",
+                            day, cutoff, prefix, h4Start, $"{Availability}/{id}");
+                        var evaluator = new CompareNasdaqH4LiquidityUseCase();
+                        var comparison = comparePreparation ? evaluator.ComparePreparation(request) : null;
+                        var result = comparison?.Baseline ?? evaluator.Execute(request);
+                        var cut = new
                         {
                             result.OperatingDate,
                             FirstProfileAbstentions = result.Arms.Where(arm => arm.H4 is not null).Select(arm => new
@@ -102,6 +106,13 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
                                         .Select(path => path.FirstBlock).Distinct().Order(StringComparer.Ordinal).ToArray()
                             }).ToArray(),
                             Result = Summarize(result)
+                        };
+                        return comparison is null ? (object)cut : new
+                        {
+                            Baseline = cut,
+                            CandidateId = NasdaqH4PreparationComparison.CandidateId,
+                            CandidateVersion = "1.0.0",
+                            Profiles = result.Arms.Skip(1).Zip(comparison.LatestClosedArms, CompareArms).ToArray()
                         };
                     }).ToArray();
                     return new { Id = id, AssumedOffsetHours = offset, Cuts = cuts };
@@ -120,6 +131,61 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
             error.WriteLine("Nasdaq retrospective Development packet rejected: " + e.Message);
             return 2;
         }
+    }
+
+    private static object CompareArms(NasdaqH4LiquidityArm baseline, NasdaqH4LiquidityArm latest)
+    {
+        var decision = baseline.H4!;
+        var structure = latest.H4!.Structure!;
+        var snapshot = structure.LastNominalCloseUtc;
+        var exactCloseAvailable = snapshot == decision.PreparationUtc;
+        return new
+        {
+            Profile = baseline.Id,
+            decision.PreparationUtc,
+            LatestNominalCloseUtc = snapshot,
+            AgeAtPreparation = decision.PreparationUtc - snapshot,
+            ExactCloseAvailable = exactCloseAvailable,
+            UnclassifiedGaps = structure.SourceGaps.Where(gap => !gap.DocumentedClosure).ToArray(),
+            Baseline = Breakdown(baseline, exactCloseAvailable ? null : snapshot is null ? "NoClosedH4" : "ExactPreparationCloseUnavailable"),
+            LatestClosed = Breakdown(latest, null),
+            LatestClosedEvidence = latest.H4
+        };
+    }
+
+    private static object Breakdown(NasdaqH4LiquidityArm arm, string? exactCloseBlock)
+    {
+        var h4 = arm.H4!;
+        var structure = h4.Structure!;
+        const string directionExclusion = "OppositeSideToPersistentStructure";
+        return new
+        {
+            h4.Direction, h4.Status, h4.Context, structure.Classification, structure.ClosedCandleCount,
+            ConfirmedHighs = structure.ConfirmedPivots.Count(pivot => pivot.Kind == H4PivotKind.High),
+            ConfirmedLows = structure.ConfirmedPivots.Count(pivot => pivot.Kind == H4PivotKind.Low),
+            FirstH4Block = exactCloseBlock ?? (h4.Status switch
+            {
+                "PersistentConfirmedH4Structure" => null,
+                "H4PreparationSourceUnavailable" => structure.SourceGaps.Any(gap => !gap.DocumentedClosure)
+                    ? "UnclassifiedH4Gap" : "InsufficientH4History",
+                "UnconfirmedH4Structure" when structure.Status == H4ResearchStatus.InsufficientConfirmedPivots
+                    => "InsufficientConfirmedPivots",
+                "AmbiguousH4Preparation" when structure.Classification is H4StructureClassification.Mixed or H4StructureClassification.Indeterminate
+                    => structure.Classification.ToString(),
+                _ => h4.Status
+            }),
+            arm.References, arm.Setups, arm.Triggers, arm.Realignments, arm.StructuralSl, arm.StructuralTp, arm.BothReferences,
+            DirectionExcludedReferences = arm.Inventory.Count(item => item.Status == directionExclusion),
+            EligibleReferenceBlocks = arm.Paths.Where(path => h4.Direction is not null && path.FirstBlock != directionExclusion)
+                .GroupBy(path => path.FirstBlock, StringComparer.Ordinal).OrderBy(group => group.Key, StringComparer.Ordinal)
+                .Select(group => new
+                {
+                    Reason = group.Key,
+                    Associations = group.Count(),
+                    References = group.Select(path => path.ReferenceId).Distinct(StringComparer.Ordinal).Count()
+                }).ToArray(),
+            ProgressedPaths = arm.Paths.Where(path => path.TakeId is not null).ToArray()
+        };
     }
 
     private static object Summarize(NasdaqH4LiquidityResearchReport result) => new

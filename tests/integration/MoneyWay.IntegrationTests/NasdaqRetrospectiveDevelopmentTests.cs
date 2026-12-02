@@ -70,6 +70,46 @@ public sealed class NasdaqRetrospectiveDevelopmentTests
         Assert.Equal(2, work.Invoke(packet, "reserved").Status);
     }
 
+    [Fact]
+    public void LatestClosedPreparationUsesWholeSlotsAndKeepsBaselineAndFutureSuffixInvariant()
+    {
+        using var work = new Scratch();
+        var packet = Packet();
+        var first = At(0).AddDays(-1);
+        var prices = new[] { 18, 26, 17, 27, 19, 30, 20, 32, 22 };
+        var h4 = new JsonArray(prices.Select((price, index) => Row(first.AddHours(4 * index), price)).ToArray<JsonNode>());
+        packet["frames"]![0]!["bars"] = h4;
+        using var baseline = work.Run(packet, "frozen");
+        using var compared = work.Run(packet, "comparison", compare: true);
+        var original = compared.RootElement.GetProperty("hypotheses")[0].GetProperty("cuts")[0];
+        var profile = original.GetProperty("profiles")[0];
+        Assert.True(JsonElement.DeepEquals(baseline.RootElement.GetProperty("hypotheses")[0].GetProperty("cuts")[0],
+            original.GetProperty("baseline")));
+        Assert.Equal(At(13), profile.GetProperty("preparationUtc").GetDateTimeOffset());
+        Assert.Equal(At(12), profile.GetProperty("latestNominalCloseUtc").GetDateTimeOffset());
+        Assert.Equal("ExactPreparationCloseUnavailable", profile.GetProperty("baseline").GetProperty("firstH4Block").GetString());
+        Assert.Equal("Buy", profile.GetProperty("latestClosed").GetProperty("direction").GetString());
+        Assert.Empty(profile.GetProperty("unclassifiedGaps").EnumerateArray());
+        var pivots = profile.GetProperty("latestClosedEvidence").GetProperty("structure").GetProperty("confirmedPivots");
+        Assert.NotEmpty(pivots.EnumerateArray());
+        Assert.All(pivots.EnumerateArray(), pivot => Assert.True(pivot.GetProperty("confirmedAtUtc").GetDateTimeOffset() <= At(12)));
+        var trailing = compared.RootElement.GetProperty("hypotheses")[1].GetProperty("cuts")[0].GetProperty("profiles")[0];
+        Assert.Equal("UnclassifiedH4Gap", trailing.GetProperty("latestClosed").GetProperty("firstH4Block").GetString());
+        Assert.Equal(At(13), Assert.Single(trailing.GetProperty("unclassifiedGaps").EnumerateArray()).GetProperty("endUtc").GetDateTimeOffset());
+
+        h4.Add(Row(At(12), 200));
+        using var afterPreparation = work.Run(packet, "later-preparation", compare: true);
+        Assert.Equal(original.GetRawText(), afterPreparation.RootElement.GetProperty("hypotheses")[0].GetProperty("cuts")[0].GetRawText());
+
+        h4.RemoveAt(0);
+        using var missing = work.Run(packet, "missing-leading-slot", compare: true);
+        var missingProfile = missing.RootElement.GetProperty("hypotheses")[0].GetProperty("cuts")[0].GetProperty("profiles")[0];
+        Assert.Equal("UnclassifiedH4Gap", missingProfile.GetProperty("latestClosed").GetProperty("firstH4Block").GetString());
+        var gap = Assert.Single(missingProfile.GetProperty("unclassifiedGaps").EnumerateArray());
+        Assert.Equal(first, gap.GetProperty("startUtc").GetDateTimeOffset());
+        Assert.Equal(first.AddHours(4), gap.GetProperty("endUtc").GetDateTimeOffset());
+    }
+
     private static DateTimeOffset At(int hour) => new(2026, 10, 1, hour, 0, 0, TimeSpan.Zero);
 
     private static JsonObject Row(DateTimeOffset time, int price) => new()
@@ -95,21 +135,23 @@ public sealed class NasdaqRetrospectiveDevelopmentTests
     {
         private readonly string root = Directory.CreateTempSubdirectory("moneyway-retrospective-test-").FullName;
 
-        public (int Status, string Output, string Error) Invoke(JsonObject packet, string name, string? overrideDigest = null)
+        public (int Status, string Output, string Error) Invoke(JsonObject packet, string name, string? overrideDigest = null, bool compare = false)
         {
             var input = Path.Combine(root, "packet.json");
             File.WriteAllText(input, packet.ToJsonString());
             var digest = overrideDigest ?? Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(input)));
             using var output = new StringWriter();
             using var error = new StringWriter();
-            var status = new NasdaqRetrospectiveDevelopmentCommand().Execute(["nasdaq-retrospective-development",
-                "--packet", input, "--sha256", digest, "--output", Path.Combine(root, name)], output, error);
+            string[] args = ["nasdaq-retrospective-development", "--packet", input, "--sha256", digest, "--output", Path.Combine(root, name)];
+            if (compare)
+                args = [.. args, "--compare-h4-preparation"];
+            var status = new NasdaqRetrospectiveDevelopmentCommand().Execute(args, output, error);
             return (status, output.ToString().Trim(), error.ToString());
         }
 
-        public JsonDocument Run(JsonObject packet, string name)
+        public JsonDocument Run(JsonObject packet, string name, bool compare = false)
         {
-            var result = Invoke(packet, name);
+            var result = Invoke(packet, name, compare: compare);
             Assert.True(result.Status == 0, result.Error);
             return JsonDocument.Parse(File.ReadAllBytes(result.Output));
         }

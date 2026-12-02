@@ -58,6 +58,12 @@ public sealed record NasdaqH4LiquidityResearchReport(string DatasetId, DateOnly 
     public bool OperationalSignal => false;
 }
 
+public sealed record NasdaqH4PreparationComparison(NasdaqH4LiquidityResearchReport Baseline,
+    IReadOnlyList<NasdaqH4LiquidityArm> LatestClosedArms)
+{
+    public const string CandidateId = "EXP-NQ-H4-LATEST-CLOSED-PREPARATION-V1";
+}
+
 /// <summary>Connects preparation-time structure to candidate relevance and projects the existing downstream evidence.</summary>
 public sealed class CompareNasdaqH4LiquidityUseCase
 {
@@ -65,7 +71,13 @@ public sealed class CompareNasdaqH4LiquidityUseCase
     private static readonly Timeframe H1 = new(1, TimeframeUnit.Hour);
     private static readonly Timeframe M5 = new(5, TimeframeUnit.Minute);
 
-    public NasdaqH4LiquidityResearchReport Execute(NasdaqResearchReplayRequest request)
+    public NasdaqH4LiquidityResearchReport Execute(NasdaqResearchReplayRequest request) =>
+        Execute(request, compareLatestClosed: false).Baseline;
+
+    public NasdaqH4PreparationComparison ComparePreparation(NasdaqResearchReplayRequest request) =>
+        Execute(request, compareLatestClosed: true);
+
+    private static NasdaqH4PreparationComparison Execute(NasdaqResearchReplayRequest request, bool compareLatestClosed)
     {
         var upstream = new CompareNasdaqOptionalFvgPathsUseCase().Execute(request, out var baseline);
         var downstream = EvaluateNasdaqTriggerAnchoredDownstreamUseCase.Project(upstream, baseline.Preparation.Profiles,
@@ -78,15 +90,19 @@ public sealed class CompareNasdaqH4LiquidityUseCase
         var inventory = rows.Values.Select(row => row.Episode.Selection.LiquidityReference)
             .DistinctBy(reference => reference.Id).OrderBy(reference => reference.Id, StringComparer.Ordinal).ToArray();
         var arms = new List<NasdaqH4LiquidityArm> { Project("CompleteH1Inventory", null) };
+        var latestArms = new List<NasdaqH4LiquidityArm>();
         foreach (var profile in H4PivotProfile.InitialResearchProfiles)
         {
-            var decision = EvaluatePreparation(request, h4, prep, profile);
+            var decision = EvaluatePreparation(request, h4, prep, profile, requireExactClose: true);
             arms.Add(Project(profile.Id, decision));
+            if (compareLatestClosed)
+                latestArms.Add(Project(profile.Id, EvaluatePreparation(request, h4, prep, profile, requireExactClose: false)));
         }
 
-        return new(upstream.DatasetId, upstream.OperatingDate, upstream.Provider, upstream.Instrument,
+        var report = new NasdaqH4LiquidityResearchReport(upstream.DatasetId, upstream.OperatingDate, upstream.Provider, upstream.Instrument,
             upstream.SourceProvenance, upstream.ReplayCutoff, prep, upstream.Window, downstream.Summary, downstream.BaselineOutcome,
             upstream.UnavailableLiquidityReferences, arms.AsReadOnly(), Array.AsReadOnly(paths), downstream.GeometryByMarketRealignmentId);
+        return new(report, latestArms.AsReadOnly());
 
         NasdaqH4LiquidityArm Project(string id, NasdaqPersistentH4Decision? decision)
         {
@@ -103,26 +119,34 @@ public sealed class CompareNasdaqH4LiquidityUseCase
     }
 
     private static NasdaqPersistentH4Decision EvaluatePreparation(NasdaqResearchReplayRequest request, CandleSeries series,
-        DateTimeOffset preparation, H4PivotProfile profile)
+        DateTimeOffset preparation, H4PivotProfile profile, bool requireExactClose)
     {
         if (request.CutoffUtc < preparation)
             return new(profile.Id, preparation, "PreparationCutoffNotReached", null, null, null, null);
         if (request.H4HistoryStartUtc is not { } start || start >= preparation)
             return new(profile.Id, preparation, "H4RequestedHistoryUnavailable", null, null, null, null);
+        if (!requireExactClose && series.Candles.LastOrDefault(candle =>
+                candle.OpenTimeUtc >= start && candle.CloseTimeUtc <= preparation) is { } latest)
+        {
+            // Preserve the 40-hour window. Its leading partial H4 slot is outside the eligible history.
+            // Align to the grid, not the first observed row, so missing full slots still fail closed.
+            var phase = (latest.OpenTimeUtc - start).Ticks % TimeSpan.FromHours(4).Ticks;
+            start = start.AddTicks(phase);
+        }
         var evidence = new EvaluateH4CausalContextResearchUseCase().Execute(
             new(series, start, preparation, profile, request.SourceProvenance, request.H4DocumentedClosures),
             EvaluateNasdaqEndToEndResearchUseCase.H4ContextHorizons[0]);
-        return AssessPreparation(evidence);
+        return AssessPreparation(evidence, requireExactClose);
     }
 
-    internal static NasdaqPersistentH4Decision AssessPreparation(H4CausalContextObservation evidence)
+    internal static NasdaqPersistentH4Decision AssessPreparation(H4CausalContextObservation evidence, bool requireExactClose = true)
     {
         var structure = evidence.StructureEvidence;
         NasdaqPersistentH4Decision Result(string status, H4ResearchDirection? direction = null, Candle? invalidation = null) =>
             new(structure.Profile.Id, evidence.AsOfUtc, status, direction, structure, evidence.ContextState, invalidation);
 
         if (structure.Status is H4ResearchStatus.MissingSourceIntervals or H4ResearchStatus.InsufficientHistory
-            || structure.LastNominalCloseUtc != evidence.AsOfUtc)
+            || requireExactClose && structure.LastNominalCloseUtc != evidence.AsOfUtc)
             return Result("H4PreparationSourceUnavailable");
         if (evidence.ContextState == H4CausalContextState.Ambiguous || evidence.StructureState == H4CausalStructureState.Ambiguous)
             return Result("AmbiguousH4Preparation");
