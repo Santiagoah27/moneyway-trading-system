@@ -71,6 +71,38 @@ public sealed class NasdaqRetrospectiveDevelopmentTests
     }
 
     [Fact]
+    public void ReviewedScopesBindExactDatesPacketAndProtectedWarmup()
+    {
+        var registry = NasdaqRetrospectiveAuthorization.Load();
+        Assert.Equal(new[] { 0, 3, 2 }, registry.ClockOffsetsHours);
+        foreach (var scope in registry.Datasets)
+        {
+            Assert.Equal(scope, registry.Resolve(scope.PacketSha256!, scope.Sessions));
+            Assert.Throws<ArgumentException>(() => registry.Resolve(scope.PacketSha256!, scope.Sessions.Skip(1).ToArray()));
+            Assert.Throws<ArgumentException>(() => registry.Resolve(new string('c', 64), scope.Sessions));
+            Assert.Throws<ArgumentException>(() => (scope with { Sources = null }).Validate(registry.ClockOffsetsHours, false));
+        }
+        var july = registry.Datasets.Single(scope => scope.DatasetId == "development-2026-07");
+        Assert.Throws<ArgumentException>(() => (july with { RawStart = july.RawStart.AddHours(-1) })
+            .Validate(registry.ClockOffsetsHours, false));
+        Assert.Throws<ArgumentException>(() => (july with { Sessions = [new DateOnly(2026, 6, 30)] })
+            .Validate(registry.ClockOffsetsHours, false));
+        Assert.Throws<ArgumentException>(() => (july with { RawStart = july.RawStart.AddDays(2) })
+            .Validate(registry.ClockOffsetsHours, false));
+    }
+
+    [Fact]
+    public void RecomputingAnUnreviewedJulyPacketDigestCannotAuthorizeReplay()
+    {
+        using var work = new Scratch();
+        var packet = Packet();
+        packet["sessions"] = new JsonArray("2026-07-03");
+        var result = work.Invoke(packet, "unregistered");
+        Assert.Equal(2, result.Status);
+        Assert.Contains("packet digest was not approved", result.Error);
+    }
+
+    [Fact]
     public void SimulationKeepsEachClockAndH4ArmSeparateAndFailsClosedOnProtectedData()
     {
         using var work = new Scratch();

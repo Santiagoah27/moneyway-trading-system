@@ -50,3 +50,4 @@ Las decisiones reales se registran y enumeran a continuación.
 - [ADR 0025: Define Nasdaq Demo v0 human-assisted evidence contract](0025-define-nasdaq-demo-human-evidence-contract.md) — Status: `Accepted`.
 - [ADR 0026: Define Nasdaq Wickfill Scenario 2 applicability](0026-define-nasdaq-wickfill-scenario-2-applicability.md) — Status: `Accepted` (specification only; runtime unimplemented).
 - [ADR 0029: Permit modeled Nasdaq retrospective Development replay](0029-permit-modeled-nasdaq-retrospective-development.md) — Status: `Accepted`.
+- [ADR 0030: Authorize retrospective Nasdaq Development datasets](0030-authorize-retrospective-development-datasets.md) — Status: `Accepted`.

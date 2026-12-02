@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <EmbeddedResource Include="NasdaqRetrospectiveAuthorizations.json" LogicalName="MoneyWay.NasdaqRetrospectiveAuthorizations.json" />
   </ItemGroup>
 
   <ItemGroup>
