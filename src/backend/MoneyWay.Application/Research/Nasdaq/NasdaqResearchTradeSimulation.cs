@@ -42,7 +42,15 @@ public static class NasdaqResearchTradeSimulation
     public static IReadOnlyList<NasdaqResearchSimulationArm> ExecuteNextBarOpen(NasdaqH4ScenarioComparison comparison, CandleSeries m1) =>
         Execute(comparison, m1, nextBarOpen: true);
 
-    private static IReadOnlyList<NasdaqResearchSimulationArm> Execute(NasdaqH4ScenarioComparison comparison, CandleSeries m1, bool nextBarOpen)
+    internal static IReadOnlyList<NasdaqResearchSimulationArm> ExecuteWithRequiredFvg(NasdaqH4ScenarioComparison comparison,
+        CandleSeries m1, IReadOnlyList<NasdaqResearchFvgArm> evidence, bool nextBarOpen)
+    {
+        var qualified = evidence.ToDictionary(arm => arm.Arm, arm => arm.ConfirmedSetupIds(), StringComparer.Ordinal);
+        return Execute(comparison, m1, nextBarOpen, qualified);
+    }
+
+    private static IReadOnlyList<NasdaqResearchSimulationArm> Execute(NasdaqH4ScenarioComparison comparison, CandleSeries m1,
+        bool nextBarOpen, IReadOnlyDictionary<string, IReadOnlySet<string>>? requiredFvg = null)
     {
         var report = comparison.Baseline;
         if (m1.Timeframe != M1 || m1.ProviderId.Value != report.Provider || m1.Symbol.Value != report.Instrument)
@@ -56,6 +64,7 @@ public static class NasdaqResearchTradeSimulation
 
         NasdaqResearchSimulationArm Project(string id, NasdaqH4LiquidityArm arm)
         {
+            var confirmed = requiredFvg?[id];
             var setups = arm.Paths.Where(path => path.StructuralSl && path.StructuralTp)
                 .GroupBy(path => path.MarketRealignmentId!, StringComparer.Ordinal)
                 .Select(group => (Id: group.Key, Geometry: report.GeometryByMarketRealignmentId[group.Key], Paths: group.Count()))
@@ -74,7 +83,7 @@ public static class NasdaqResearchTradeSimulation
                                 StopPivotId = stop.OnProtectiveSide == true ? stop.Selected?.Pivot.Id : null,
                                 TargetReferenceIds = target.SelectedIds
                             };
-                        }).ToArray(), window.StartUtc, window.EndUtc, cutoff, closed, nextBarOpen));
+                        }).ToArray(), window.StartUtc, window.EndUtc, cutoff, closed, nextBarOpen, confirmed));
             return new(id, arm.Realignments, setups.Length, setups.Sum(setup => setup.Paths - 1), lanes.ToArray());
         }
     }
@@ -95,7 +104,7 @@ public static class NasdaqResearchTradeSimulation
 
     internal static NasdaqResearchSimulationOutcome[] EvaluateLane(IReadOnlyList<NasdaqResearchSimulationOutcome> setups,
         DateTimeOffset windowStart, DateTimeOffset windowEnd, DateTimeOffset cutoff,
-        IReadOnlyDictionary<DateTimeOffset, Candle> closed, bool nextBarOpen = false)
+        IReadOnlyDictionary<DateTimeOffset, Candle> closed, bool nextBarOpen = false, IReadOnlySet<string>? requiredFvg = null)
     {
         var eligible = setups.Where(setup => setup.Stop is not null && setup.Target is not null &&
             setup.AvailableAtUtc >= windowStart && setup.AvailableAtUtc < windowEnd && setup.AvailableAtUtc <= cutoff).ToArray();
@@ -107,8 +116,10 @@ public static class NasdaqResearchTradeSimulation
             if (setup.AvailableAtUtc < windowStart || setup.AvailableAtUtc >= windowEnd || setup.AvailableAtUtc > cutoff)
                 return setup with { Reason = "SetupOutsideVisibleEntryWindow" };
             if (setup.AvailableAtUtc != first) return setup with { Reason = "SessionSlotReservedByEarlierSetup" };
-            return tied ? setup with { Status = NasdaqResearchTradeStatus.Unresolved, Reason = "SimultaneousSetupCandidates" }
-                : Simulate(setup, windowEnd, cutoff, closed, nextBarOpen);
+            if (tied) return setup with { Status = NasdaqResearchTradeStatus.Unresolved, Reason = "SimultaneousSetupCandidates" };
+            if (requiredFvg is not null && !requiredFvg.Contains(setup.RealignmentId))
+                return setup with { Reason = "RequiredContinuationFvgUnavailableAtRealignment" };
+            return Simulate(setup, windowEnd, cutoff, closed, nextBarOpen);
         }).ToArray();
     }
 

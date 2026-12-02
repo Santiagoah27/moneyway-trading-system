@@ -31,11 +31,12 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
             var comparePreparation = args.Count == 8 && args[7] == "--compare-h4-preparation";
             var compareScenarios = args.Count == 8 && args[7] == "--compare-h4-scenarios";
             var compareEntryTiming = args.Count == 8 && args[7] == "--compare-entry-timing";
+            var compareFvg = args.Count == 8 && args[7] == "--compare-fvg-confirmation";
             var diagnose = args.Count == 8 && args[7] == "--diagnose-trade-outcomes";
-            var simulate = compareEntryTiming || diagnose || (args.Count == 8 && args[7] == "--simulate-trade-outcomes");
+            var simulate = compareFvg || compareEntryTiming || diagnose || (args.Count == 8 && args[7] == "--simulate-trade-outcomes");
             if (args.Count != (comparePreparation || compareScenarios || simulate ? 8 : 7) || args[0] != "nasdaq-retrospective-development" || args[1] != "--packet"
                 || args[3] != "--sha256" || args[5] != "--output")
-                throw new ArgumentException("nasdaq-retrospective-development --packet <absolute-json> --sha256 <digest> --output <absolute-directory> [--compare-h4-preparation | --compare-h4-scenarios | --simulate-trade-outcomes | --diagnose-trade-outcomes | --compare-entry-timing]");
+                throw new ArgumentException("nasdaq-retrospective-development --packet <absolute-json> --sha256 <digest> --output <absolute-directory> [--compare-h4-preparation | --compare-h4-scenarios | --simulate-trade-outcomes | --diagnose-trade-outcomes | --compare-entry-timing | --compare-fvg-confirmation]");
             var packet = JsonSerializer.Deserialize<Packet>(NasdaqEvidenceSources.ReadPinned(args[2], args[4]), Json)
                 ?? throw new ArgumentException("A raw research packet is required.");
             if (packet.Schema != SourceSchema || packet.Provider != "OANDA Global Markets Limited"
@@ -56,7 +57,8 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
 
             var report = new
             {
-                Schema = compareEntryTiming ? "moneyway.nasdaq-research-entry-timing-comparison.v1"
+                Schema = compareFvg ? "moneyway.nasdaq-research-fvg-confirmation.v1"
+                    : compareEntryTiming ? "moneyway.nasdaq-research-entry-timing-comparison.v1"
                     : diagnose ? "moneyway.nasdaq-research-trade-diagnostics.v1"
                     : simulate ? "moneyway.nasdaq-research-trade-simulation.v1"
                     : compareScenarios ? "moneyway.nasdaq-h4-scenario-comparison.v1"
@@ -85,6 +87,8 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
                     var sources = packet.Frames.Select(frame => Project(frame, offset, scope)).ToArray();
                     var simulations = new List<NasdaqResearchSimulationArm>();
                     var nextOpenSimulations = new List<NasdaqResearchSimulationArm>();
+                    var requiredDelayed = new List<NasdaqResearchSimulationArm>();
+                    var requiredBoundary = new List<NasdaqResearchSimulationArm>();
                     var diagnostics = new List<NasdaqResearchDiagnosticArm>();
                     var cuts = packet.Sessions.Order().Select(day =>
                     {
@@ -109,6 +113,20 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
                             var m1 = prefix.Single(series => series.Timeframe == NasdaqEvidenceCoverage.Timeframes["M1"]);
                             var arms = NasdaqResearchTradeSimulation.Execute(scenarios!, m1);
                             simulations.AddRange(arms);
+                            if (compareFvg)
+                            {
+                                var nextOpen = NasdaqResearchTradeSimulation.ExecuteNextBarOpen(scenarios!, m1);
+                                nextOpenSimulations.AddRange(nextOpen);
+                                var required = NasdaqResearchFvgConfirmation.CompareRequired(scenarios!, m1);
+                                requiredDelayed.AddRange(required.Delayed);
+                                requiredBoundary.AddRange(required.BoundaryOpen);
+                                return new
+                                {
+                                    OperatingDate = day, CutoffUtc = cutoff, Evidence = required.Evidence,
+                                    OptionalDelayed = arms, OptionalBoundary = nextOpen,
+                                    RequiredDelayed = required.Delayed, RequiredBoundary = required.BoundaryOpen
+                                };
+                            }
                             if (compareEntryTiming)
                             {
                                 var nextOpen = NasdaqResearchTradeSimulation.ExecuteNextBarOpen(scenarios!, m1);
@@ -162,6 +180,15 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
                     if (!simulate)
                         return (object)new { Id = id, AssumedOffsetHours = offset, Cuts = cuts };
                     var aggregate = AggregateSimulations(simulations);
+                    if (compareFvg)
+                        return new
+                        {
+                            Id = id, AssumedOffsetHours = offset, NasdaqResearchFvgConfirmation.CandidateId,
+                            NasdaqResearchFvgConfirmation.Version, TransactionCosts = "Unavailable_GrossOnly",
+                            OptionalDelayed = aggregate, OptionalBoundary = AggregateSimulations(nextOpenSimulations),
+                            RequiredDelayed = AggregateSimulations(requiredDelayed),
+                            RequiredBoundary = AggregateSimulations(requiredBoundary), Cuts = cuts
+                        };
                     if (compareEntryTiming)
                         return new
                         {

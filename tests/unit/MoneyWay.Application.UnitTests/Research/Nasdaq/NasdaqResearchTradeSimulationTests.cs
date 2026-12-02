@@ -114,6 +114,58 @@ public sealed class NasdaqResearchTradeSimulationTests
         Assert.Equal(resolved, At(end, end, bar, Bar(1, 90, 1, 999)));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RequiredFvgPreservesTheFrozenSessionReservation(bool nextBarOpen)
+    {
+        var bars = new[] { Bar(0, 100, 95, 105), Bar(1, 100, 97, 111), Bar(2, 100, 97, 111) }
+            .ToDictionary(candle => candle.OpenTimeUtc);
+        var setups = new[] { Setup(), Setup("later", 1) };
+        NasdaqResearchSimulationOutcome[] Run(IReadOnlySet<string> confirmed) =>
+            NasdaqResearchTradeSimulation.EvaluateLane(setups, Start, Start.AddMinutes(30),
+                Start.AddMinutes(3), bars, nextBarOpen, confirmed);
+
+        var failed = Run(new HashSet<string> { "later" });
+        Assert.Equal("RequiredContinuationFvgUnavailableAtRealignment", failed[0].Reason);
+        Assert.Null(failed[0].EntryUtc);
+        Assert.Equal("SessionSlotReservedByEarlierSetup", failed[1].Reason);
+        var eligible = Run(new HashSet<string> { "event", "later" });
+        Assert.NotNull(eligible[0].EntryUtc);
+        Assert.Null(eligible[1].EntryUtc);
+    }
+
+    [Fact]
+    public void ContinuationGateUsesOnlyStrictlyEarlierLiveZonesOnTheTriggerBranch()
+    {
+        var at = Start.AddMinutes(5);
+        NasdaqDownstreamZone Zone(string id, int finalBarMinute)
+        {
+            var formation = new M5FvgFormation(id, M5FvgProfile.GeometryOnly, M5FvgDirection.Bullish,
+                Bar(finalBarMinute - 2, 100, 95, 103), Bar(finalBarMinute - 1, 103, 97, 106),
+                Bar(finalBarMinute, 107, 105, 110), 103, 105, false, "synthetic");
+            return new(formation, formation.FormationUtc, null, null, null, "BeforeRealignment",
+                "NotInvalidatedWithinObservableEvidence");
+        }
+        var observed = Zone("observed", 3);
+        var sameClose = Zone("same", 4);
+        var future = Zone("future", 5);
+        var origin = Zone("origin", 2);
+        var trigger = new NasdaqDownstreamTrigger("confirmation", "market", M5ConfirmationKind.IFVG, M5FvgDirection.Bullish,
+            Start, Bar(-1, 100, 90, 110), "NotInvalidatedWithinObservableEvidence", "NotInvalidatedWithinObservableEvidence",
+            null, null, origin, "ObservableBeforeRealignment", [observed, sameClose, future, origin], [future]);
+        Assert.Equal(observed, Assert.Single(NasdaqResearchFvgConfirmation.EligibleZones(trigger, at)));
+        Assert.Empty(NasdaqResearchFvgConfirmation.EligibleZones(trigger with
+        {
+            OptionalFvgs = [observed with { InversionUtc = at }, observed with { EvidenceLimitedAtUtc = at }, sameClose]
+        }, at));
+        Assert.Empty(NasdaqResearchFvgConfirmation.EligibleZones(trigger with { ValidityAtAssessment = "Invalidated" }, at));
+        Assert.Equal(observed, Assert.Single(NasdaqResearchFvgConfirmation.EligibleZones(trigger with
+        {
+            OptionalFvgs = [observed with { InversionUtc = at.AddMinutes(1) }], LaterOptionalFvgs = []
+        }, at)));
+    }
+
     [Fact]
     public void MetricsUseOnlySettledOutcomesAndChronologicalDrawdown()
     {
