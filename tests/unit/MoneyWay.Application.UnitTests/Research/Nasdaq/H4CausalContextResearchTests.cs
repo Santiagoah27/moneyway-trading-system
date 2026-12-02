@@ -50,6 +50,9 @@ public sealed class H4CausalContextResearchTests
         Assert.Equal(H4CausalContextState.NoQualifiedEvent, shortProfile.V2.ContextState);
         Assert.Null(shortProfile.V2.ContextAlignedDirection);
         Assert.Equal(0, shortProfile.V2CompleteAssociations);
+        var persistent = CompareNasdaqH4LiquidityUseCase.AssessPreparation(shortProfile.V2);
+        Assert.Equal("PersistentConfirmedH4Structure", persistent.Status);
+        Assert.Equal(H4ResearchDirection.Buy, persistent.Direction);
     }
 
     [Fact]
@@ -79,6 +82,18 @@ public sealed class H4CausalContextResearchTests
         Assert.Empty(confirmed.ProvisionalReferences);
         Assert.Equal(H4CausalContextState.Unavailable, confirmed.ContextState);
         Assert.Null(confirmed.ConfirmedStructureDirection);
+    }
+
+    [Theory]
+    [InlineData(7, "PersistentConfirmedH4Structure")]
+    [InlineData(6, "H4ProtectivePivotBroken")]
+    public void PersistentRelevanceUsesStrictClosedInvalidationOfTheConfirmedPair(int close, string expected)
+    {
+        var bars = Trend();
+        bars[^1] = Bar(7, low: 6, high: 23, open: 12, close: close);
+        var decision = CompareNasdaqH4LiquidityUseCase.AssessPreparation(Execute(bars));
+        Assert.Equal(expected, decision.Status);
+        Assert.Equal(close == 6, decision.InvalidatingClose is not null);
     }
 
     [Theory]
