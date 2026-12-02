@@ -92,10 +92,18 @@ public sealed class CompareNasdaqH4LiquidityUseCase
         return new(new(comparison.Baseline, comparison.Scenarios), new(comparison.Baseline, comparison.Fakeout));
     }
 
+    public NasdaqH4WickfillComparison CompareWickfill(NasdaqResearchReplayRequest request)
+    {
+        var comparison = Evaluate(request, compareScenarios: true, compareFakeout: true, compareWickfill: true);
+        return new(new(new(comparison.Baseline, comparison.Scenarios), new(comparison.Baseline, comparison.Fakeout)),
+            comparison.Wickfill);
+    }
+
     private static (NasdaqH4LiquidityResearchReport Baseline, IReadOnlyList<NasdaqH4LiquidityArm> LatestClosed,
-        IReadOnlyList<NasdaqH4ScenarioArm> Scenarios, IReadOnlyList<NasdaqH4ScenarioArm> Fakeout) Evaluate(
+        IReadOnlyList<NasdaqH4ScenarioArm> Scenarios, IReadOnlyList<NasdaqH4ScenarioArm> Fakeout,
+        IReadOnlyList<NasdaqH4WickfillArm> Wickfill) Evaluate(
         NasdaqResearchReplayRequest request, bool compareLatestClosed = false, bool compareScenarios = false,
-        bool compareFakeout = false)
+        bool compareFakeout = false, bool compareWickfill = false)
     {
         var upstream = new CompareNasdaqOptionalFvgPathsUseCase().Execute(request, out var baseline);
         var downstream = EvaluateNasdaqTriggerAnchoredDownstreamUseCase.Project(upstream, baseline.Preparation.Profiles,
@@ -111,6 +119,7 @@ public sealed class CompareNasdaqH4LiquidityUseCase
         var latestArms = new List<NasdaqH4LiquidityArm>();
         var scenarioArms = new List<NasdaqH4ScenarioArm>();
         var fakeoutArms = new List<NasdaqH4ScenarioArm>();
+        var wickfillArms = new List<NasdaqH4WickfillArm>();
         foreach (var profile in H4PivotProfile.InitialResearchProfiles)
         {
             var decision = EvaluatePreparation(request, h4, prep, profile, requireExactClose: true, out var evidence);
@@ -124,12 +133,20 @@ public sealed class CompareNasdaqH4LiquidityUseCase
                 scenarioArms.Add(new(assessment, Project(profile.Id, assessment.Decision, "OppositeSideToScenarioDirection")));
                 if (compareFakeout)
                 {
-                    var extended = request.H4HistoryStartUtc is { } start && evidence is not null
-                        ? NasdaqH4ScenarioResearch.AssessFakeout(new EvaluateH4CausalContextResearchUseCase().Execute(
+                    var extendedEvidence = request.H4HistoryStartUtc is { } start && evidence is not null
+                        ? new EvaluateH4CausalContextResearchUseCase().Execute(
                             new(h4, start, prep, profile, request.SourceProvenance, request.H4DocumentedClosures),
-                            NasdaqH4FakeoutComparison.ReturnHorizon))
-                        : assessment;
+                            NasdaqH4FakeoutComparison.ReturnHorizon)
+                        : null;
+                    var extended = extendedEvidence is null ? assessment : NasdaqH4ScenarioResearch.AssessFakeout(extendedEvidence);
                     fakeoutArms.Add(new(extended, Project(profile.Id, extended.Decision, "OppositeSideToScenarioDirection")));
+                    if (compareWickfill)
+                    {
+                        var wickfill = extendedEvidence is null ? new(extended, null, [])
+                            : NasdaqH4WickfillResearch.Assess(extendedEvidence, extended);
+                        wickfillArms.Add(new(wickfill,
+                            Project(profile.Id, wickfill.Scenario.Decision, "OppositeSideToScenarioDirection")));
+                    }
                 }
             }
         }
@@ -137,7 +154,7 @@ public sealed class CompareNasdaqH4LiquidityUseCase
         var report = new NasdaqH4LiquidityResearchReport(upstream.DatasetId, upstream.OperatingDate, upstream.Provider, upstream.Instrument,
             upstream.SourceProvenance, upstream.ReplayCutoff, prep, upstream.Window, downstream.Summary, downstream.BaselineOutcome,
             upstream.UnavailableLiquidityReferences, arms.AsReadOnly(), Array.AsReadOnly(paths), downstream.GeometryByMarketRealignmentId);
-        return (report, latestArms.AsReadOnly(), scenarioArms.AsReadOnly(), fakeoutArms.AsReadOnly());
+        return (report, latestArms.AsReadOnly(), scenarioArms.AsReadOnly(), fakeoutArms.AsReadOnly(), wickfillArms.AsReadOnly());
 
         NasdaqH4LiquidityArm Project(string id, NasdaqPersistentH4Decision? decision, string oppositeSide = "OppositeSideToPersistentStructure")
         {

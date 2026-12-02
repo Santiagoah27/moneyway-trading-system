@@ -36,6 +36,70 @@ public sealed class H4CausalContextResearchTests
     }
 
     [Fact]
+    public void WickfillRetainsTheBreakoutReferenceAndQualifiesOnlyAtTheRenewalClose()
+    {
+        var bars = Trend();
+        var retracement = Bar(8, 19, 26, 25, 24.5m);
+        var renewal = Bar(9, 17, 27, 24.5m, 26);
+
+        foreach (var mirror in new[] { false, true })
+        {
+            Candle Mirror(Candle candle, int index) => mirror
+                ? Bar(index, 100 - candle.High, 100 - candle.Low, 100 - candle.Open, 100 - candle.Close) : candle;
+            Candle[] prefix = [.. Trend(mirror), Mirror(retracement, 8)];
+            Candle[] complete = [.. prefix, Mirror(renewal, 9)];
+            var before = renewal.CloseTimeUtc.AddTicks(-1);
+            Assert.Equal(JsonSerializer.Serialize(Wickfill(Execute(prefix, before))),
+                JsonSerializer.Serialize(Wickfill(Execute(complete, before))));
+            Assert.Empty(Wickfill(Execute(complete, before)).ObservedSequences);
+
+            var assessment = Wickfill(Execute(complete));
+            var selected = Assert.IsType<NasdaqH4WickfillSequence>(assessment.SelectedWickfill);
+            Assert.Equal(mirror ? H4ResearchDirection.Sell : H4ResearchDirection.Buy, assessment.Scenario.Decision.Direction);
+            Assert.Equal(mirror ? 75m : 25m, selected.Wick.Base);
+            Assert.Equal(mirror ? 73m : 27m, selected.Wick.Extreme);
+            Assert.Equal(H4WickOutcome.FullyReached, selected.Wick.Outcome);
+            Assert.Equal(bars[^1].OpenTimeUtc, selected.Wick.ReferenceOpenUtc);
+            Assert.Equal(bars[^1].CloseTimeUtc, selected.Wick.ReferenceCloseUtc);
+            Assert.True(selected.Breakout.Reference.ConfirmedAtUtc <= selected.Breakout.ObservationCandle.OpenTimeUtc);
+            Assert.Equal(renewal.CloseTimeUtc, selected.ObservedAtUtc);
+            Assert.Equal(JsonSerializer.Serialize(assessment), JsonSerializer.Serialize(Wickfill(
+                Execute([.. complete, Bar(10, 1, 700)], renewal.CloseTimeUtc))));
+        }
+    }
+
+    [Theory]
+    [InlineData(250, 250, 245, 245, "BoundaryTouched")]
+    [InlineData(265, 260, 245, 245, "PartiallyReached")]
+    [InlineData(270, 250, 245, 245, "FullReachWithoutRenewalClose")]
+    [InlineData(270, 260, 255, 245, "GapAmbiguous")]
+    [InlineData(270, 260, 245, 250, "DistinctRetracementNotObserved")]
+    [InlineData(270, 260, 245, 240, "DistinctRetracementNotObserved")]
+    public void WickfillDistinguishesExactBasePartialReachClosingEvidenceAndGaps(
+        int high, int close, int open, int retreatClose, string status)
+    {
+        var assessment = Wickfill(Execute([.. Trend(), Bar(8, 19, 26, 25, retreatClose / 10m),
+            Bar(9, 17, high / 10m, open / 10m, close / 10m)]));
+        Assert.Equal(status, Assert.Single(assessment.ObservedSequences).Status);
+        Assert.Null(assessment.SelectedWickfill);
+    }
+
+    [Fact]
+    public void WickfillAbstainsAcrossMissingIntervalsAndWhenEvidenceCompetes()
+    {
+        Candle[] prefix = [.. Trend(), Bar(8, 19, 26, 25, 24.5m)];
+        var missing = Wickfill(Execute([.. prefix, Bar(10, 17, 27, 24.5m, 26)]));
+        Assert.Equal("DiscontinuousWickfillSequence", Assert.Single(missing.ObservedSequences).Status);
+        Assert.Equal("UnclassifiedH4Gap", missing.Scenario.Decision.Status);
+        Assert.Null(missing.SelectedWickfill);
+        var competing = Wickfill(Execute([.. prefix, Bar(9, 17, 30, 24.5m, 28)]));
+        Assert.Equal("FullWickReach", Assert.Single(competing.ObservedSequences).Status);
+        Assert.Equal("AmbiguousWickfillPreparationScenario", competing.Scenario.Decision.Status);
+        Assert.Null(competing.Scenario.Decision.Direction);
+        Assert.Null(competing.SelectedWickfill);
+    }
+
+    [Fact]
     public void AReferenceWithoutAQualifiedEventDoesNotPassTheV2ContextGate()
     {
         var bars = Trend();
@@ -371,6 +435,10 @@ public sealed class H4CausalContextResearchTests
     }
 
     private static DateTimeOffset At(int i) => Start.AddHours(4 * i);
+
+    private static NasdaqH4WickfillAssessment Wickfill(H4CausalContextObservation evidence) =>
+        NasdaqH4WickfillResearch.Assess(evidence, NasdaqH4ScenarioResearch.AssessFakeout(evidence));
+
     private static Candle Bar(int i, decimal low, decimal high, decimal? open = null, decimal? close = null) =>
         new(Provider, Symbol, H4, At(i), At(i + 1), open ?? (low + high) / 2, high, low, close ?? (low + high) / 2, null);
     private static H4CausalContextObservation Execute(Candle[] bars, DateTimeOffset? cutoff = null,

@@ -206,7 +206,7 @@ public sealed class EvaluateH4ContextCandidateUseCase
             closedBeyond, closedAt, openedBeyond);
     }
 
-    private static H4WickObservation Wick(Candle candle, Candle? prior, H4PivotKind side)
+    internal static H4WickObservation Wick(Candle candle, Candle? prior, H4PivotKind side)
     {
         if (prior is null)
             return new(side, H4WickOutcome.InsufficientEvidence, null, null, null, null, null, null, null, null, null, false, false);

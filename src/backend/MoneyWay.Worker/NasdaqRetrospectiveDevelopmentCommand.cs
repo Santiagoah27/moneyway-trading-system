@@ -31,13 +31,14 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
             var comparePreparation = args.Count == 8 && args[7] == "--compare-h4-preparation";
             var compareScenarios = args.Count == 8 && args[7] == "--compare-h4-scenarios";
             var compareFakeout = args.Count == 8 && args[7] == "--compare-h4-fakeout";
+            var compareWickfill = args.Count == 8 && args[7] == "--compare-h4-wickfill";
             var compareEntryTiming = args.Count == 8 && args[7] == "--compare-entry-timing";
             var compareFvg = args.Count == 8 && args[7] == "--compare-fvg-confirmation";
             var diagnose = args.Count == 8 && args[7] == "--diagnose-trade-outcomes";
             var simulate = compareFvg || compareEntryTiming || diagnose || (args.Count == 8 && args[7] == "--simulate-trade-outcomes");
-            if (args.Count != (comparePreparation || compareScenarios || compareFakeout || simulate ? 8 : 7) || args[0] != "nasdaq-retrospective-development" || args[1] != "--packet"
+            if (args.Count != (comparePreparation || compareScenarios || compareFakeout || compareWickfill || simulate ? 8 : 7) || args[0] != "nasdaq-retrospective-development" || args[1] != "--packet"
                 || args[3] != "--sha256" || args[5] != "--output")
-                throw new ArgumentException("nasdaq-retrospective-development --packet <absolute-json> --sha256 <digest> --output <absolute-directory> [--compare-h4-preparation | --compare-h4-scenarios | --compare-h4-fakeout | --simulate-trade-outcomes | --diagnose-trade-outcomes | --compare-entry-timing | --compare-fvg-confirmation]");
+                throw new ArgumentException("nasdaq-retrospective-development --packet <absolute-json> --sha256 <digest> --output <absolute-directory> [--compare-h4-preparation | --compare-h4-scenarios | --compare-h4-fakeout | --compare-h4-wickfill | --simulate-trade-outcomes | --diagnose-trade-outcomes | --compare-entry-timing | --compare-fvg-confirmation]");
             var packet = JsonSerializer.Deserialize<Packet>(NasdaqEvidenceSources.ReadPinned(args[2], args[4]), Json)
                 ?? throw new ArgumentException("A raw research packet is required.");
             if (packet.Schema != SourceSchema || packet.Provider != "OANDA Global Markets Limited"
@@ -58,7 +59,8 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
 
             var report = new
             {
-                Schema = compareFakeout ? "moneyway.nasdaq-h4-fakeout-comparison.v1"
+                Schema = compareWickfill ? "moneyway.nasdaq-h4-wickfill-comparison.v1"
+                    : compareFakeout ? "moneyway.nasdaq-h4-fakeout-comparison.v1"
                     : compareFvg ? "moneyway.nasdaq-research-fvg-confirmation.v1"
                     : compareEntryTiming ? "moneyway.nasdaq-research-entry-timing-comparison.v1"
                     : diagnose ? "moneyway.nasdaq-research-trade-diagnostics.v1"
@@ -76,7 +78,7 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
                 CanonicalAdmissionPermitted = false,
                 OperationalSignal = false,
                 StandardEvaluation = "NotEvaluated",
-                SimulatedOutcomes = simulate || compareFakeout ? NasdaqResearchTradeSimulation.CandidateId
+                SimulatedOutcomes = simulate || compareFakeout || compareWickfill ? NasdaqResearchTradeSimulation.CandidateId
                     : "NotEvaluated_NoCompatibleExecutionContract",
                 SourceInventory = packet.Frames.Select(frame => new
                 {
@@ -108,11 +110,12 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
                         var request = new NasdaqResearchReplayRequest($"{scope.DatasetId}-{id}",
                             day, cutoff, prefix, h4Start, $"{Availability}/{id}");
                         var evaluator = new CompareNasdaqH4LiquidityUseCase();
-                        if (compareFakeout)
+                        if (compareFakeout || compareWickfill)
                         {
-                            var fakeout = evaluator.CompareFakeout(request);
+                            var wickfill = compareWickfill ? evaluator.CompareWickfill(request) : null;
+                            var fakeout = wickfill?.Frozen ?? evaluator.CompareFakeout(request);
                             var m1 = prefix.Single(series => series.Timeframe == NasdaqEvidenceCoverage.Timeframes["M1"]);
-                            return new
+                            var frozen = new
                             {
                                 OperatingDate = day, CutoffUtc = cutoff,
                                 Persistent = fakeout.Frozen.Baseline.Arms.Where(arm => arm.H4 is not null)
@@ -123,6 +126,20 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
                                 FrozenBoundary = NasdaqResearchTradeSimulation.ExecuteNextBarOpen(fakeout.Frozen, m1),
                                 FakeoutDelayed = ScenarioSimulations(NasdaqResearchTradeSimulation.Execute(fakeout.Extended, m1)),
                                 FakeoutBoundary = ScenarioSimulations(NasdaqResearchTradeSimulation.ExecuteNextBarOpen(fakeout.Extended, m1))
+                            };
+                            if (wickfill is null)
+                                return frozen;
+                            var simulation = wickfill.ToSimulationComparison();
+                            return new
+                            {
+                                OperatingDate = day, CutoffUtc = cutoff, Frozen = frozen,
+                                WickfillRenewalV1 = wickfill.WickfillArms.Select(arm => new
+                                {
+                                    Profile = arm.Progression.Id, arm.Assessment,
+                                    Progression = Breakdown(arm.Progression, null, "OppositeSideToScenarioDirection")
+                                }).ToArray(),
+                                WickfillDelayed = ScenarioSimulations(NasdaqResearchTradeSimulation.Execute(simulation, m1)),
+                                WickfillBoundary = ScenarioSimulations(NasdaqResearchTradeSimulation.ExecuteNextBarOpen(simulation, m1))
                             };
                         }
                         var comparison = comparePreparation ? evaluator.ComparePreparation(request) : null;
@@ -196,11 +213,13 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
                             Profiles = result.Arms.Skip(1).Zip(comparison.LatestClosedArms, CompareArms).ToArray()
                         };
                     }).ToArray();
-                    if (compareFakeout)
+                    if (compareFakeout || compareWickfill)
                         return new
                         {
-                            Id = id, AssumedOffsetHours = offset, NasdaqH4FakeoutComparison.CandidateId,
-                            NasdaqH4FakeoutComparison.Version, ContinuationFvg = "Optional",
+                            Id = id, AssumedOffsetHours = offset,
+                            CandidateId = compareWickfill ? NasdaqH4WickfillComparison.CandidateId : NasdaqH4FakeoutComparison.CandidateId,
+                            Version = compareWickfill ? NasdaqH4WickfillComparison.Version : NasdaqH4FakeoutComparison.Version,
+                            ContinuationFvg = "Optional",
                             DelayedEntryModel = NasdaqResearchTradeSimulation.CandidateId,
                             BoundaryEntryModel = NasdaqResearchTradeSimulation.NextOpenCandidateId,
                             TransactionCosts = "Unavailable_GrossOnly", Cuts = cuts

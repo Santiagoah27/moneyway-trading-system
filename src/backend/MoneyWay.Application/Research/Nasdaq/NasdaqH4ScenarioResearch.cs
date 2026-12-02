@@ -39,15 +39,8 @@ internal static class NasdaqH4ScenarioResearch
 
         // A strict break on one side supplies no ordering against an opposing penetration.
         // Keep such a sequence as evidence without assigning a reversal.
-        var opposingKind = scenario.Reference.Kind == H4PivotKind.High ? H4PivotKind.Low : H4PivotKind.High;
-        foreach (var candle in sequence)
-        {
-            var opposing = evidence.StructureEvidence.ConfirmedPivots.LastOrDefault(pivot =>
-                pivot.Kind == opposingKind && pivot.ConfirmedAtUtc <= candle.OpenTimeUtc);
-            if (opposing is not null && (opposingKind == H4PivotKind.Low
-                ? candle.Low < opposing.Price : candle.High > opposing.Price))
-                return Abstain("FakeoutSequenceOpposingPenetration");
-        }
+        if (HasOpposingPenetration(evidence, scenario.Reference.Kind, sequence))
+            return Abstain("FakeoutSequenceOpposingPenetration");
         return assessment;
 
         NasdaqH4ScenarioAssessment Abstain(string reason) => assessment with
@@ -55,6 +48,21 @@ internal static class NasdaqH4ScenarioResearch
             Decision = assessment.Decision with { Status = reason, Direction = null },
             SelectedScenario = null
         };
+    }
+
+    internal static bool HasOpposingPenetration(H4CausalContextObservation evidence, H4PivotKind side,
+        IReadOnlyList<MoneyWay.Domain.MarketData.Candle> sequence)
+    {
+        var opposingKind = side == H4PivotKind.High ? H4PivotKind.Low : H4PivotKind.High;
+        foreach (var candle in sequence)
+        {
+            var opposing = evidence.StructureEvidence.ConfirmedPivots.LastOrDefault(pivot =>
+                pivot.Kind == opposingKind && pivot.ConfirmedAtUtc <= candle.OpenTimeUtc);
+            if (opposing is not null && (opposingKind == H4PivotKind.Low
+                ? candle.Low < opposing.Price : candle.High > opposing.Price))
+                return true;
+        }
+        return false;
     }
 
     internal static NasdaqH4ScenarioAssessment Assess(H4CausalContextObservation evidence)
@@ -67,14 +75,8 @@ internal static class NasdaqH4ScenarioResearch
             new(new(structure.Profile.Id, evidence.AsOfUtc, status, scenario?.Direction, structure, evidence.ContextState, null),
                 scenario, latest, evidence.ContextEvents, "WickfillDefinitionUnresolved");
 
-        if (latest is null || latest.ObservedAtUtc != evidence.AsOfUtc)
-            return Result("ExactPreparationCloseUnavailable");
-        if (structure.SourceGaps.Any(gap => !gap.DocumentedClosure))
-            return Result("UnclassifiedH4Gap");
-        if (structure.Status != H4ResearchStatus.Classified)
-            return Result(structure.ReasonCode);
-        if (structure.CurrentHigh!.Price <= structure.CurrentLow!.Price)
-            return Result("AmbiguousH4Pair");
+        if (PreparationBlock(evidence) is { } block)
+            return Result(block);
         if (evidence.ContextState == H4CausalContextState.Ambiguous || currentEvents.Length > 1)
             return Result("AmbiguousPreparationScenario");
         if (currentEvents.Length == 0)
@@ -91,5 +93,17 @@ internal static class NasdaqH4ScenarioResearch
             H4CausalContextKind.DelayedFakeout => Result("DelayedFakeoutReversalHypothesis", observed),
             _ => Result("ImmediateRejectionWithoutSubsequentReturn")
         };
+    }
+
+    internal static string? PreparationBlock(H4CausalContextObservation evidence)
+    {
+        var structure = evidence.StructureEvidence;
+        if (evidence.LatestClosedCandle?.ObservedAtUtc != evidence.AsOfUtc)
+            return "ExactPreparationCloseUnavailable";
+        if (structure.SourceGaps.Any(gap => !gap.DocumentedClosure))
+            return "UnclassifiedH4Gap";
+        if (structure.Status != H4ResearchStatus.Classified)
+            return structure.ReasonCode;
+        return structure.CurrentHigh!.Price <= structure.CurrentLow!.Price ? "AmbiguousH4Pair" : null;
     }
 }

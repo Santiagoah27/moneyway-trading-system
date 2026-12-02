@@ -169,6 +169,33 @@ public sealed class NasdaqRetrospectiveDevelopmentTests
     }
 
     [Fact]
+    public void WickfillKeepsAllFrozenArmsAndRejectsProtectedData()
+    {
+        using var work = new Scratch();
+        var packet = Packet();
+        using var baseline = work.Run(packet, "fakeout", mode: "--compare-h4-fakeout");
+        const string mode = "--compare-h4-wickfill";
+        using var result = work.Run(packet, "wickfill", mode: mode);
+        var report = result.RootElement;
+        Assert.Equal("moneyway.nasdaq-h4-wickfill-comparison.v1", report.GetProperty("schema").GetString());
+        Assert.False(report.GetProperty("canonicalAdmissionPermitted").GetBoolean());
+        Assert.False(report.GetProperty("operationalSignal").GetBoolean());
+        foreach (var (oldClock, newClock) in baseline.RootElement.GetProperty("hypotheses").EnumerateArray()
+                     .Zip(report.GetProperty("hypotheses").EnumerateArray()))
+        {
+            Assert.Equal(oldClock.GetProperty("id").GetString(), newClock.GetProperty("id").GetString());
+            Assert.Equal("Optional", newClock.GetProperty("continuationFvg").GetString());
+            var cut = newClock.GetProperty("cuts")[0];
+            Assert.True(JsonElement.DeepEquals(oldClock.GetProperty("cuts")[0], cut.GetProperty("frozen")));
+            Assert.Equal(3, cut.GetProperty("wickfillRenewalV1").GetArrayLength());
+            Assert.All(cut.GetProperty("wickfillBoundary").EnumerateArray(),
+                arm => Assert.Equal(6, arm.GetProperty("lanes").GetArrayLength()));
+        }
+        packet["exposure"] = "Validation";
+        Assert.Equal(2, work.Invoke(packet, "protected-wickfill", mode: mode).Status);
+    }
+
+    [Fact]
     public void LatestClosedPreparationUsesWholeSlotsAndKeepsBaselineAndFutureSuffixInvariant()
     {
         using var work = new Scratch();
