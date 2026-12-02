@@ -12,8 +12,9 @@ public sealed class Mt5CausalAvailabilityCommand
 {
     private const string Usage = "mt5-causal-availability --source <absolute-directory> --through-sequence <0..999999999999> "
         + "[--through-sha256 <required-for-nonempty-prefix>] [--report <new-absolute-file-outside-git-and-source>] "
-        + "[--view <observations|first-historical|receipt-cut>] [--details <0..128>] [--timeframe <M1|M5|H1|H4> --native-open <positive-native-raw>] "
-        + "[--anchor-sequence <N> --anchor-sha256 <hash>] [--observer-journal <absolute-NDJSON-file> --observer-journal-sha256 <hash>]";
+        + "[--view <observations|first-historical|receipt-cut|research-pivots>] [--details <0..128>] [--timeframe <M1|M5|H1|H4> --native-open <positive-native-raw>] "
+        + "[--anchor-sequence <N> --anchor-sha256 <hash>] [--observer-journal <absolute-NDJSON-file> --observer-journal-sha256 <hash>] "
+        + "[--research-date <YYYY-MM-DD; requires anchor and journal pins>]";
     private static readonly JsonSerializerOptions Json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
@@ -30,7 +31,7 @@ public sealed class Mt5CausalAvailabilityCommand
             for (var i = 1; i < args.Count; i += 2)
             {
                 if (i + 1 == args.Count || args[i] is not ("--source" or "--through-sequence" or "--through-sha256"
-                    or "--report" or "--details" or "--timeframe" or "--native-open" or "--view"
+                    or "--report" or "--details" or "--timeframe" or "--native-open" or "--view" or "--research-date"
                     or "--anchor-sequence" or "--anchor-sha256" or "--observer-journal" or "--observer-journal-sha256") || !options.TryAdd(args[i], args[i + 1]))
                     throw new ArgumentException();
             }
@@ -41,14 +42,18 @@ public sealed class Mt5CausalAvailabilityCommand
             var details = options.TryGetValue("--details", out var d) ? int.Parse(d, CultureInfo.InvariantCulture) : 16;
             var timeframe = options.GetValueOrDefault("--timeframe");
             var view = options.GetValueOrDefault("--view") ?? "observations";
-            if (view is not ("observations" or "first-historical" or "receipt-cut")) throw new ArgumentException();
-            var isCut = view == "receipt-cut";
+            if (view is not ("observations" or "first-historical" or "receipt-cut" or "research-pivots")) throw new ArgumentException();
+            var isResearch = view == "research-pivots";
+            var isCut = view == "receipt-cut" || isResearch;
             var anchorSequence = options.GetValueOrDefault("--anchor-sequence");
             var anchorHash = options.GetValueOrDefault("--anchor-sha256");
             var journalPath = options.GetValueOrDefault("--observer-journal");
             var journalHash = options.GetValueOrDefault("--observer-journal-sha256");
+            DateOnly? researchDate = options.TryGetValue("--research-date", out var date)
+                ? DateOnly.ParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
             if ((anchorSequence is null) != (anchorHash is null) || (journalPath is null) != (journalHash is null)
                 || (!isCut && (anchorSequence is not null || journalPath is not null))
+                || isResearch != researchDate.HasValue || (isResearch && (anchorSequence is null || journalPath is null))
                 || (isCut && (boundary.Sequence == 0 || timeframe is not null || options.ContainsKey("--details"))))
                 throw new ArgumentException();
             var anchor = anchorSequence is null ? null : new Mt5ReceiptPrefixBoundary(long.Parse(anchorSequence, CultureInfo.InvariantCulture), anchorHash);
@@ -74,6 +79,20 @@ public sealed class Mt5CausalAvailabilityCommand
             {
                 var labels = journalPath is null ? [] : ReadLabels(journalPath, journalHash!);
                 var diagnostic = new Mt5ReceiptCutDiagnostic().Inspect(batch, Mt5ReceiptCutDiagnostic.SupportedSource, boundary, anchor, labels);
+                if (isResearch)
+                {
+                    var research = NasdaqMt5ReceiptResearch.Evaluate(diagnostic, labels, researchDate!.Value);
+                    var researchHash = WriteReport(path, new
+                    {
+                        SourceDirectory = source,
+                        ObserverJournalSha256 = journalHash!.ToLowerInvariant(),
+                        Research = research,
+                        Audit = research.Blockers.Count == 0 ? diagnostic : null
+                    });
+                    output.WriteLine(JsonSerializer.Serialize(new { Report = path, ReportSha256 = researchHash,
+                        research.Blockers, research.CanonicalReady }, Json));
+                    return research.Blockers.Count == 0 ? 0 : 3;
+                }
                 var hash = WriteReport(path, new { SourceDirectory = source, ObserverJournalSha256 = journalHash?.ToLowerInvariant(), Audit = diagnostic });
                 output.WriteLine(JsonSerializer.Serialize(new { Report = path, ReportSha256 = hash,
                     diagnostic.Integrity, IncludedSamples = diagnostic.Samples.Count, diagnostic.CanonicalReady }, Json));

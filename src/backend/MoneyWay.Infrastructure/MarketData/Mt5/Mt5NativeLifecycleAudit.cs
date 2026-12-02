@@ -7,7 +7,17 @@ namespace MoneyWay.Infrastructure.MarketData.Mt5;
 
 public sealed record Mt5LifecycleReference(string RecordFile, string RecordSha256, long Sequence,
     string RunId, long PollSequence, string Event, string? ProbeFile, string? ProbeSha256);
-public sealed record Mt5LifecycleValues(string Open, string High, string Low, string Close);
+public sealed record Mt5LifecycleValues(string Open, string High, string Low, string Close)
+{
+    public (decimal High, decimal Low)? ExactExtremes()
+    {
+        var culture = System.Globalization.CultureInfo.InvariantCulture;
+        const System.Globalization.NumberStyles style = System.Globalization.NumberStyles.Float;
+        return decimal.TryParse(High, style, culture, out var high) && decimal.TryParse(Low, style, culture, out var low)
+            && Mt5WireContract.SamePrice(High, high.ToString(culture)) && Mt5WireContract.SamePrice(Low, low.ToString(culture))
+            ? (high, low) : null;
+    }
+}
 public sealed record Mt5HistoricalObservation(Mt5LifecycleReference Receipt, int SourcePosition,
     Mt5LifecycleValues Values, Mt5ReceiptStatus ReceiptStatus, bool CompleteNativeSampleObserved,
     bool UsableFrame, bool OhlcValid)

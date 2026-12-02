@@ -83,6 +83,51 @@ H1 20, M5 69, M1 288). It preserved the 7,200-second native H1 gap and the
 M5/M1 head advances that skipped observed periods. Standard remained
 `NotEvaluated` at both cuts.
 
+## Native pivot research from a Development receipt cut
+
+The same one-shot Worker command supports `--view research-pivots`.
+Use the receipt-cut arguments above with both anchor and observer journal pins.
+Add `--research-date YYYY-MM-DD` for the approved prospective Development
+acquisition date in Bogotá. Use a new report path. The command reads the receipts
+and probes again through the exact pinned cut. A saved JSON report alone does
+not qualify the input.
+
+`EXP-NQ-MT5-RECEIPT-PIVOTS-V1` applies the existing strict pivot comparison
+with one native bar on each side, independently in H4, H1, M5 and M1. Both
+sides can qualify if a bar is strictly higher and lower than its neighbors.
+A missing neighbor breaks the interval. The report distinguishes an
+insufficient number of contiguous neighborhoods from an evaluated frame
+with zero pivots. Exact original OHLC literals remain in the cut. An extremum
+that cannot be represented exactly in the existing decimal comparison type
+is counted as excluded and cannot bridge a gap. A detected native head
+regression suppresses pivot evaluation for that frame.
+
+Each member enters at its `FirstUsableHistorical` receipt in `(anchor, cut]`.
+The pivot first becomes observable at the greatest receipt sequence in
+its three-bar neighborhood. The native opening and nominal close are
+coordinates of the source series. The exact intrabar event time and separate
+provider publication time remain unknown. The optional times in the original
+receipt-cut contract remain local labels and are required with same-date,
+ordered and hash-matching discoveries for this research view. Their use
+scopes the acquisition date. They do not set the pivot frontier or assert
+authenticated availability. Future records outside the pin do not contribute.
+Later historical revisions stay in their original receipts with their own
+provenance and are counted in the cut without replacing the original version.
+
+Only approved prospective Development sources belong here. The command
+rejects acquisition dates before the existing prospective boundary, dates
+registered as protected and native history predating that boundary. The
+native-date check is a conservative calendar-label filter and performs no UTC
+conversion. Select the Development partition before running the command.
+Keep the same journal bytes and pins when reproducing a report.
+
+This view abstains from UTC-based session classification and does not run the
+end-to-end Nasdaq replay. It does not mark provider finality, clock accuracy,
+or simultaneous acquisition across timeframes as verified. Its Application
+output has native coordinates and receipt sequences, and implements no
+canonical replay interface. Canonical readiness, canonical admission and
+operational signals remain false.
+
 ## Read-only explorer in Nasdaq Historical Demo
 
 Open `/#nasdaq-historical-demo` and choose **Explorar cortes de recibos**.
