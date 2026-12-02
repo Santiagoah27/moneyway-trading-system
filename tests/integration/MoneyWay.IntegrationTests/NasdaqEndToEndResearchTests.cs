@@ -322,9 +322,10 @@ public sealed class NasdaqEndToEndResearchTests
         var h1 = Read("H1", new(1, TimeframeUnit.Hour));
         var m5 = Read("M5", new(5, TimeframeUnit.Minute));
         var m1 = Read("M1", new(1, TimeframeUnit.Minute));
-        var aligned = Compare(mirror: false, breakout: true);
-        var withoutEvent = Compare(mirror: false, breakout: false);
-        var opposite = Compare(mirror: true, breakout: true);
+        var compare = new CompareNasdaqH4CausalContextUseCase();
+        var aligned = compare.Execute(Fixture(mirror: false, breakout: true));
+        var withoutEvent = compare.Execute(Fixture(mirror: false, breakout: false));
+        var opposite = compare.Execute(Fixture(mirror: true, breakout: true));
         Assert.True(aligned.ExperimentalChainComplete);
         Assert.Equal(H4ResearchDirection.Buy, aligned.Profiles[0].V2!.ContextAlignedDirection);
         Assert.NotEmpty(aligned.Profiles[0].V2CompletedM1Events);
@@ -337,7 +338,34 @@ public sealed class NasdaqEndToEndResearchTests
         Assert.False(opposite.ExperimentalChainComplete);
         Assert.False(aligned.CanonicalReady);
 
-        NasdaqH4CausalContextComparison Compare(bool mirror, bool breakout)
+        var integration = new CompareNasdaqH4LiquidityUseCase();
+        var request = Fixture(mirror: false, breakout: false) with { CutoffUtc = At(13, 58) };
+        var candidate = integration.Execute(request);
+        var shortProfile = candidate.Arms[1];
+        Assert.Equal(H4ResearchDirection.Buy, shortProfile.H4!.Direction);
+        Assert.Equal(H4CausalContextState.NoQualifiedEvent, shortProfile.H4.Context);
+        Assert.Equal(2, shortProfile.References);
+        Assert.True(shortProfile.Setups > 0);
+        Assert.Contains(shortProfile.Paths, path => path.FirstBlock == "OppositeSideToPersistentStructure");
+        Assert.All(shortProfile.Inventory.Where(level => level.Status == "Eligible"), level => Assert.False(level.Reference.HighSide));
+        var mirrored = integration.Execute(Fixture(mirror: true, breakout: false)).Arms[1];
+        Assert.Equal(H4ResearchDirection.Sell, mirrored.H4!.Direction);
+        Assert.All(mirrored.Inventory.Where(level => level.Status == "Eligible"), level => Assert.True(level.Reference.HighSide));
+        Assert.False(candidate.CanonicalAdmissionPermitted);
+        Assert.False(candidate.OperationalSignal);
+
+        // Mutate each later source at the identical report cutoff, including the still-open H4.
+        var future = request.OriginalSources.Select(series =>
+        {
+            var rows = series.Candles.Select(c => c.CloseTimeUtc <= request.CutoffUtc ? c : new Candle(c.ProviderId,
+                c.Symbol, c.Timeframe, c.OpenTimeUtc, c.CloseTimeUtc, c.Open, 99999, 1, c.Close, c.Volume));
+            if (series.Timeframe == h4)
+                rows = rows.Append(new Candle(provider, instrument, h4, At(13), At(17), 20, 99999, 1, 20, null));
+            return new CandleSeries(provider, instrument, series.Timeframe, rows);
+        }).ToArray();
+        Assert.Equal(JsonSerializer.Serialize(candidate), JsonSerializer.Serialize(integration.Execute(request with { OriginalSources = future })));
+
+        NasdaqResearchReplayRequest Fixture(bool mirror, bool breakout)
         {
             (decimal Low, decimal High, decimal Open, decimal Close)[] prices =
                 [(11, 12, 11, 12), (9, 13, 10, 11), (8, 15, 11, 11), (10, 20, 15, 15), (5, 16, 10, 10),
@@ -346,8 +374,8 @@ public sealed class NasdaqEndToEndResearchTests
             var bars = prices.Select((p, i) => new Candle(provider, instrument, h4, start.AddHours(4 * i),
                 start.AddHours(4 * (i + 1)), mirror ? 100 - p.Open : p.Open, mirror ? 100 - p.Low : p.High,
                 mirror ? 100 - p.High : p.Low, mirror ? 100 - p.Close : p.Close, null));
-            return new CompareNasdaqH4CausalContextUseCase().Execute(new("synthetic-h4-on-june-development-downstream",
-                new(2026, 6, 23), At(16, 30), [new(provider, instrument, h4, bars), h1, m5, m1], start, "test fixture"));
+            return new("synthetic-h4-on-june-development-downstream",
+                new(2026, 6, 23), At(16, 30), [new(provider, instrument, h4, bars), h1, m5, m1], start, "test fixture");
         }
 
         CandleSeries Read(string key, Timeframe timeframe) => new(provider, instrument, timeframe,
@@ -356,6 +384,84 @@ public sealed class NasdaqEndToEndResearchTests
                 c.GetProperty("open").GetDecimal(), c.GetProperty("high").GetDecimal(), c.GetProperty("low").GetDecimal(),
                 c.GetProperty("close").GetDecimal(), c.GetProperty("volume").ValueKind == JsonValueKind.Number
                     ? c.GetProperty("volume").GetDecimal() : null)));
+    }
+
+    [Fact]
+    public void H4LiquidityChainAbstainsOnPinnedJuneAndReproducesTheInventoryControl()
+    {
+        const string mode = "--compare-h4-liquidity-chain-v1";
+        const string filename = "nasdaq-h4-liquidity-chain-v1.json";
+        using var run = new ResearchRun();
+        var bytes = File.ReadAllBytes(Path.Combine(run.Execute(run.Source, Cutoff, mode), filename));
+        Assert.Equal(bytes, File.ReadAllBytes(Path.Combine(run.Execute(run.Source, Cutoff, mode), filename)));
+        using var report = JsonDocument.Parse(bytes);
+        var research = report.RootElement.GetProperty("research");
+        var arms = research.GetProperty("arms").EnumerateArray().ToArray();
+        Assert.Equal(4, arms.Length);
+        Assert.Equal(4, arms[0].GetProperty("references").GetInt32());
+        Assert.True(arms[0].GetProperty("setups").GetInt32() > 0);
+        Assert.All(arms.Skip(1), arm =>
+        {
+            Assert.Equal("UnconfirmedH4Structure", arm.GetProperty("h4").GetProperty("status").GetString());
+            Assert.Equal(0, arm.GetProperty("setups").GetInt32());
+            Assert.Equal(0, arm.GetProperty("triggers").GetInt32());
+        });
+        Assert.False(research.GetProperty("canonicalAdmissionPermitted").GetBoolean());
+        Assert.False(research.GetProperty("operationalSignal").GetBoolean());
+        var reserved = Path.Combine(Path.GetDirectoryName(run.Source)!, "contextual-validation", "context.json");
+        run.Execute(reserved, Cutoff, mode, expected: 2);
+    }
+
+    [Fact]
+    public void H4LiquidityChainReachesStructuralReferencesWithUnambiguousSyntheticCandles()
+    {
+        var provider = new MarketDataProviderId("oanda-global-markets-mt5-demo");
+        var symbol = new MarketSymbol("US100");
+        var h4 = new Timeframe(4, TimeframeUnit.Hour);
+        var h1 = new Timeframe(1, TimeframeUnit.Hour);
+        var m5 = new Timeframe(5, TimeframeUnit.Minute);
+        var m1 = new Timeframe(1, TimeframeUnit.Minute);
+        var prep = At(13);
+        var h4Start = prep.AddHours(-32);
+        (decimal Low, decimal High)[] h4Extrema =
+            [(8, 15), (10, 20), (5, 16), (9, 18), (11, 24), (7, 22), (12, 23), (13, 24)];
+        var h4Rows = h4Extrema.Select((p, i) => Bar(h4, h4Start.AddHours(4 * i), 240, p.Low, p.High, p.Low + 1, p.High));
+        var h1Rows = Enumerable.Range(-15, 15).Select(i =>
+            Bar(h1, prep.AddHours(i), 60, i < -6 ? 95 : 90, 129, 106, 106));
+        var m5Rows = Enumerable.Range(-72, 84).Select(i =>
+        {
+            (decimal Low, decimal High, decimal Close) prices = i switch
+            {
+                4 => (100, 116, 106),
+                5 => (100, 109, 106),
+                6 => (89, 113, 106),
+                7 => (100, 121, 117),
+                8 => (101, 120, 115),
+                9 => (95, 119, 115),
+                10 => (103, 120, 115),
+                _ => (100, 110, 106),
+            };
+            return Bar(m5, prep.AddMinutes(5 * i), 5, prices.Low, prices.High, 106, prices.Close);
+        });
+        var m1Rows = Enumerable.Range(30, 28).Select(i => i switch
+        {
+            55 => Bar(m1, prep.AddMinutes(i), 1, 112, 117, 115, 113),
+            56 => Bar(m1, prep.AddMinutes(i), 1, 113, 119, 113, 118),
+            _ => Bar(m1, prep.AddMinutes(i), 1, 113, 117, 115, 115),
+        });
+        var report = new CompareNasdaqH4LiquidityUseCase().Execute(new("synthetic-separated-events",
+            new(2026, 6, 23), At(13, 58),
+            [new(provider, symbol, h4, h4Rows), new(provider, symbol, h1, h1Rows),
+             new(provider, symbol, m5, m5Rows), new(provider, symbol, m1, m1Rows)], h4Start, "synthetic"));
+        var profile = report.Arms[1];
+        Assert.Equal(NasdaqLiquidityResearchStage.StructuralReferences, profile.LongestChain);
+        Assert.Contains(profile.Paths, path => path.StructuralSl && path.StructuralTp
+            && path.FirstBlock == "SessionLifecycleUnresolved"
+            && path.TakeAtUtc == At(13, 35) && path.TriggerAtUtc == At(13, 40)
+            && path.RealignmentAtUtc == At(13, 57));
+
+        Candle Bar(Timeframe tf, DateTimeOffset open, int minutes, decimal low, decimal high, decimal start, decimal close) =>
+            new(provider, symbol, tf, open, open.AddMinutes(minutes), start, high, low, close, null);
     }
 
     [Fact]
