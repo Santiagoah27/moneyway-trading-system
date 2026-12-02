@@ -30,11 +30,12 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
         {
             var comparePreparation = args.Count == 8 && args[7] == "--compare-h4-preparation";
             var compareScenarios = args.Count == 8 && args[7] == "--compare-h4-scenarios";
+            var compareEntryTiming = args.Count == 8 && args[7] == "--compare-entry-timing";
             var diagnose = args.Count == 8 && args[7] == "--diagnose-trade-outcomes";
-            var simulate = diagnose || (args.Count == 8 && args[7] == "--simulate-trade-outcomes");
+            var simulate = compareEntryTiming || diagnose || (args.Count == 8 && args[7] == "--simulate-trade-outcomes");
             if (args.Count != (comparePreparation || compareScenarios || simulate ? 8 : 7) || args[0] != "nasdaq-retrospective-development" || args[1] != "--packet"
                 || args[3] != "--sha256" || args[5] != "--output")
-                throw new ArgumentException("nasdaq-retrospective-development --packet <absolute-json> --sha256 <digest> --output <absolute-directory> [--compare-h4-preparation | --compare-h4-scenarios | --simulate-trade-outcomes | --diagnose-trade-outcomes]");
+                throw new ArgumentException("nasdaq-retrospective-development --packet <absolute-json> --sha256 <digest> --output <absolute-directory> [--compare-h4-preparation | --compare-h4-scenarios | --simulate-trade-outcomes | --diagnose-trade-outcomes | --compare-entry-timing]");
             var packet = JsonSerializer.Deserialize<Packet>(NasdaqEvidenceSources.ReadPinned(args[2], args[4]), Json)
                 ?? throw new ArgumentException("A raw research packet is required.");
             if (packet.Schema != SourceSchema || packet.Provider != "OANDA Global Markets Limited"
@@ -55,7 +56,8 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
 
             var report = new
             {
-                Schema = diagnose ? "moneyway.nasdaq-research-trade-diagnostics.v1"
+                Schema = compareEntryTiming ? "moneyway.nasdaq-research-entry-timing-comparison.v1"
+                    : diagnose ? "moneyway.nasdaq-research-trade-diagnostics.v1"
                     : simulate ? "moneyway.nasdaq-research-trade-simulation.v1"
                     : compareScenarios ? "moneyway.nasdaq-h4-scenario-comparison.v1"
                     : comparePreparation ? "moneyway.nasdaq-h4-preparation-comparison.v1" : "moneyway.nasdaq-retrospective-development.v1",
@@ -82,6 +84,7 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
                     var id = $"copy-rates-offset-plus-{offset}-v1";
                     var sources = packet.Frames.Select(frame => Project(frame, offset, scope)).ToArray();
                     var simulations = new List<NasdaqResearchSimulationArm>();
+                    var nextOpenSimulations = new List<NasdaqResearchSimulationArm>();
                     var diagnostics = new List<NasdaqResearchDiagnosticArm>();
                     var cuts = packet.Sessions.Order().Select(day =>
                     {
@@ -106,6 +109,13 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
                             var m1 = prefix.Single(series => series.Timeframe == NasdaqEvidenceCoverage.Timeframes["M1"]);
                             var arms = NasdaqResearchTradeSimulation.Execute(scenarios!, m1);
                             simulations.AddRange(arms);
+                            if (compareEntryTiming)
+                            {
+                                var nextOpen = NasdaqResearchTradeSimulation.ExecuteNextBarOpen(scenarios!, m1);
+                                nextOpenSimulations.AddRange(nextOpen);
+                                return new { OperatingDate = day, CutoffUtc = cutoff, Arms = arms, NextOpenArms = nextOpen,
+                                    EntryBoundaries = EntryBoundaries(arms, m1) };
+                            }
                             if (diagnose)
                             {
                                 var detail = NasdaqResearchTradeDiagnostics.Execute(scenarios!, m1, arms);
@@ -151,19 +161,17 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
                     }).ToArray();
                     if (!simulate)
                         return (object)new { Id = id, AssumedOffsetHours = offset, Cuts = cuts };
-                    var aggregate = simulations.GroupBy(arm => arm.Arm, StringComparer.Ordinal).Select(group => new
+                    var aggregate = AggregateSimulations(simulations);
+                    if (compareEntryTiming)
+                        return new
                         {
-                            Arm = group.Key,
-                            RealignmentCandidates = group.Sum(arm => arm.RealignmentCandidates),
-                            CompleteReferenceSetups = group.Sum(arm => arm.CompleteReferenceSetups),
-                            DuplicatePathAssociations = group.Sum(arm => arm.DuplicatePathAssociations),
-                            Lanes = group.SelectMany(arm => arm.Lanes).GroupBy(lane => (lane.StopProfile, lane.TargetPolicy))
-                                .Select(lane => new
-                                {
-                                    lane.Key.StopProfile, lane.Key.TargetPolicy,
-                                    Metrics = NasdaqResearchTradeSimulation.Summarize(lane.SelectMany(item => item.Outcomes))
-                                }).ToArray()
-                        }).ToArray();
+                            Id = id, AssumedOffsetHours = offset, NasdaqResearchTradeSimulation.Version,
+                            NextOpenCandidateId = NasdaqResearchTradeSimulation.NextOpenCandidateId,
+                            NextOpenVersion = NasdaqResearchTradeSimulation.NextOpenVersion,
+                            BoundaryOrdering = "ModeledSignalCloseBeforeSubsequentBarOpen_NotObserved",
+                            TransactionCosts = "Unavailable_GrossOnly", Arms = aggregate,
+                            NextOpenArms = AggregateSimulations(nextOpenSimulations), Cuts = cuts
+                        };
                     if (diagnose)
                         return new
                         {
@@ -196,6 +204,36 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
             error.WriteLine("Nasdaq retrospective Development packet rejected: " + e.Message);
             return 2;
         }
+    }
+
+    private static object AggregateSimulations(IEnumerable<NasdaqResearchSimulationArm> simulations) =>
+        simulations.GroupBy(arm => arm.Arm, StringComparer.Ordinal).Select(group => new
+        {
+            Arm = group.Key,
+            RealignmentCandidates = group.Sum(arm => arm.RealignmentCandidates),
+            CompleteReferenceSetups = group.Sum(arm => arm.CompleteReferenceSetups),
+            DuplicatePathAssociations = group.Sum(arm => arm.DuplicatePathAssociations),
+            Lanes = group.SelectMany(arm => arm.Lanes).GroupBy(lane => (lane.StopProfile, lane.TargetPolicy))
+                .Select(lane => new
+                {
+                    lane.Key.StopProfile, lane.Key.TargetPolicy,
+                    Metrics = NasdaqResearchTradeSimulation.Summarize(lane.SelectMany(item => item.Outcomes))
+                }).ToArray()
+        }).ToArray();
+
+    private static object EntryBoundaries(IEnumerable<NasdaqResearchSimulationArm> arms, CandleSeries m1)
+    {
+        var candles = m1.Candles.ToDictionary(candle => candle.OpenTimeUtc);
+        return arms.SelectMany(arm => arm.Lanes).SelectMany(lane => lane.Outcomes)
+            .DistinctBy(outcome => outcome.RealignmentId).Select(outcome => new
+            {
+                outcome.RealignmentId,
+                SignalCloseUtc = outcome.AvailableAtUtc,
+                ModeledAvailabilityUtc = outcome.AvailableAtUtc,
+                SubsequentBarOpenUtc = outcome.AvailableAtUtc,
+                DelayedOpenUtc = outcome.AvailableAtUtc.AddMinutes(1),
+                BoundaryBar = candles.GetValueOrDefault(outcome.AvailableAtUtc)
+            }).ToArray();
     }
 
     private static object DiagnosticDistributions(IEnumerable<NasdaqResearchDiagnosticArm> diagnostics) =>

@@ -78,6 +78,43 @@ public sealed class NasdaqResearchTradeSimulationTests
     }
 
     [Fact]
+    public void BoundaryOpenUsesTheSubsequentBarAndRetainsIntrabarAmbiguityAndReservation()
+    {
+        var bars = new[] { Bar(-1, 100, 80, 120), Bar(0, 101, 90, 110), Bar(1, 102, 94, 106) };
+        var candidates = new[] { Setup(), Setup("later", 1) };
+        var baseline = Run(candidates, 2, bars);
+        var boundary = NasdaqResearchTradeSimulation.EvaluateLane(candidates, Start, Start.AddMinutes(30),
+            Start.AddMinutes(2), bars.ToDictionary(c => c.OpenTimeUtc), nextBarOpen: true);
+
+        Assert.Equal("TargetTouchedBeforeModeledEntry", baseline[0].Reason);
+        Assert.Equal(Start, boundary[0].EntryUtc);
+        Assert.Equal(Start.AddMinutes(1), boundary[0].EntryEvidenceCloseUtc);
+        Assert.Equal(101m, boundary[0].EntryPrice);
+        Assert.Equal("BothLevelsSameMinuteOrderUnknown", boundary[0].Reason);
+        Assert.Null(boundary[0].GrossR);
+        Assert.Equal(baseline[1], boundary[1]);
+    }
+
+    [Fact]
+    public void BoundaryOpenNeedsTheExactClosedSlotAndCannotTradeAtOrBeyondTheCutoff()
+    {
+        var bar = Bar(0, 100, 95, 110);
+        NasdaqResearchSimulationOutcome At(DateTimeOffset cutoff, DateTimeOffset end, params Candle[] bars) =>
+            Assert.Single(NasdaqResearchTradeSimulation.EvaluateLane([Setup()], Start, end, cutoff,
+                bars.ToDictionary(c => c.OpenTimeUtc), nextBarOpen: true));
+        var end = Start.AddMinutes(1);
+        Assert.Equal("EntryMinuteUnavailable", At(Start, end, bar).Reason);
+        Assert.Equal("EntryMinuteUnavailable", At(end, end, Bar(1, 100, 95, 111)).Reason);
+        Assert.Equal("SetupOutsideVisibleEntryWindow", At(end, Start, bar).Reason);
+        Assert.Equal("ModeledOpenOutsideBracket", At(end, end, Bar(0, 110, 97, 115)).Reason);
+
+        var resolved = At(end, end, bar);
+        Assert.Equal(NasdaqResearchTradeStatus.TakeProfit, resolved.Status);
+        Assert.Equal(1m, resolved.GrossR);
+        Assert.Equal(resolved, At(end, end, bar, Bar(1, 90, 1, 999)));
+    }
+
+    [Fact]
     public void MetricsUseOnlySettledOutcomesAndChronologicalDrawdown()
     {
         var positive = Setup() with { EntryUtc = Start, Status = NasdaqResearchTradeStatus.TakeProfit, GrossR = 2m };

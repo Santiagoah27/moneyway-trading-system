@@ -31,10 +31,18 @@ public static class NasdaqResearchTradeSimulation
 {
     public const string CandidateId = "EXP-NQ-M1-DELAYED-OPEN-BRACKET-V1";
     public const string Version = "1.0.0";
+    public const string NextOpenCandidateId = "EXP-NQ-M1-BOUNDARY-OPEN-BRACKET-V1";
+    public const string NextOpenVersion = "1.0.0";
     private static readonly Timeframe M1 = new(1, TimeframeUnit.Minute);
     private static readonly TimeSpan Minute = TimeSpan.FromMinutes(1);
 
-    public static IReadOnlyList<NasdaqResearchSimulationArm> Execute(NasdaqH4ScenarioComparison comparison, CandleSeries m1)
+    public static IReadOnlyList<NasdaqResearchSimulationArm> Execute(NasdaqH4ScenarioComparison comparison, CandleSeries m1) =>
+        Execute(comparison, m1, nextBarOpen: false);
+
+    public static IReadOnlyList<NasdaqResearchSimulationArm> ExecuteNextBarOpen(NasdaqH4ScenarioComparison comparison, CandleSeries m1) =>
+        Execute(comparison, m1, nextBarOpen: true);
+
+    private static IReadOnlyList<NasdaqResearchSimulationArm> Execute(NasdaqH4ScenarioComparison comparison, CandleSeries m1, bool nextBarOpen)
     {
         var report = comparison.Baseline;
         if (m1.Timeframe != M1 || m1.ProviderId.Value != report.Provider || m1.Symbol.Value != report.Instrument)
@@ -66,7 +74,7 @@ public static class NasdaqResearchTradeSimulation
                                 StopPivotId = stop.OnProtectiveSide == true ? stop.Selected?.Pivot.Id : null,
                                 TargetReferenceIds = target.SelectedIds
                             };
-                        }).ToArray(), window.StartUtc, window.EndUtc, cutoff, closed));
+                        }).ToArray(), window.StartUtc, window.EndUtc, cutoff, closed, nextBarOpen));
             return new(id, arm.Realignments, setups.Length, setups.Sum(setup => setup.Paths - 1), lanes.ToArray());
         }
     }
@@ -87,7 +95,7 @@ public static class NasdaqResearchTradeSimulation
 
     internal static NasdaqResearchSimulationOutcome[] EvaluateLane(IReadOnlyList<NasdaqResearchSimulationOutcome> setups,
         DateTimeOffset windowStart, DateTimeOffset windowEnd, DateTimeOffset cutoff,
-        IReadOnlyDictionary<DateTimeOffset, Candle> closed)
+        IReadOnlyDictionary<DateTimeOffset, Candle> closed, bool nextBarOpen = false)
     {
         var eligible = setups.Where(setup => setup.Stop is not null && setup.Target is not null &&
             setup.AvailableAtUtc >= windowStart && setup.AvailableAtUtc < windowEnd && setup.AvailableAtUtc <= cutoff).ToArray();
@@ -100,27 +108,32 @@ public static class NasdaqResearchTradeSimulation
                 return setup with { Reason = "SetupOutsideVisibleEntryWindow" };
             if (setup.AvailableAtUtc != first) return setup with { Reason = "SessionSlotReservedByEarlierSetup" };
             return tied ? setup with { Status = NasdaqResearchTradeStatus.Unresolved, Reason = "SimultaneousSetupCandidates" }
-                : Simulate(setup, windowEnd, cutoff, closed);
+                : Simulate(setup, windowEnd, cutoff, closed, nextBarOpen);
         }).ToArray();
     }
 
     private static NasdaqResearchSimulationOutcome Simulate(NasdaqResearchSimulationOutcome setup,
-        DateTimeOffset windowEnd, DateTimeOffset cutoff, IReadOnlyDictionary<DateTimeOffset, Candle> closed)
+        DateTimeOffset windowEnd, DateTimeOffset cutoff, IReadOnlyDictionary<DateTimeOffset, Candle> closed, bool nextBarOpen)
     {
         var stop = setup.Stop!.Value;
         var target = setup.Target!.Value;
         var buy = setup.Direction == M5FvgDirection.Bullish;
         var stopSide = buy ? PriceLevelDirection.Lower : PriceLevelDirection.Upper;
         var targetSide = buy ? PriceLevelDirection.Upper : PriceLevelDirection.Lower;
-        var entryAt = setup.AvailableAtUtc + Minute;
+        // The alternate model processes the signal close before the succeeding bar's open
+        // at the same nominal boundary. Neither that ordering nor a fill is observed in OHLC.
+        var entryAt = nextBarOpen ? setup.AvailableAtUtc : setup.AvailableAtUtc + Minute;
         if (entryAt >= windowEnd)
             return setup with { Reason = "DelayedOpenOutsideEntryWindow" };
-        if (entryAt > cutoff || !closed.TryGetValue(setup.AvailableAtUtc, out var waiting))
-            return setup with { Status = NasdaqResearchTradeStatus.Incomplete, Reason = "WaitingMinuteUnavailable" };
-        if (PriceLevelTouchCalculator.ReachesCandle(waiting, target, targetSide))
-            return setup with { Reason = "TargetTouchedBeforeModeledEntry" };
-        if (PriceLevelTouchCalculator.ReachesCandle(waiting, stop, stopSide))
-            return setup with { Reason = "StopTouchedBeforeModeledEntry" };
+        if (!nextBarOpen)
+        {
+            if (entryAt > cutoff || !closed.TryGetValue(setup.AvailableAtUtc, out var waiting))
+                return setup with { Status = NasdaqResearchTradeStatus.Incomplete, Reason = "WaitingMinuteUnavailable" };
+            if (PriceLevelTouchCalculator.ReachesCandle(waiting, target, targetSide))
+                return setup with { Reason = "TargetTouchedBeforeModeledEntry" };
+            if (PriceLevelTouchCalculator.ReachesCandle(waiting, stop, stopSide))
+                return setup with { Reason = "StopTouchedBeforeModeledEntry" };
+        }
         if (entryAt + Minute > cutoff || !closed.TryGetValue(entryAt, out var entry))
             return setup with { Status = NasdaqResearchTradeStatus.Incomplete, Reason = "EntryMinuteUnavailable" };
         if (PriceLevelTouchCalculator.Reaches(entry.Open, target, targetSide) ||
