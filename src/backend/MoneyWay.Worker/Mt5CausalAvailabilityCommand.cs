@@ -12,7 +12,7 @@ public sealed class Mt5CausalAvailabilityCommand
 {
     private const string Usage = "mt5-causal-availability --source <absolute-directory> --through-sequence <0..999999999999> "
         + "[--through-sha256 <required-for-nonempty-prefix>] [--report <new-absolute-file-outside-git-and-source>] "
-        + "[--view <observations|first-historical|receipt-cut|research-pivots>] [--details <0..128>] [--timeframe <M1|M5|H1|H4> --native-open <positive-native-raw>] "
+        + "[--view <observations|first-historical|receipt-cut|research-pivots|shadow>] [--details <0..128>] [--timeframe <M1|M5|H1|H4> --native-open <positive-native-raw>] "
         + "[--anchor-sequence <N> --anchor-sha256 <hash>] [--observer-journal <absolute-NDJSON-file> --observer-journal-sha256 <hash>] "
         + "[--research-date <YYYY-MM-DD; requires anchor and journal pins>]";
     private static readonly JsonSerializerOptions Json = new()
@@ -42,8 +42,9 @@ public sealed class Mt5CausalAvailabilityCommand
             var details = options.TryGetValue("--details", out var d) ? int.Parse(d, CultureInfo.InvariantCulture) : 16;
             var timeframe = options.GetValueOrDefault("--timeframe");
             var view = options.GetValueOrDefault("--view") ?? "observations";
-            if (view is not ("observations" or "first-historical" or "receipt-cut" or "research-pivots")) throw new ArgumentException();
-            var isResearch = view == "research-pivots";
+            if (view is not ("observations" or "first-historical" or "receipt-cut" or "research-pivots" or "shadow")) throw new ArgumentException();
+            var isShadow = view == "shadow";
+            var isResearch = view == "research-pivots" || isShadow;
             var isCut = view == "receipt-cut" || isResearch;
             var anchorSequence = options.GetValueOrDefault("--anchor-sequence");
             var anchorHash = options.GetValueOrDefault("--anchor-sha256");
@@ -54,6 +55,7 @@ public sealed class Mt5CausalAvailabilityCommand
             if ((anchorSequence is null) != (anchorHash is null) || (journalPath is null) != (journalHash is null)
                 || (!isCut && (anchorSequence is not null || journalPath is not null))
                 || isResearch != researchDate.HasValue || (isResearch && (anchorSequence is null || journalPath is null))
+                || (isShadow && !options.ContainsKey("--report"))
                 || (isCut && (boundary.Sequence == 0 || timeframe is not null || options.ContainsKey("--details"))))
                 throw new ArgumentException();
             var anchor = anchorSequence is null ? null : new Mt5ReceiptPrefixBoundary(long.Parse(anchorSequence, CultureInfo.InvariantCulture), anchorHash);
@@ -71,7 +73,9 @@ public sealed class Mt5CausalAvailabilityCommand
                 if (parent.Exists && (parent.Attributes.HasFlag(FileAttributes.ReparsePoint)
                     || Directory.Exists(Path.Combine(parent.FullName, ".git")) || File.Exists(Path.Combine(parent.FullName, ".git"))))
                     throw new ArgumentException();
-            if (File.Exists(path) || File.Exists(path + ".pending")) throw new IOException("Report already exists.");
+            if (File.Exists(path + ".pending") || File.Exists(path) &&
+                (!isShadow || File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint)))
+                throw new IOException("Report already exists.");
 
             var reader = new LocalMt5CollectorReceiptReader();
             var batch = anchor is null ? reader.ReadPrefix(source, boundary) : reader.ReadDiagnosticRange(source, anchor, boundary);
@@ -79,6 +83,14 @@ public sealed class Mt5CausalAvailabilityCommand
             {
                 var labels = journalPath is null ? [] : ReadLabels(journalPath, journalHash!);
                 var diagnostic = new Mt5ReceiptCutDiagnostic().Inspect(batch, Mt5ReceiptCutDiagnostic.SupportedSource, boundary, anchor, labels);
+                if (isShadow)
+                {
+                    var shadow = NasdaqProspectiveShadowResearch.Evaluate(diagnostic, labels, researchDate!.Value);
+                    var shadowHash = WriteShadowReport(path, new { SourceDirectory = source, Shadow = shadow });
+                    output.WriteLine(JsonSerializer.Serialize(new { Report = path, ReportSha256 = shadowHash,
+                        shadow.Blockers, shadow.SessionAlignment, shadow.CanonicalReady }, Json));
+                    return shadow.Blockers.Count == 0 ? 0 : 3;
+                }
                 if (isResearch)
                 {
                     var research = NasdaqMt5ReceiptResearch.Evaluate(diagnostic, labels, researchDate!.Value);
@@ -149,6 +161,41 @@ public sealed class Mt5CausalAvailabilityCommand
         { error.WriteLine("report_io_unavailable_use_a_new_separate_local_path"); return 4; }
         catch (JsonException)
         { error.WriteLine("observer_journal_invalid"); return 3; }
+    }
+
+    private static string WriteShadowReport(string path, object report)
+    {
+        var expected = JsonSerializer.SerializeToUtf8Bytes(report, Json);
+        if (!File.Exists(path))
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            var pending = path + "." + Guid.NewGuid().ToString("N") + ".pending";
+            try
+            {
+                using (var file = new FileStream(pending, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    file.Write(expected);
+                    file.Flush(true);
+                }
+                File.Move(pending, path);
+                return Convert.ToHexStringLower(SHA256.HashData(expected));
+            }
+            catch (IOException) when (File.Exists(path))
+            {
+                // A concurrent writer won. Accept only a byte-identical result.
+            }
+            finally { File.Delete(pending); }
+        }
+        if (File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint))
+            throw new IOException("Existing shadow report is a reparse point.");
+        using var existing = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        if (existing.Length != expected.Length)
+            throw new IOException("Existing shadow report differs.");
+        var bytes = new byte[expected.Length];
+        existing.ReadExactly(bytes);
+        if (!bytes.AsSpan().SequenceEqual(expected))
+            throw new IOException("Existing shadow report differs.");
+        return Convert.ToHexStringLower(SHA256.HashData(bytes));
     }
 
     private static Mt5LocalReceiptLabel[] ReadLabels(string path, string expectedHash)

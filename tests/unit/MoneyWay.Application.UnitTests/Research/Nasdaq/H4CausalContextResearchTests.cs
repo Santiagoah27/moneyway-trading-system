@@ -1,4 +1,5 @@
 using System.Text.Json;
+using MoneyWay.Application.MarketData.Receipt;
 using MoneyWay.Application.Research.Nasdaq;
 using MoneyWay.Domain.MarketData;
 
@@ -435,6 +436,23 @@ public sealed class H4CausalContextResearchTests
     }
 
     private static DateTimeOffset At(int i) => Start.AddHours(4 * i);
+
+    [Fact]
+    public void NativeShadowKeepsOnlyNativeEventCoordinatesAndRequiresReceiptMembership()
+    {
+        var bars = Trend().Select((bar, index) => new NasdaqNativeH4ShadowBar(
+            new Mt5NativeTimestamp(1_795_000_000L + index * 14_400, $"native-{index}"), index + 2,
+            bar.Open, bar.High, bar.Low, bar.Close)).ToArray();
+        var profiles = NasdaqNativeH4ShadowResearch.Evaluate(bars, 9, false);
+        var breakout = Assert.Single(profiles[0].Events, item => item.Kind == "Breakout");
+        Assert.Equal(bars[^1].Open, breakout.ObservationOpen);
+        Assert.Equal(bars[4].Open, breakout.ReferenceOpen);
+        Assert.Null(breakout.OriginalBreakoutOpen);
+        Assert.Throws<ArgumentException>(() => NasdaqNativeH4ShadowResearch.Evaluate(bars, 8, false));
+        Assert.All(NasdaqNativeH4ShadowResearch.Evaluate(bars, 9, true), profile => Assert.Empty(profile.Events));
+        Assert.All(NasdaqNativeH4ShadowResearch.Evaluate([.. bars, bars[^1]], 9, false),
+            profile => Assert.Equal("NativeOrderAmbiguous", profile.Status));
+    }
 
     private static NasdaqH4WickfillAssessment Wickfill(H4CausalContextObservation evidence) =>
         NasdaqH4WickfillResearch.Assess(evidence, NasdaqH4ScenarioResearch.AssessFakeout(evidence));

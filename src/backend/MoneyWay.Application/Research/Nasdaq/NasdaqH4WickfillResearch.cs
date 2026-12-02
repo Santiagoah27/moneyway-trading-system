@@ -51,7 +51,7 @@ internal static class NasdaqH4WickfillResearch
             };
     }
 
-    private static IReadOnlyList<NasdaqH4WickfillSequence> Observe(H4CausalContextObservation evidence)
+    internal static IReadOnlyList<NasdaqH4WickfillSequence> Observe(H4CausalContextObservation evidence)
     {
         var candles = evidence.ClosedSourceCandles;
         var breakouts = evidence.ContextEvents.Where(item => item.Kind == H4CausalContextKind.Breakout)

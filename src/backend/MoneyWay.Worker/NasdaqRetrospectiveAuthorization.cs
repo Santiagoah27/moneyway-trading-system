@@ -40,7 +40,7 @@ internal sealed record NasdaqRetrospectiveScope(string DatasetId, DateTimeOffset
     private static DateOnly OperatingDate(DateTimeOffset instant) =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, NasdaqSupervisedSessionPolicy.Zone).DateTime);
 
-    private static bool IsProtected(DateOnly day) =>
+    internal static bool IsProtected(DateOnly day) =>
         day is { Year: 2026, Month: 11, Day: 23 or 24 } ||
         NasdaqEvidenceReadinessCommand.KnownExposure(day) is { } exposure && exposure != NasdaqEvidenceExposure.Development;
 

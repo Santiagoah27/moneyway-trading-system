@@ -83,6 +83,64 @@ public sealed class NasdaqMt5ReceiptResearchTests
     }
 
     [Fact]
+    public void ShadowResumesAnImmutableCutAndPublishesOnlyItsNewHistoricalObservations()
+    {
+        using var source = new Mt5ReceiptSyntheticFixture();
+        using var results = new Mt5ReceiptSyntheticFixture();
+        source.Add(head: Head);
+        Add(source, 2, Head + 60, Head);
+        Add(source, 3, Head + 120, Head + 60);
+        var path = Path.Combine(results.DirectoryPath, "shadow-2.json");
+        var early = Run(source, results, Journal(source, results, 2), 2, view: "shadow", reportPath: path);
+        var earlyBytes = File.ReadAllBytes(path);
+        var laterJournal = Journal(source, results, 3);
+        var later = Run(source, results, laterJournal, 3, view: "shadow");
+        var shadow = later["shadow"]!;
+        Assert.Equal(2, shadow["discovery_prefix"]!.AsArray().Count);
+        var fresh = Assert.Single(shadow["new_samples"]!.AsArray())!;
+        Assert.Equal("M1", fresh["timeframe"]!.GetValue<string>());
+        Assert.Equal(Head + 60, fresh["open_time_native"]!["raw"]!.GetValue<long>());
+        Assert.Equal(3, fresh["first_usable_historical"]!["receipt"]!["sequence"]!.GetValue<int>());
+        Assert.Equal(4, shadow["session_arms"]!.AsArray().Count);
+        Assert.All(shadow["session_arms"]!.AsArray(), arm =>
+        {
+            Assert.Equal("Abstained", arm!["decision"]!.GetValue<string>());
+            Assert.Equal("UnverifiedNativeToBogotaAlignment", arm["reason"]!.GetValue<string>());
+            Assert.Empty(arm["complete_setups"]!.AsArray());
+        });
+        Assert.False(shadow["canonical_admission_permitted"]!.GetValue<bool>());
+        Assert.False(shadow["operational_signal"]!.GetValue<bool>());
+        Assert.Equal("NotEvaluated_NoAlignedCausalExecutionSeries", shadow["simulated_outcomes"]!.GetValue<string>());
+
+        File.WriteAllText(source.RecordPath(4), "invalid future receipt");
+        var resumed = Run(source, results, laterJournal, 2, view: "shadow", reportPath: path);
+        Assert.Equal(earlyBytes, File.ReadAllBytes(path));
+        Assert.True(JsonNode.DeepEquals(early, resumed));
+        Run(source, results, laterJournal, 3, expectedExit: 4, view: "shadow", reportPath: path);
+        Assert.Equal(earlyBytes, File.ReadAllBytes(path));
+        File.Delete(source.RecordPath(2));
+        var broken = Run(source, results, laterJournal, 3, expectedExit: 3, view: "shadow");
+        Assert.Null(broken["shadow"]!["evidence"]);
+        Assert.Empty(broken["shadow"]!["native_h4_profiles"]!.AsArray());
+    }
+
+    [Fact]
+    public void ShadowRejectsDuplicateDiscoveriesAndProtectedNativeDates()
+    {
+        using var source = new Mt5ReceiptSyntheticFixture();
+        using var results = new Mt5ReceiptSyntheticFixture();
+        source.Add(head: Head);
+        Add(source, 2, Head + 60, Head);
+        var journal = Journal(source, results, 2);
+        File.AppendAllText(journal, File.ReadAllText(journal));
+        var duplicate = Run(source, results, journal, 2, expectedExit: 3, view: "shadow")["shadow"]!;
+        Assert.Contains("complete_ordered_discovery_labels_required", duplicate["blockers"]!.Deserialize<string[]>()!);
+        var protectedDay = Run(source, results, Journal(source, results, 2), 2, date: "2026-11-24", expectedExit: 3,
+            view: "shadow")["shadow"]!;
+        Assert.Contains("protected_shadow_date_or_native_history", protectedDay["blockers"]!.Deserialize<string[]>()!);
+    }
+
+    [Fact]
     public void NativeGapsExcludeNeighborhoodsAndReceiptOrderControlsAvailability()
     {
         NasdaqNativeResearchBar BarAt(long open, long receipt, decimal high) =>
@@ -125,12 +183,13 @@ public sealed class NasdaqMt5ReceiptResearchTests
     }
 
     private static JsonNode Run(Mt5ReceiptSyntheticFixture source, Mt5ReceiptSyntheticFixture results,
-        string journal, int through, string date = Date, int expectedExit = 0)
+        string journal, int through, string date = Date, int expectedExit = 0, string view = "research-pivots",
+        string? reportPath = null)
     {
-        var report = Path.Combine(results.DirectoryPath, Guid.NewGuid().ToString("N") + ".json");
+        var report = reportPath ?? Path.Combine(results.DirectoryPath, Guid.NewGuid().ToString("N") + ".json");
         using var output = new StringWriter();
         using var error = new StringWriter();
-        var exit = new Mt5CausalAvailabilityCommand().Execute(["mt5-causal-availability", "--view", "research-pivots",
+        var exit = new Mt5CausalAvailabilityCommand().Execute(["mt5-causal-availability", "--view", view,
             "--source", source.DirectoryPath, "--anchor-sequence", "1", "--anchor-sha256", Mt5ReceiptSyntheticFixture.Hash(source.RecordPath(1)),
             "--through-sequence", through.ToString(CultureInfo.InvariantCulture), "--through-sha256", Mt5ReceiptSyntheticFixture.Hash(source.RecordPath(through)),
             "--observer-journal", journal, "--observer-journal-sha256", Mt5ReceiptSyntheticFixture.Hash(journal),

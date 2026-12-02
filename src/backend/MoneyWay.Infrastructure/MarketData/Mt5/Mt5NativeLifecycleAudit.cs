@@ -9,14 +9,16 @@ public sealed record Mt5LifecycleReference(string RecordFile, string RecordSha25
     string RunId, long PollSequence, string Event, string? ProbeFile, string? ProbeSha256);
 public sealed record Mt5LifecycleValues(string Open, string High, string Low, string Close)
 {
+    public (decimal Open, decimal High, decimal Low, decimal Close)? ExactOhlc() =>
+        Exact(Open) is { } open && Exact(High) is { } high && Exact(Low) is { } low && Exact(Close) is { } close
+            ? (open, high, low, close) : null;
+
     public (decimal High, decimal Low)? ExactExtremes()
-    {
-        var culture = System.Globalization.CultureInfo.InvariantCulture;
-        const System.Globalization.NumberStyles style = System.Globalization.NumberStyles.Float;
-        return decimal.TryParse(High, style, culture, out var high) && decimal.TryParse(Low, style, culture, out var low)
-            && Mt5WireContract.SamePrice(High, high.ToString(culture)) && Mt5WireContract.SamePrice(Low, low.ToString(culture))
-            ? (high, low) : null;
-    }
+        => Exact(High) is { } high && Exact(Low) is { } low ? (high, low) : null;
+
+    private static decimal? Exact(string literal) =>
+        decimal.TryParse(literal, NumberStyles.Float, CultureInfo.InvariantCulture, out var price)
+        && Mt5WireContract.SamePrice(literal, price.ToString(CultureInfo.InvariantCulture)) ? price : null;
 }
 public sealed record Mt5HistoricalObservation(Mt5LifecycleReference Receipt, int SourcePosition,
     Mt5LifecycleValues Values, Mt5ReceiptStatus ReceiptStatus, bool CompleteNativeSampleObserved,
