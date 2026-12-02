@@ -4,6 +4,11 @@ internal static class WorkerEntryPoint
 {
     private static async Task<int> Main(string[] args)
     {
+        if (args.Length > 0 && args[0] == "nasdaq-h4-development")
+        {
+            return new NasdaqH4DevelopmentCommand().Execute(args, Console.Out, Console.Error);
+        }
+
         if (args.Length > 0 && args[0] == "nasdaq-standard-review")
         {
             return new NasdaqStandardReviewCommand().Execute(args, Console.Out, Console.Error);

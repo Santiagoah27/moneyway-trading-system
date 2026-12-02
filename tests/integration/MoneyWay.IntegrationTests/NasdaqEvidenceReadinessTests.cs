@@ -13,6 +13,86 @@ public sealed partial class NasdaqEvidenceReadinessTests
     private static readonly DateTimeOffset Import = Cutoff.AddHours(1);
 
     [Fact]
+    public void DevelopmentBatchReusesFrozenProfilesAcrossDatesAndSkipsReservedCuts()
+    {
+        using var fixture = new Fixture();
+        var request = fixture.NewRequest("HeldOut");
+        var sessions = request["sessions"]!.AsArray();
+        var sources = request["sources"]!.AsArray();
+        sources.Clear();
+        AddDay(Prep.AddDays(-3), structured: false);
+        AddDay(Prep.AddDays(-1), structured: true);
+        var registration = fixture.Register(request, "multi-development");
+        using var report = RunDevelopment(registration, Path.Combine(fixture.Root, "comparison"));
+        var result = report.RootElement;
+        Assert.Equal(2, result.GetProperty("developmentSessions").GetInt32());
+        Assert.Equal(1, result.GetProperty("excludedNonDevelopmentCuts").GetInt32());
+        Assert.Equal(2, result.GetProperty("evaluatedChainCuts").GetInt32());
+        Assert.False(result.GetProperty("canonicalAdmissionPermitted").GetBoolean());
+        Assert.False(result.GetProperty("operationalSignal").GetBoolean());
+        var cuts = result.GetProperty("cuts").EnumerateArray().ToArray();
+        Assert.All(cuts[0].GetProperty("profiles").EnumerateArray(),
+            profile => Assert.Equal("InsufficientConfirmedPivots", profile.GetProperty("firstH4Block").GetString()));
+        var confirmed = cuts[1].GetProperty("profiles").EnumerateArray().First();
+        Assert.Equal("Buy", confirmed.GetProperty("persistence").GetProperty("direction").GetString());
+        Assert.NotNull(confirmed.GetProperty("observedPersistence").GetString());
+        Assert.Equal(2, cuts[1].GetProperty("chains").EnumerateArray().Skip(1).First().GetProperty("references").GetInt32());
+        using var repeated = RunDevelopment(registration, Path.Combine(fixture.Root, "comparison"));
+        Assert.Equal(result.GetRawText(), repeated.RootElement.GetRawText());
+
+        // A newly registered future candle changes the source inventory, never the earlier cut output.
+        sources.Add(fixture.Source("H4", 240, 1, Prep.AddDays(-1), 900));
+        using var extended = RunDevelopment(fixture.Register(request, "extended"),
+            Path.Combine(fixture.Root, "extended-report"));
+        Assert.Equal(result.GetProperty("cuts").GetRawText(), extended.RootElement.GetProperty("cuts").GetRawText());
+
+        void AddDay(DateTimeOffset prep, bool structured)
+        {
+            sources.Add(fixture.Source("H4", 240, 10, prep.AddHours(-40),
+                prices: structured ? [18, 26, 17, 27, 19, 30, 20, 32, 22, 33] : null));
+            sources.Add(fixture.Source("H1", 60, 18, prep.AddHours(-15)));
+            sources.Add(fixture.Source("M5", 5, 114, prep.AddHours(-6)));
+            sources.Add(fixture.Source("M1", 1, 570, prep.AddHours(-6)));
+            sessions.Add(JsonSerializer.SerializeToNode(new
+            {
+                operatingDate = DateOnly.FromDateTime(prep.Date), cutoffUtc = prep.AddHours(3.5), exposure = "Development",
+                requestedStartsUtc = new Dictionary<string, DateTimeOffset>
+                    { ["H4"] = prep.AddHours(-40), ["H1"] = prep.AddHours(-15), ["M5"] = prep.AddHours(-6), ["M1"] = prep.AddHours(-6) }
+            }));
+        }
+    }
+
+    [Fact]
+    public void DevelopmentBatchRejectsReservedRelabelAndUnpinnedRegistration()
+    {
+        using var fixture = new Fixture();
+        var misleading = fixture.Register(fixture.NewRequest("Development"), "reserved");
+        var output = Path.Combine(fixture.Root, "blocked");
+        var path = Path.Combine(misleading, "registration.json");
+        using var error = new StringWriter();
+        var command = new NasdaqH4DevelopmentCommand();
+        Assert.Equal(2, command.Execute(["nasdaq-h4-development", "--registration", path, "--sha256",
+            new string('0', 64), "--output", output], TextWriter.Null, error));
+        Assert.Contains("SHA256", error.ToString());
+        error.GetStringBuilder().Clear();
+        Assert.Equal(2, command.Execute(["nasdaq-h4-development", "--registration", path, "--sha256",
+            Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path))), "--output", output], TextWriter.Null, error));
+        Assert.Contains("Validation and HeldOut", error.ToString());
+        Assert.False(Directory.Exists(output));
+    }
+
+    private static JsonDocument RunDevelopment(string registration, string output)
+    {
+        var path = Path.Combine(registration, "registration.json");
+        var sha = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path)));
+        using var error = new StringWriter();
+        var code = new NasdaqH4DevelopmentCommand().Execute(["nasdaq-h4-development", "--registration", path,
+            "--sha256", sha, "--output", output], TextWriter.Null, error);
+        Assert.True(code == 0, error.ToString());
+        return JsonDocument.Parse(File.ReadAllBytes(Path.Combine(output, "nasdaq-h4-development-coverage.json")));
+    }
+
+    [Fact]
     public void ProspectiveRegistrationIsIdempotentAndFeedsOnlyTheExistingResearchReplay()
     {
         using var fixture = new Fixture();

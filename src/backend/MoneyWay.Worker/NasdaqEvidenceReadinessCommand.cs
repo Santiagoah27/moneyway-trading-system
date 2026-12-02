@@ -147,7 +147,7 @@ public sealed class NasdaqEvidenceReadinessCommand
             OperationalSignal = false
         });
 
-    private static (NasdaqEvidenceLoaded, NasdaqEvidenceClosure[], NasdaqEvidenceSessionReadiness[]) Assess(NasdaqEvidenceRequest request)
+    internal static (NasdaqEvidenceLoaded, NasdaqEvidenceClosure[], NasdaqEvidenceSessionReadiness[]) Assess(NasdaqEvidenceRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.DatasetId) || string.IsNullOrWhiteSpace(request.Provenance) ||
             request.ProviderId != NasdaqEvidenceSources.Provider.Value || request.Symbol != NasdaqEvidenceSources.Instrument.Value ||
