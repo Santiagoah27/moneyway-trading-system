@@ -354,6 +354,16 @@ public sealed class NasdaqEndToEndResearchTests
         Assert.False(candidate.CanonicalAdmissionPermitted);
         Assert.False(candidate.OperationalSignal);
 
+        var scenarioRequest = Fixture(mirror: false, breakout: true);
+        var scenarioComparison = integration.CompareScenarios(scenarioRequest);
+        Assert.Equal(JsonSerializer.Serialize(integration.Execute(scenarioRequest)), JsonSerializer.Serialize(scenarioComparison.Baseline));
+        var scenarioArm = scenarioComparison.ScenarioArms[0];
+        Assert.Equal(H4CausalContextKind.Breakout, scenarioArm.Assessment.SelectedScenario!.Kind);
+        Assert.Equal(H4ResearchDirection.Buy, scenarioArm.Progression.H4!.Direction);
+        Assert.Equal(2, scenarioArm.Progression.References);
+        Assert.True(scenarioArm.Progression.Setups > 0);
+        Assert.Contains(scenarioArm.Progression.Paths, path => path.FirstBlock == "OppositeSideToScenarioDirection");
+
         // Mutate each later source at the identical report cutoff, including the still-open H4.
         var future = request.OriginalSources.Select(series =>
         {

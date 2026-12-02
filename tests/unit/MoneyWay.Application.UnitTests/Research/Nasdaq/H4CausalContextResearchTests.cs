@@ -53,6 +53,50 @@ public sealed class H4CausalContextResearchTests
         var persistent = CompareNasdaqH4LiquidityUseCase.AssessPreparation(shortProfile.V2);
         Assert.Equal("PersistentConfirmedH4Structure", persistent.Status);
         Assert.Equal(H4ResearchDirection.Buy, persistent.Direction);
+        Assert.Equal("NoQualifiedScenarioAtPreparation", NasdaqH4ScenarioResearch.Assess(shortProfile.V2).Decision.Status);
+    }
+
+    [Fact]
+    public void MixedStructureCanSupportABreakoutFromAnAlreadyConfirmedReference()
+    {
+        var bars = Trend();
+        bars[5] = Bar(5, 4, 22);
+        var evidence = Execute(bars);
+        Assert.Equal(H4StructureClassification.Mixed, evidence.StructureEvidence.Classification);
+        Assert.Null(CompareNasdaqH4LiquidityUseCase.AssessPreparation(evidence).Direction);
+        var scenario = NasdaqH4ScenarioResearch.Assess(evidence);
+        Assert.Equal(H4ResearchDirection.Buy, scenario.Decision.Direction);
+        Assert.Equal(H4CausalContextKind.Breakout, scenario.SelectedScenario!.Kind);
+        Assert.True(scenario.SelectedScenario.Reference.ConfirmedAtUtc <= bars[^1].OpenTimeUtc);
+        Assert.Equal("WickfillDefinitionUnresolved", scenario.WickfillStatus);
+
+        var after = bars.Append(Bar(8, 17, 28, 25, 22)).ToArray();
+        Assert.Equal(JsonSerializer.Serialize(scenario),
+            JsonSerializer.Serialize(NasdaqH4ScenarioResearch.Assess(Execute(after, evidence.AsOfUtc))));
+        var fakeout = NasdaqH4ScenarioResearch.Assess(Execute(after));
+        Assert.Equal(H4ResearchDirection.Sell, fakeout.Decision.Direction);
+        Assert.Equal(H4CausalContextKind.DelayedFakeout, fakeout.SelectedScenario!.Kind);
+        Assert.Equal(bars[^1].OpenTimeUtc, fakeout.SelectedScenario.OriginalBreakoutOpenUtc);
+        Assert.Equal(after[^1].CloseTimeUtc, fakeout.SelectedScenario.ObservedAtUtc);
+    }
+
+    [Fact]
+    public void ImmediateRejectionAmbiguityAndGapsCannotSupplyScenarioDirection()
+    {
+        var bars = Trend();
+        bars[^1] = Bar(7, 13, 27, 21, 22);
+        var immediate = NasdaqH4ScenarioResearch.Assess(Execute(bars));
+        Assert.Equal("ImmediateRejectionWithoutSubsequentReturn", immediate.Decision.Status);
+        Assert.Null(immediate.Decision.Direction);
+        Assert.Contains(immediate.ObservedEvents, item => item.Kind == H4CausalContextKind.ImmediateFakeout);
+
+        bars[^1] = Bar(7, 6, 27, 21, 20);
+        var ambiguous = NasdaqH4ScenarioResearch.Assess(Execute(bars));
+        Assert.Equal("AmbiguousPreparationScenario", ambiguous.Decision.Status);
+        Assert.Null(ambiguous.Decision.Direction);
+        var gap = NasdaqH4ScenarioResearch.Assess(Execute(bars.Where((_, index) => index != 3).ToArray()));
+        Assert.Equal("UnclassifiedH4Gap", gap.Decision.Status);
+        Assert.Null(gap.SelectedScenario);
     }
 
     [Fact]

@@ -34,9 +34,10 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
         try
         {
             var comparePreparation = args.Count == 8 && args[7] == "--compare-h4-preparation";
-            if (args.Count != (comparePreparation ? 8 : 7) || args[0] != "nasdaq-retrospective-development" || args[1] != "--packet"
+            var compareScenarios = args.Count == 8 && args[7] == "--compare-h4-scenarios";
+            if (args.Count != (comparePreparation || compareScenarios ? 8 : 7) || args[0] != "nasdaq-retrospective-development" || args[1] != "--packet"
                 || args[3] != "--sha256" || args[5] != "--output")
-                throw new ArgumentException("nasdaq-retrospective-development --packet <absolute-json> --sha256 <digest> --output <absolute-directory> [--compare-h4-preparation]");
+                throw new ArgumentException("nasdaq-retrospective-development --packet <absolute-json> --sha256 <digest> --output <absolute-directory> [--compare-h4-preparation | --compare-h4-scenarios]");
             var packet = JsonSerializer.Deserialize<Packet>(NasdaqEvidenceSources.ReadPinned(args[2], args[4]), Json)
                 ?? throw new ArgumentException("A raw research packet is required.");
             if (packet.Schema != SourceSchema || packet.Provider != "OANDA Global Markets Limited"
@@ -53,7 +54,8 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
 
             var report = new
             {
-                Schema = comparePreparation ? "moneyway.nasdaq-h4-preparation-comparison.v1" : "moneyway.nasdaq-retrospective-development.v1",
+                Schema = compareScenarios ? "moneyway.nasdaq-h4-scenario-comparison.v1"
+                    : comparePreparation ? "moneyway.nasdaq-h4-preparation-comparison.v1" : "moneyway.nasdaq-retrospective-development.v1",
                 PacketSha256 = args[4],
                 packet.Provider, packet.Server, packet.Symbol, packet.Exposure, packet.ClockRepresentation,
                 StrategyTimeZone = "America/Bogota",
@@ -93,7 +95,8 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
                             day, cutoff, prefix, h4Start, $"{Availability}/{id}");
                         var evaluator = new CompareNasdaqH4LiquidityUseCase();
                         var comparison = comparePreparation ? evaluator.ComparePreparation(request) : null;
-                        var result = comparison?.Baseline ?? evaluator.Execute(request);
+                        var scenarios = compareScenarios ? evaluator.CompareScenarios(request) : null;
+                        var result = scenarios?.Baseline ?? comparison?.Baseline ?? evaluator.Execute(request);
                         var cut = new
                         {
                             result.OperatingDate,
@@ -107,6 +110,19 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
                             }).ToArray(),
                             Result = Summarize(result)
                         };
+                        if (scenarios is not null)
+                            return new
+                            {
+                                Baseline = cut,
+                                CandidateId = NasdaqH4ScenarioComparison.CandidateId,
+                                CandidateVersion = NasdaqH4ScenarioComparison.Version,
+                                Profiles = scenarios.ScenarioArms.Select(arm => new
+                                {
+                                    Profile = arm.Progression.Id,
+                                    arm.Assessment,
+                                    Progression = Breakdown(arm.Progression, null, "OppositeSideToScenarioDirection")
+                                }).ToArray()
+                            };
                         return comparison is null ? (object)cut : new
                         {
                             Baseline = cut,
@@ -153,17 +169,17 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
         };
     }
 
-    private static object Breakdown(NasdaqH4LiquidityArm arm, string? exactCloseBlock)
+    private static object Breakdown(NasdaqH4LiquidityArm arm, string? exactCloseBlock,
+        string directionExclusion = "OppositeSideToPersistentStructure")
     {
         var h4 = arm.H4!;
         var structure = h4.Structure!;
-        const string directionExclusion = "OppositeSideToPersistentStructure";
         return new
         {
             h4.Direction, h4.Status, h4.Context, structure.Classification, structure.ClosedCandleCount,
             ConfirmedHighs = structure.ConfirmedPivots.Count(pivot => pivot.Kind == H4PivotKind.High),
             ConfirmedLows = structure.ConfirmedPivots.Count(pivot => pivot.Kind == H4PivotKind.Low),
-            FirstH4Block = exactCloseBlock ?? (h4.Status switch
+            FirstH4Block = h4.Direction is not null ? null : exactCloseBlock ?? (h4.Status switch
             {
                 "PersistentConfirmedH4Structure" => null,
                 "H4PreparationSourceUnavailable" => structure.SourceGaps.Any(gap => !gap.DocumentedClosure)
