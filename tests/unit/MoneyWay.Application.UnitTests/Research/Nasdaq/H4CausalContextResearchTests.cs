@@ -497,6 +497,48 @@ public sealed class H4CausalContextResearchTests
         IReadOnlyList<NasdaqH4WickfillContextSequence> Sequences, string Status) Context(H4CausalContextObservation evidence) =>
         NasdaqH4WickfillContextResearch.Assess(evidence, Wickfill(evidence));
 
+    [Theory]
+    [InlineData(false, H4ResearchDirection.Sell)]
+    [InlineData(true, H4ResearchDirection.Buy)]
+    public void FakeoutContextRetainsOnlyConfirmedReturnAndIgnoresFutureSuffix(bool mirror, H4ResearchDirection direction)
+    {
+        Candle M(int i, decimal low, decimal high, decimal open, decimal close) => mirror
+            ? Bar(i, 100 - high, 100 - low, 100 - open, 100 - close) : Bar(i, low, high, open, close);
+        Candle[] confirmed = [.. Trend(mirror), M(8, 17, 28, 25, 22)];
+        Candle[] retained = [.. confirmed, M(9, 18, 23, 22, 21)];
+        var before = FakeoutContext(Execute(retained, At(9).AddTicks(-1)));
+        Assert.DoesNotContain(before.Candidates, c => c.Event.Kind == H4CausalContextKind.DelayedFakeout);
+        Assert.Equal("ReturnAtPreparation", Assert.Single(FakeoutContext(Execute(confirmed)).Candidates,
+            c => c.Event.Kind == H4CausalContextKind.DelayedFakeout).Status);
+        var result = FakeoutContext(Execute(retained));
+        Assert.Equal("RetainedFakeoutContextHypothesis", result.Status);
+        Assert.Equal(direction, result.Scenario.Decision.Direction);
+        Assert.Equal(At(9), result.Scenario.SelectedScenario!.ObservedAtUtc);
+        Assert.Equal(JsonSerializer.Serialize(result.Scenario), JsonSerializer.Serialize(FakeoutContext(
+            Execute([.. retained, M(10, 1, 90, 22, 22)], At(10))).Scenario));
+
+        var boundary = FakeoutContext(Execute([.. confirmed, M(9, 18, 24, 22, 24)]));
+        Assert.Null(boundary.Scenario.Decision.Direction);
+        Assert.Contains(boundary.Candidates, c => c.Status == "StrictInteriorLost");
+    }
+
+    [Fact]
+    public void FakeoutContextRejectsGapAndOpposingPenetrationAndPreservesCompetingBreakout()
+    {
+        Candle[] confirmed = [.. Trend(), Bar(8, 17, 28, 25, 22)];
+        var gap = FakeoutContext(Execute([.. confirmed, Bar(10, 18, 23, 22, 21)]));
+        Assert.Equal("UnclassifiedH4Gap", gap.Status);
+        Assert.Contains(gap.Candidates, c => c.Status == "RetentionGap");
+        var opposing = FakeoutContext(Execute([.. confirmed, Bar(9, 6, 23, 22, 21)]));
+        Assert.Contains(opposing.Candidates, c => c.Status == "OpposingStructurePenetrated");
+        var competingEvidence = Execute([.. confirmed, Bar(9, 18, 31, 23, 30)]);
+        Assert.Equal(Context(competingEvidence).Scenario.Decision, FakeoutContext(competingEvidence).Scenario.Decision);
+    }
+
+    private static (NasdaqH4ScenarioAssessment Scenario, IReadOnlyList<NasdaqH4FakeoutContextCandidate> Candidates,
+        string Status) FakeoutContext(H4CausalContextObservation evidence) =>
+        NasdaqH4FakeoutContextResearch.Assess(evidence, Context(evidence).Scenario);
+
     private static NasdaqH4WickfillAssessment Wickfill(H4CausalContextObservation evidence) =>
         NasdaqH4WickfillResearch.Assess(evidence, NasdaqH4ScenarioResearch.AssessFakeout(evidence));
 

@@ -108,11 +108,22 @@ public sealed class CompareNasdaqH4LiquidityUseCase
         return new(frozen, comparison.WickfillContext);
     }
 
+    public NasdaqH4FakeoutContextComparison CompareFakeoutContext(NasdaqResearchReplayRequest request)
+    {
+        var comparison = Evaluate(request, compareScenarios: true, compareFakeout: true, compareWickfill: true,
+            compareWickfillContext: true, compareFakeoutContext: true);
+        var frozen = new NasdaqH4WickfillComparison(new(new(comparison.Baseline, comparison.Scenarios),
+            new(comparison.Baseline, comparison.Fakeout)), comparison.Wickfill);
+        return new(new(frozen, comparison.WickfillContext), comparison.FakeoutContext);
+    }
+
     private static (NasdaqH4LiquidityResearchReport Baseline, IReadOnlyList<NasdaqH4LiquidityArm> LatestClosed,
         IReadOnlyList<NasdaqH4ScenarioArm> Scenarios, IReadOnlyList<NasdaqH4ScenarioArm> Fakeout,
-        IReadOnlyList<NasdaqH4WickfillArm> Wickfill, IReadOnlyList<NasdaqH4WickfillContextArm> WickfillContext) Evaluate(
+        IReadOnlyList<NasdaqH4WickfillArm> Wickfill, IReadOnlyList<NasdaqH4WickfillContextArm> WickfillContext,
+        IReadOnlyList<NasdaqH4FakeoutContextArm> FakeoutContext) Evaluate(
         NasdaqResearchReplayRequest request, bool compareLatestClosed = false, bool compareScenarios = false,
-        bool compareFakeout = false, bool compareWickfill = false, bool compareWickfillContext = false)
+        bool compareFakeout = false, bool compareWickfill = false, bool compareWickfillContext = false,
+        bool compareFakeoutContext = false)
     {
         var upstream = new CompareNasdaqOptionalFvgPathsUseCase().Execute(request, out var baseline);
         var downstream = EvaluateNasdaqTriggerAnchoredDownstreamUseCase.Project(upstream, baseline.Preparation.Profiles,
@@ -130,6 +141,7 @@ public sealed class CompareNasdaqH4LiquidityUseCase
         var fakeoutArms = new List<NasdaqH4ScenarioArm>();
         var wickfillArms = new List<NasdaqH4WickfillArm>();
         var contextArms = new List<NasdaqH4WickfillContextArm>();
+        var fakeoutContextArms = new List<NasdaqH4FakeoutContextArm>();
         foreach (var profile in H4PivotProfile.InitialResearchProfiles)
         {
             var decision = EvaluatePreparation(request, h4, prep, profile, requireExactClose: true, out var evidence);
@@ -163,6 +175,14 @@ public sealed class CompareNasdaqH4LiquidityUseCase
                             contextArms.Add(new(new(context.Item1,
                                 Project(profile.Id, context.Item1.Decision, "OppositeSideToScenarioDirection")),
                                 context.Item2, context.Item3, context.Item4));
+                            if (compareFakeoutContext)
+                            {
+                                var retained = extendedEvidence is null ? (context.Item1, null, context.Item4)
+                                    : NasdaqH4FakeoutContextResearch.Assess(extendedEvidence, context.Item1);
+                                fakeoutContextArms.Add(new(new(retained.Item1,
+                                    Project(profile.Id, retained.Item1.Decision, "OppositeSideToScenarioDirection")),
+                                    retained.Item2 ?? [], extendedEvidence?.DelayedEvidence ?? [], retained.Item3));
+                            }
                         }
                     }
                 }
@@ -173,7 +193,7 @@ public sealed class CompareNasdaqH4LiquidityUseCase
             upstream.SourceProvenance, upstream.ReplayCutoff, prep, upstream.Window, downstream.Summary, downstream.BaselineOutcome,
             upstream.UnavailableLiquidityReferences, arms.AsReadOnly(), Array.AsReadOnly(paths), downstream.GeometryByMarketRealignmentId);
         return (report, latestArms.AsReadOnly(), scenarioArms.AsReadOnly(), fakeoutArms.AsReadOnly(), wickfillArms.AsReadOnly(),
-            contextArms.AsReadOnly());
+            contextArms.AsReadOnly(), fakeoutContextArms.AsReadOnly());
 
         NasdaqH4LiquidityArm Project(string id, NasdaqPersistentH4Decision? decision, string oppositeSide = "OppositeSideToPersistentStructure")
         {
