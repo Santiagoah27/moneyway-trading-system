@@ -454,6 +454,49 @@ public sealed class H4CausalContextResearchTests
             profile => Assert.Equal("NativeOrderAmbiguous", profile.Status));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WickfillContextRetainsAContiguousRetracementUntilTheExactTipRenewal(bool mirror)
+    {
+        Candle M(int i, decimal low, decimal high, decimal open, decimal close) => mirror
+            ? Bar(i, 100 - high, 100 - low, 100 - open, 100 - close) : Bar(i, low, high, open, close);
+        Candle[] prefix = [.. Trend(mirror), M(8, 19, 26, 25, 24.5m), M(9, 18, 26, 24.5m, 25)];
+        Candle[] complete = [.. prefix, M(10, 17, 27, 25, 26)];
+        var before = At(11).AddTicks(-1);
+        Assert.Null(Context(Execute(complete, before)).Selected);
+        Assert.Equal(JsonSerializer.Serialize(Context(Execute(prefix, before)).Sequences),
+            JsonSerializer.Serialize(Context(Execute(complete, before)).Sequences));
+        var result = Context(Execute(complete));
+        var selected = Assert.IsType<NasdaqH4WickfillContextSequence>(result.Selected);
+        Assert.Equal(At(11), selected.ObservedAtUtc);
+        Assert.Equal(At(8), selected.Retracement!.OpenTimeUtc);
+        Assert.Equal(mirror ? H4ResearchDirection.Sell : H4ResearchDirection.Buy, result.Scenario.Decision.Direction);
+        Assert.Equal(H4WickOutcome.FullyReached, selected.Wick.Outcome);
+        Assert.Null(Wickfill(Execute(complete)).SelectedWickfill);
+        Assert.Equal(JsonSerializer.Serialize(result.Sequences), JsonSerializer.Serialize(Context(
+            Execute([.. complete, M(11, 1, 90, 25, 50)], At(11))).Sequences));
+    }
+
+    [Fact]
+    public void WickfillContextStopsAtGapStructureLossOrCompetingEvent()
+    {
+        Candle[] prefix = [.. Trend(), Bar(8, 19, 26, 25, 24.5m)];
+        var gap = Context(Execute([.. prefix, Bar(10, 17, 27, 25, 26)]));
+        Assert.Null(gap.Selected);
+        Assert.Contains(gap.Sequences, row => row.Status == "DiscontinuousWickfillSequence");
+        var invalidated = Context(Execute([.. prefix, Bar(9, 18, 25, 24, 24), Bar(10, 17, 27, 25, 26)]));
+        Assert.Null(invalidated.Selected);
+        Assert.Contains(invalidated.Sequences, row => row.Status == "BreakoutSideLost");
+        var evidence = Execute([.. prefix, Bar(9, 17, 30, 24.5m, 28)]);
+        Assert.Null(Context(evidence).Selected);
+        Assert.Equal(Wickfill(evidence).Scenario.Decision, Context(evidence).Scenario.Decision);
+    }
+
+    private static (NasdaqH4ScenarioAssessment Scenario, NasdaqH4WickfillContextSequence? Selected,
+        IReadOnlyList<NasdaqH4WickfillContextSequence> Sequences, string Status) Context(H4CausalContextObservation evidence) =>
+        NasdaqH4WickfillContextResearch.Assess(evidence, Wickfill(evidence));
+
     private static NasdaqH4WickfillAssessment Wickfill(H4CausalContextObservation evidence) =>
         NasdaqH4WickfillResearch.Assess(evidence, NasdaqH4ScenarioResearch.AssessFakeout(evidence));
 
