@@ -31,6 +31,89 @@ public sealed class NasdaqProspectiveClockResearchTests
     }
 
     [Fact]
+    public void ProspectiveReplayRejectsLaterCutAndCannotBackdateTheRightPoint()
+    {
+        using var fixture = new Mt5ReceiptSyntheticFixture();
+        var (shadow, journal) = Setup(fixture);
+        var request = new NasdaqResearchClockRequest(Start, Start.AddMinutes(3.75), 250, [], []);
+        var left = Point("left", Start.AddSeconds(-15)) with { BindingReceipt = journal[0].Receipt };
+        var right = Point("right", Start.AddMinutes(4.75)) with { BindingReceipt = journal[^1].Receipt };
+        var clock = NasdaqProspectiveClockResearch.Assess(request, shadow, journal, [left, right]);
+        Assert.Equal("ResearchOnlySnapshotAtReceiptCut", clock.Status);
+
+        var historical = NasdaqProspectiveReplayAvailability.Assess(request.Through, request, shadow, clock);
+        Assert.All(historical.Arms, arm => Assert.Equal("ReceiptCutNotObservableAtDecision", Assert.Single(arm.Blockers)));
+        Assert.All(historical.KnownHistoricalSamples.Values, count => Assert.Equal(0, count));
+        Assert.Empty(historical.ClockBindingReceipts);
+
+        var later = NasdaqProspectiveReplayAvailability.Assess(Start.AddMinutes(5).AddSeconds(1), request, shadow, clock);
+        Assert.Equal("Abstained", later.Status);
+        Assert.Equal(journal[^1].Receipt.ObservedAtHostUtcCandidate.AddMilliseconds(250), later.MappingAvailableFromHostUtcCandidate);
+        Assert.All(later.Arms, arm =>
+        {
+            Assert.Contains("DecisionOutsideSupportedClockInterval", arm.Blockers);
+            Assert.Contains("AsiaLondonWarmupOutsideClockCoverage", arm.Blockers);
+        });
+        Assert.DoesNotContain("H4WarmupOutsideClockCoverage", later.Arms[0].Blockers);
+        Assert.All(later.Arms.Skip(1), arm => Assert.Contains("H4WarmupOutsideClockCoverage", arm.Blockers));
+        Assert.False(later.CanonicalAdmissionPermitted);
+        Assert.False(later.OperationalSignal);
+    }
+
+    [Fact]
+    public void DecisionVisibilityDeduplicatesFirstSamplesAndKeepsBoundaryUncertaintyExplicit()
+    {
+        using var fixture = new Mt5ReceiptSyntheticFixture();
+        var (shadow, journal) = Setup(fixture);
+        var decision = Start.AddMinutes(5).AddMilliseconds(250);
+        var request = new NasdaqResearchClockRequest(Start, decision, 250, [], [decision]);
+        var single = new NasdaqResearchClockAssessment("Abstained", "NoBoundarySafeObservedSamples", 7200, 250, [], 1,
+            [Point("right", Start.AddMinutes(4.75)) with { BindingReceipt = journal[^1].Receipt }]);
+        var prior = NasdaqProspectiveReplayAvailability.Assess(decision, request, shadow, single);
+        Assert.Contains("ClockMappingNotObservableBeforeDecision", prior.Arms[0].Blockers);
+        Assert.Contains("BoundaryUncertaintyAtDecision", prior.Arms[0].Blockers);
+        Assert.True(prior.KnownHistoricalSamples["M1"] > 0);
+        var evidence = shadow.Evidence!;
+        var sample = evidence.Samples.First(row => row.Timeframe == "M1");
+        var late = sample with { OpenTimeNative = new(sample.OpenTimeNative.Raw + 3600, "later"),
+            LocalReceiptClockLabel = decision.AddSeconds(1) };
+        var reprocessed = shadow with { Evidence = evidence with { Samples = [.. evidence.Samples, sample, late] } };
+        var next = NasdaqProspectiveReplayAvailability.Assess(decision, request, reprocessed, single);
+        Assert.Equal(JsonSerializer.Serialize(prior), JsonSerializer.Serialize(next));
+    }
+
+    [Fact]
+    public void DecisionCommandRejectsFutureCutWithoutOpeningAnUnavailableSidecar()
+    {
+        using var fixture = new Mt5ReceiptSyntheticFixture();
+        using var output = new Mt5ReceiptSyntheticFixture();
+        var (shadow, journal) = Setup(fixture);
+        var request = Path.Combine(output.DirectoryPath, "clock-request.json");
+        var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
+        File.WriteAllText(request, JsonSerializer.Serialize(new NasdaqResearchClockRequest(Start, Start.AddMinutes(4), 250,
+            [new(Path.Combine(output.DirectoryPath, "not-yet-observed.json"), new string('a', 64))], []), options));
+        var discoveries = Path.Combine(output.DirectoryPath, "discoveries.ndjson");
+        File.WriteAllLines(discoveries, journal.Select(row => JsonSerializer.Serialize(new
+        {
+            sequence = row.Receipt.Sequence, sha256 = row.Receipt.Sha256,
+            observedAtHostUtcCandidate = row.Receipt.ObservedAtHostUtcCandidate, monotonicNs = row.MonotonicNs
+        })));
+        var path = Path.Combine(output.DirectoryPath, "decision.json");
+        using var stdout = new StringWriter();
+        using var stderr = new StringWriter();
+        var exit = new Mt5CausalAvailabilityCommand().Execute(["mt5-causal-availability", "--view", "shadow",
+            "--source", fixture.DirectoryPath, "--anchor-sequence", "1", "--anchor-sha256", shadow.Anchor!.RecordSha256!,
+            "--through-sequence", "4", "--through-sha256", shadow.Boundary.RecordSha256!,
+            "--observer-journal", discoveries, "--observer-journal-sha256", Mt5ReceiptSyntheticFixture.Hash(discoveries),
+            "--research-date", "2026-12-01", "--report", path, "--clock-request", request,
+            "--clock-request-sha256", Mt5ReceiptSyntheticFixture.Hash(request), "--replay-decision-utc", "2026-12-01T13:04:00Z"],
+            stdout, stderr);
+        Assert.Equal(3, exit);
+        Assert.Contains("ReceiptCutNotObservableAtDecision", File.ReadAllText(path));
+        Assert.DoesNotContain("synchronized_snapshot", File.ReadAllText(path));
+    }
+
+    [Fact]
     public void SidecarPinMustBindToTheSameFirstUsableM1Probe()
     {
         using var fixture = new Mt5ReceiptSyntheticFixture();

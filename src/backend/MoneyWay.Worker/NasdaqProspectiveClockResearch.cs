@@ -13,7 +13,11 @@ internal sealed record NasdaqResearchClockRequest(DateTimeOffset From, DateTimeO
 internal sealed record NasdaqResearchClockLabel(Mt5LocalReceiptLabel Receipt, long? MonotonicNs);
 internal sealed record NasdaqResearchClockPoint(string Nonce, string SidecarSha256, string ReferenceHost,
     long NativeTickMs, DateTimeOffset Before, DateTimeOffset After, long MonotonicBefore, long MonotonicAfter,
-    long MonotonicFrequency, decimal ReferenceDeviationMs);
+    long MonotonicFrequency, decimal ReferenceDeviationMs)
+{
+    // Derived from the verified prefix, never submitted by the clock request.
+    internal Mt5LocalReceiptLabel? BindingReceipt { get; init; }
+}
 internal sealed record NasdaqResearchClockBar(Mt5ReceiptCutSample Evidence, DateTimeOffset ModeledOpen,
     DateTimeOffset ModeledClose, DateTimeOffset EarliestOpen, DateTimeOffset LatestClose)
 {
@@ -210,6 +214,7 @@ internal static class NasdaqProspectiveClockResearch
             }
         }
         return new(nonce!, file.Sha256, host!, nativeTick, first, last, before.GetProperty("monotonic").GetInt64(),
-            after.GetProperty("monotonic").GetInt64(), bounds.GetProperty("monotonic_frequency").GetInt64(), deviation);
+            after.GetProperty("monotonic").GetInt64(), bounds.GetProperty("monotonic_frequency").GetInt64(), deviation)
+        { BindingReceipt = label };
     }
 }

@@ -146,3 +146,42 @@ right-hand point can enable a later snapshot of the interval. It cannot
 make that mapping visible at the earlier checkpoint. The example does not
 cover the Asia/London warm-up or the 11:30 cutoff. The scheduled session
 stops before a post-cutoff right-hand point could be linked in its journal.
+
+## Prospective replay decision frontier
+
+Append `--replay-decision-utc <ISO-8601 UTC>` to the pinned Shadow clock
+command and write to a fresh output path. Select the last verified decision
+receipt whose local discovery label plus the predeclared host uncertainty
+budget is at or before that decision. Use its exact sequence and SHA-256
+as `--through-sequence` and `--through-sha256`. The later journal may be
+used as an input file with its own hash. Rows after the pin are outside
+the decision. For the December 3 checkpoints the decision arguments are
+`2026-12-03T13:00:00Z` (preparation) and `2026-12-03T13:30:00Z` (evaluation).
+
+The decision mode preserves separate H4 profile and H1 control
+abstentions, and counts only first usable historical samples already
+visible by their local receipt bound. A later receipt pin is rejected
+before any CorrelatedTick sidecars are read for the decision. Each
+accepted clock sidecar identifies its own verified binding receipt.
+Use the later completed cut separately, without the decision option,
+to assemble the ADR 0031 research snapshot.
+
+### Timing limit of ADR 0031
+
+The right-hand clock point must occur at or after the end of the mapped
+interval. Its M1 is first usable in a later receipt, with a positive
+uncertainty margin. Therefore its point cannot be observable before any
+decision inside that same interval. After the binding receipt, the
+decision is outside the bracketed interval. Running the frozen replay
+from the completed snapshot would backdate preparation, sweeps, setups
+or fills. The decision consumer abstains explicitly and does not call
+the frozen strategy or outcome simulator in this case. `--replay-decision-utc`
+returns status `Abstained` (exit 3) with the reasons and pin.
+
+The Bogotá acquisition date and single-session brackets also leave H4's
+40-hour prefix and the previous day's Asia start uncovered. Local
+historical samples and nominal closes do not establish that coverage.
+A positive prospective replay requires a separately reviewed research
+clock policy whose evidence is already visible at the decision and
+supports that decision and its whole consumed history. No change to
+canonical admission or existing strategy rules is implied.

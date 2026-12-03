@@ -15,7 +15,8 @@ public sealed class Mt5CausalAvailabilityCommand
         + "[--view <observations|first-historical|receipt-cut|research-pivots|shadow>] [--details <0..128>] [--timeframe <M1|M5|H1|H4> --native-open <positive-native-raw>] "
         + "[--anchor-sequence <N> --anchor-sha256 <hash>] [--observer-journal <absolute-NDJSON-file> --observer-journal-sha256 <hash>] "
         + "[--research-date <YYYY-MM-DD; requires anchor and journal pins>] "
-        + "[--clock-request <absolute-json> --clock-request-sha256 <hash>; shadow only]";
+        + "[--clock-request <absolute-json> --clock-request-sha256 <hash>; shadow only] "
+        + "[--replay-decision-utc <ISO 8601 UTC>; requires clock request and decision receipt pin]";
     private static readonly JsonSerializerOptions Json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
@@ -34,7 +35,7 @@ public sealed class Mt5CausalAvailabilityCommand
                 if (i + 1 == args.Count || args[i] is not ("--source" or "--through-sequence" or "--through-sha256"
                     or "--report" or "--details" or "--timeframe" or "--native-open" or "--view" or "--research-date"
                     or "--anchor-sequence" or "--anchor-sha256" or "--observer-journal" or "--observer-journal-sha256"
-                    or "--clock-request" or "--clock-request-sha256") || !options.TryAdd(args[i], args[i + 1]))
+                    or "--clock-request" or "--clock-request-sha256" or "--replay-decision-utc") || !options.TryAdd(args[i], args[i + 1]))
                     throw new ArgumentException();
             }
             if (!options.TryGetValue("--source", out var source) || !Path.IsPathFullyQualified(source)
@@ -54,6 +55,16 @@ public sealed class Mt5CausalAvailabilityCommand
             var journalHash = options.GetValueOrDefault("--observer-journal-sha256");
             var clockPath = options.GetValueOrDefault("--clock-request");
             var clockHash = options.GetValueOrDefault("--clock-request-sha256");
+            DateTimeOffset? replayDecision = null;
+            if (options.TryGetValue("--replay-decision-utc", out var replayText))
+            {
+                if (clockPath is null || !(replayText.EndsWith('Z') || replayText.EndsWith("+00:00", StringComparison.Ordinal)) ||
+                    !DateTimeOffset.TryParseExact(replayText, ["yyyy-MM-dd'T'HH:mm:ssK", "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK"],
+                        CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedDecision) ||
+                    parsedDecision.Offset != TimeSpan.Zero)
+                    throw new ArgumentException("A replay decision must be explicit UTC and use a pinned clock request.");
+                replayDecision = parsedDecision;
+            }
             DateOnly? researchDate = options.TryGetValue("--research-date", out var date)
                 ? DateOnly.ParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
             if ((anchorSequence is null) != (anchorHash is null) || (journalPath is null) != (journalHash is null)
@@ -93,7 +104,7 @@ public sealed class Mt5CausalAvailabilityCommand
                 {
                     var shadow = NasdaqProspectiveShadowResearch.Evaluate(diagnostic, labels, researchDate!.Value);
                     if (clockPath is not null)
-                        return WriteClockSnapshot(clockPath, clockHash!, shadow, journal, source, path, output);
+                        return WriteClockSnapshot(clockPath, clockHash!, shadow, journal, source, path, output, replayDecision);
                     var shadowHash = WriteShadowReport(path, new { SourceDirectory = source, Shadow = shadow });
                     output.WriteLine(JsonSerializer.Serialize(new { Report = path, ReportSha256 = shadowHash,
                         shadow.Blockers, shadow.SessionAlignment, shadow.CanonicalReady }, Json));
@@ -207,19 +218,22 @@ public sealed class Mt5CausalAvailabilityCommand
     }
 
     private static int WriteClockSnapshot(string requestPath, string requestHash, NasdaqProspectiveShadowReport shadow,
-        IReadOnlyList<NasdaqResearchClockLabel> journal, string source, string path, TextWriter output)
+        IReadOnlyList<NasdaqResearchClockLabel> journal, string source, string path, TextWriter output, DateTimeOffset? replayDecision)
     {
         var options = new JsonSerializerOptions(Json) { RespectRequiredConstructorParameters = true };
         var request = JsonSerializer.Deserialize<NasdaqResearchClockRequest>(NasdaqEvidenceSources.ReadPinned(requestPath, requestHash), options)
             ?? throw new JsonException("A clock request is required.");
         if (request.Sidecars is not { Length: <= 16 } || request.Sidecars.Any(file => file is null) || request.Boundaries is null)
             throw new ArgumentException("Explicit clock sidecars and boundary list required.");
-        NasdaqResearchClockAssessment assessment;
+        NasdaqResearchClockAssessment assessment = new("Abstained", "InvalidOrUnboundClockEvidence", null, null, [], 0, []);
         try
         {
-            var points = shadow.Evidence is null ? [] : request.Sidecars.Select(file =>
-                NasdaqProspectiveClockResearch.ReadPoint(file, shadow)).ToArray();
-            assessment = NasdaqProspectiveClockResearch.Assess(request, shadow, journal, points);
+            if (replayDecision is null || NasdaqProspectiveReplayAvailability.FrontierBlock(replayDecision.Value, request, shadow) is null)
+            {
+                var points = shadow.Evidence is null ? [] : request.Sidecars.Select(file =>
+                    NasdaqProspectiveClockResearch.ReadPoint(file, shadow)).ToArray();
+                assessment = NasdaqProspectiveClockResearch.Assess(request, shadow, journal, points);
+            }
         }
         catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException or ArgumentException or FormatException or OverflowException)
         {
@@ -227,6 +241,13 @@ public sealed class Mt5CausalAvailabilityCommand
         }
         var clockJournal = shadow.Evidence is null ? [] : journal.Where(row => row.Receipt.Sequence > shadow.Anchor!.Sequence &&
             row.Receipt.Sequence <= shadow.Boundary.Sequence).OrderBy(row => row.Receipt.Sequence).ToArray();
+        if (replayDecision is { } decisionUtc)
+        {
+            var decision = NasdaqProspectiveReplayAvailability.Assess(decisionUtc, request, shadow, assessment);
+            var decisionHash = WriteShadowReport(path, new { SourceDirectory = source, ClockRequestSha256 = requestHash, Decision = decision });
+            output.WriteLine(JsonSerializer.Serialize(new { Report = path, ReportSha256 = decisionHash, decision.Status, decision.Arms }, Json));
+            return 3;
+        }
         var hash = WriteShadowReport(path, new { SourceDirectory = source, Shadow = shadow, ClockRequestSha256 = requestHash,
             ClockRequest = request, ClockJournal = clockJournal, ClockAssessment = assessment });
         output.WriteLine(JsonSerializer.Serialize(new { Report = path, ReportSha256 = hash, assessment.Status, assessment.Reason }, Json));
