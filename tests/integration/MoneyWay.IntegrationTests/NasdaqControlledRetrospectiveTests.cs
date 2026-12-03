@@ -1,6 +1,7 @@
 using System.Text.Json;
 using MoneyWay.Application.Research.Nasdaq;
 using MoneyWay.Application.Research.Statistics;
+using MoneyWay.Domain.MarketData;
 using MoneyWay.Worker;
 using static MoneyWay.Worker.NasdaqControlledRetrospectiveManifest;
 
@@ -41,6 +42,10 @@ public sealed class NasdaqControlledRetrospectiveTests
         Assert.Contains(clocks[1].GetProperty("lanes").EnumerateArray(), lane =>
             lane.GetProperty("arm").GetString() == "CompleteH1Inventory" &&
             lane.GetProperty("session").GetProperty("state").GetString() == "Evaluated");
+        var preparationLanes = clocks[1].GetProperty("lanes").EnumerateArray()
+            .Where(lane => lane.GetProperty("arm").GetString() != "CompleteH1Inventory").ToArray();
+        Assert.NotEmpty(preparationLanes);
+        Assert.All(preparationLanes, lane => Assert.NotEqual("H4WarmupIncomplete", lane.GetProperty("reason").GetString()));
         using var missing = JsonDocument.Parse(File.ReadAllBytes(f.Output("resumed", "session-2025-01-08.json")));
         Assert.All(missing.RootElement.GetProperty("payload").GetProperty("clocks").EnumerateArray(),
             clock => Assert.All(clock.GetProperty("lanes").EnumerateArray(),
@@ -48,6 +53,48 @@ public sealed class NasdaqControlledRetrospectiveTests
         File.Delete(f.Output("resumed", "session-2025-01-07.json"));
         Assert.Contains("checkpoint gap", f.Run(f.Command, "resumed", 2).Error);
     }
+
+    [Theory]
+    [InlineData(0, 16)]
+    [InlineData(2, 14)]
+    [InlineData(3, 13)]
+    public void H4CoverageUsesProjectedBoundariesAndRequiresTheWholePreparationWindow(int offset, int closeHour)
+    {
+        var nativeClose = new DateTimeOffset(2025, 1, 6, 16, 0, 0, TimeSpan.Zero);
+        var prep = new DateTimeOffset(2025, 1, 6, closeHour, 0, 0, TimeSpan.Zero);
+        var bars = Enumerable.Range(-10, 12).Select(i => FlatBar(nativeClose.AddHours(i * 4))).ToArray();
+        var scope = new NasdaqRetrospectiveScope("fixture", RawStart, RawEnd, [First], null, null);
+        var projected = NasdaqRetrospectiveDevelopmentCommand.Project(new("H4", "", "", bars), offset, scope);
+        var start = prep.AddHours(-40);
+        var closed = projected.Candles.Where(c => c.CloseTimeUtc <= prep).ToArray();
+
+        Assert.Equal(10, closed.Length);
+        Assert.Equal(prep, closed[^1].CloseTimeUtc);
+        Assert.Equal(offset == 0 ? 16 : 12, prep.Hour - prep.Hour % 4);
+        Assert.True(Complete(closed, start, prep));
+        Assert.False(Complete(closed[..^1], start, prep));
+        Assert.False(Complete(closed.Where((_, i) => i != 5), start, prep));
+        Assert.False(Complete(projected.Candles, start, prep));
+        var beforeClose = prep.AddTicks(-1);
+        Assert.False(Complete(closed[..^1], beforeClose.AddHours(-40), beforeClose));
+
+        bool Complete(IEnumerable<Candle> prefix, DateTimeOffset from, DateTimeOffset through) =>
+            NasdaqControlledRetrospectiveReplay.Complete(
+                new(projected.ProviderId, projected.Symbol, projected.Timeframe, prefix), from, through);
+    }
+
+    [Fact]
+    public void H1CoverageRequiresTheLastClosedBarAtAHalfHourCut()
+    {
+        var start = new DateTimeOffset(2025, 1, 6, 13, 0, 0, TimeSpan.Zero);
+        var scope = new NasdaqRetrospectiveScope("fixture", RawStart, RawEnd, [First], null, null);
+        var hourly = NasdaqRetrospectiveDevelopmentCommand.Project(new("H1", "", "", [FlatBar(start)]), 0, scope);
+        Assert.True(NasdaqControlledRetrospectiveReplay.Complete(hourly, start, start.AddMinutes(90)));
+        Assert.False(NasdaqControlledRetrospectiveReplay.Complete(hourly, start, start.AddHours(2)));
+    }
+
+    private static NasdaqRetrospectiveDevelopmentCommand.RawBar FlatBar(DateTimeOffset time) =>
+        new(time.ToUnixTimeSeconds(), 100, 101, 99, 100, 1);
 
     [Fact]
     public void PinnedFutureSuffixCannotChangeAnEarlierCut()
@@ -135,11 +182,11 @@ public sealed class NasdaqControlledRetrospectiveTests
                 var metadata = Write($"{tf}.metadata", [3, 4]);
                 pins.Add(new(tf, original, metadata));
                 var bars = new List<NasdaqRetrospectiveDevelopmentCommand.RawBar>();
-                if (outsideBounds) bars.Add(Bar(RawStart.AddHours(-4)));
+                if (outsideBounds) bars.Add(FlatBar(RawStart.AddHours(-4)));
                 var end = tf == "H4" ? preparation : preparation.AddMinutes(210);
                 for (var at = preparation.AddHours(-hours); at.AddMinutes(minutes) <= end; at = at.AddMinutes(minutes))
-                    bars.Add(Bar(at));
-                if (addFuture) bars.Add(Bar(preparation.AddDays(1)));
+                    bars.Add(FlatBar(at));
+                if (addFuture) bars.Add(FlatBar(preparation.AddDays(1)));
                 frames.Add(new(tf, original.Sha256, metadata.Sha256, bars.ToArray()));
             }
             var packet = Write("packet.json", JsonSerializer.SerializeToUtf8Bytes(new ControlledPacket(
@@ -168,8 +215,6 @@ public sealed class NasdaqControlledRetrospectiveTests
                 "--max-sessions", max.ToString(System.Globalization.CultureInfo.InvariantCulture)], TextWriter.Null, error);
             return (code, error.ToString());
         }
-        private static NasdaqRetrospectiveDevelopmentCommand.RawBar Bar(DateTimeOffset time) =>
-            new(time.ToUnixTimeSeconds(), 100, 101, 99, 100, 1);
         public void Dispose() => Directory.Delete(Root, recursive: true);
     }
 }

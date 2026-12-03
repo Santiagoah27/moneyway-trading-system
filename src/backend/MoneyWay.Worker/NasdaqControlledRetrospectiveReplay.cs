@@ -80,10 +80,12 @@ internal sealed class NasdaqControlledRetrospectiveReplay(string root, Controlle
          select new ControlledLane(variant.Id, arm, stop.Id, target.ToString(),
              new(date, ResearchSessionState.DataUnavailable, []), reason)).ToArray();
 
-    private static bool Complete(CandleSeries series, DateTimeOffset start, DateTimeOffset end)
+    internal static bool Complete(CandleSeries series, DateTimeOffset start, DateTimeOffset end)
     {
         var width = NasdaqEvidenceCoverage.Duration(series.Timeframe);
-        var lastClosedBoundary = end.AddTicks(-(end.UtcTicks % width.Ticks));
+        // The required opening boundary anchors the projected grid. For H4 the
+        // 40-hour window ends exactly at preparation; H1 may end partway through a bar.
+        var lastClosedBoundary = end.AddTicks(-((end - start).Ticks % width.Ticks));
         var next = start;
         foreach (var candle in series.Candles)
         {
