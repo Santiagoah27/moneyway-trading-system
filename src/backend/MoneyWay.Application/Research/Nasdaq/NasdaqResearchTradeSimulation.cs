@@ -49,8 +49,11 @@ public static class NasdaqResearchTradeSimulation
         return Execute(comparison, m1, nextBarOpen, qualified);
     }
 
+    public static IReadOnlyList<NasdaqResearchSimulationArm> ExecuteWithActiveStop(NasdaqH4ScenarioComparison comparison,
+        CandleSeries m1, CandleSeries m5, bool nextBarOpen) => Execute(comparison, m1, nextBarOpen, activeStopSource: m5);
+
     private static IReadOnlyList<NasdaqResearchSimulationArm> Execute(NasdaqH4ScenarioComparison comparison, CandleSeries m1,
-        bool nextBarOpen, IReadOnlyDictionary<string, IReadOnlySet<string>>? requiredFvg = null)
+        bool nextBarOpen, IReadOnlyDictionary<string, IReadOnlySet<string>>? requiredFvg = null, CandleSeries? activeStopSource = null)
     {
         var report = comparison.Baseline;
         if (m1.Timeframe != M1 || m1.ProviderId.Value != report.Provider || m1.Symbol.Value != report.Instrument)
@@ -76,11 +79,15 @@ public static class NasdaqResearchTradeSimulation
                             var stop = setup.Geometry.Stops.Single(item => item.Profile == stopProfile);
                             var target = setup.Geometry.Targets.Single(item => item.Profile.Policy == targetPolicy &&
                                 (item.Profile.PivotProfile is null || item.Profile.PivotProfile == stopProfile));
+                            var selected = activeStopSource is null
+                                ? stop.OnProtectiveSide == true ? stop.Selected?.Pivot : null
+                                : NasdaqActiveStructuralStop.Select(stop, activeStopSource);
                             return new NasdaqResearchSimulationOutcome(setup.Id, stop.AsOfUtc, stop.Direction, setup.Paths,
-                                stop.OnProtectiveSide == true ? stop.Selected?.Pivot.Price : null, target.TargetPrice,
-                                NasdaqResearchTradeStatus.Rejected, "GeometryUnavailableForProfile")
+                                selected?.Price, target.TargetPrice,
+                                NasdaqResearchTradeStatus.Rejected, activeStopSource is not null && selected is null
+                                    ? "ActiveProtectiveStopUnavailable" : "GeometryUnavailableForProfile")
                             {
-                                StopPivotId = stop.OnProtectiveSide == true ? stop.Selected?.Pivot.Id : null,
+                                StopPivotId = selected?.Id,
                                 TargetReferenceIds = target.SelectedIds
                             };
                         }).ToArray(), window.StartUtc, window.EndUtc, cutoff, closed, nextBarOpen, confirmed));

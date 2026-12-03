@@ -156,6 +156,27 @@ public sealed class M5StructuralStopLossCandidateTests
         Assert.Throws<ArgumentException>(() => Evaluate(Fixture(), Reference(35, M5FvgDirection.Bearish)));
     }
 
+    [Theory]
+    [InlineData(M5FvgDirection.Bullish, 10, 9.5, 9, 9)]
+    [InlineData(M5FvgDirection.Bearish, 21, 21.5, 22, 22)]
+    public void ActiveStopKeepsEqualityAndExcludesBreachedLevelsOnlyAfterTheClose(
+        M5FvgDirection direction, int latest, double breach, int replacement, int equality)
+    {
+        var buy = direction == M5FvgDirection.Bullish;
+        var referencePrice = buy ? 15 : 19;
+        var bars = Fixture();
+        Candle Next(int index, decimal close) => new(Provider, Symbol, M5, Start.AddMinutes(index * 5),
+            Start.AddMinutes((index + 1) * 5), close, 24, 7, close, null);
+        M5StructuralPivot? Select(Candle[] history, int cut) => NasdaqActiveStructuralStop.Select(
+            Evaluate(history, Reference(cut, direction, referencePrice), direction), new(Provider, Symbol, M5, history));
+
+        Candle[] breached = [.. bars, Next(7, (decimal)breach), Next(8, referencePrice)];
+        Assert.Equal(latest, Select(breached, 39)?.Price);
+        Assert.Equal(latest, Select([.. bars, Next(7, latest)], 40)?.Price);
+        Assert.Equal(replacement, Select(breached, 45)?.Price);
+        Assert.Null(Select([.. bars, Next(7, equality + (buy ? -1 : 1))], 40));
+    }
+
     private static M5StructuralStopObservation Evaluate(Candle[] candles, Candle reference,
         M5FvgDirection direction = M5FvgDirection.Bullish, M5StructuralPivotProfile? profile = null) =>
         new EvaluateM5StructuralStopLossCandidateUseCase().Execute(new(Provider, Symbol, M5, candles),
