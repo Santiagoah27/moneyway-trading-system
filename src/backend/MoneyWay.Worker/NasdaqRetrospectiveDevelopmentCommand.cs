@@ -19,8 +19,8 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
         Converters = { new JsonStringEnumConverter(allowIntegerValues: false) }
     };
 
-    private sealed record RawBar(long OriginalTime, decimal Open, decimal High, decimal Low, decimal Close, decimal TickVolume);
-    private sealed record RawFrame(string Timeframe, string OriginalSha256, string MetadataSha256, RawBar[] Bars);
+    internal sealed record RawBar(long OriginalTime, decimal Open, decimal High, decimal Low, decimal Close, decimal TickVolume);
+    internal sealed record RawFrame(string Timeframe, string OriginalSha256, string MetadataSha256, RawBar[] Bars);
     private sealed record Packet(string Schema, string Provider, string Server, bool Demo, string Symbol,
         string ClockRepresentation, NasdaqEvidenceExposure Exposure, DateOnly[] Sessions, RawFrame[] Frames);
 
@@ -618,7 +618,7 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
         })
     };
 
-    private static CandleSeries Project(RawFrame frame, int offset, NasdaqRetrospectiveScope scope)
+    internal static CandleSeries Project(RawFrame frame, int offset, NasdaqRetrospectiveScope scope)
     {
         var timeframe = NasdaqEvidenceCoverage.Timeframes[frame.Timeframe];
         var duration = NasdaqEvidenceCoverage.Duration(timeframe);

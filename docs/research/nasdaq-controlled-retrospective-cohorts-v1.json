@@ -1,0 +1,361 @@
+{
+  "schema": "moneyway.controlled-retrospective-approval-proposal.v1",
+  "status": "Prepared_PendingOwnerApproval",
+  "candidateId": "EXP-NQ-CONSOLIDATED-RESEARCH-V1",
+  "candidateVersion": "1.0.0",
+  "configurationSha256": "ca3f6236fa3956564cf16a59a547b6358a017de91f70392e43d3f93d0c9d1ccd",
+  "source": {
+    "provider": "OANDA Global Markets Limited",
+    "server": "OANDA_Global-Demo-1",
+    "symbol": "US100",
+    "demo": true
+  },
+  "availability": "NominalBarCloseResearchOnly",
+  "clockOffsetsHours": [
+    0,
+    3,
+    2
+  ],
+  "acquisitionRequestSha256": {
+    "extended-history-retention-v1-295c079b93": "a43593ecf182d5c8d1ceeba734bde0f2676947c52f1df431096ed0005704a6f3",
+    "historical-dataset-expansion-v1-a000a58df0": "5d9618cedcb6a1822c3f99644e0a633cad22c0b525a1bbbf0d1b5d2af0e7891c",
+    "independent-history-acquisition-v1-3638f09a62": "a85ccf9b7cc2c1776107d464587188050830cbf28c76e1ae2d193c24c1f187db"
+  },
+  "cohorts": [
+    {
+      "id": "2022",
+      "firstDay": "2022-01-01",
+      "lastDay": "2022-12-31",
+      "sessionRule": "AllMondayToFridayIncludingMissing",
+      "nominalSessions": 260,
+      "shards": [
+        {
+          "id": "2022-Q1",
+          "sourceDirectory": "C:/MoneyWay/session/extended-history-retention-v1-295c079b93/2022-Q1",
+          "acquisitionManifestSha256": "9619f44bd60194003d7b06b0b59ede9666dd89a577aceba04cfc3bb36336cd05",
+          "rawStart": "2022-01-01T05:00:00+00:00",
+          "rawEndExclusive": "2022-04-01T00:00:00+00:00",
+          "frameOriginalSha256": {
+            "H4": "4f9f9c356216df83e759798cba183b96560615f34514dcf92b7fdc7337fe816d",
+            "H1": "96ec1dc77f7577ec450dd4823c62f2e0206f59751f87136fde41f5d8746dc5fd",
+            "M5": "b8d7870e09fcebfc24a10ad19aebb101e1f5354cf2ea5f7da604e05b740c42ba",
+            "M1": "41d9904ee43fe8af06132572263082e9c527be79f80ab7a8e57c2250f1416125"
+          }
+        },
+        {
+          "id": "2022-Q2",
+          "sourceDirectory": "C:/MoneyWay/session/extended-history-retention-v1-295c079b93/2022-Q2",
+          "acquisitionManifestSha256": "18244d2404628b83be4c32fd20d1f6dda75d4ce642fc525b015d7b413cf422ac",
+          "rawStart": "2022-04-01T00:00:00+00:00",
+          "rawEndExclusive": "2022-07-01T00:00:00+00:00",
+          "frameOriginalSha256": {
+            "H4": "20da5b48cb964c27586df52c360591a0ae5216c2c71d920a17490fa532af77a2",
+            "H1": "3199793c4bfa729c22782b2c182ac9d0ddcb1d428c9cda7c897fc57f69b04d3f",
+            "M5": "4a3cac8fe52bc9f569aa2ae11da1b8b8b9c91c15cdf4df5e2787c79b2be7d5ff",
+            "M1": "d3ae3ca92fd5f0f900cf3e29b62b19e97d17e357d04818ff4b90e5bd9c88e7b0"
+          }
+        },
+        {
+          "id": "2022-Q3",
+          "sourceDirectory": "C:/MoneyWay/session/extended-history-retention-v1-295c079b93/2022-Q3",
+          "acquisitionManifestSha256": "187fa93816c754c225239ff29ea2a7a4bab9ac767fe7eaab23b73779afadda30",
+          "rawStart": "2022-07-01T00:00:00+00:00",
+          "rawEndExclusive": "2022-10-01T00:00:00+00:00",
+          "frameOriginalSha256": {
+            "H4": "9f026eba70e2fbe188d4ecf1c8e7aac2fee97cfb5519046a6e807d94e6c59d0f",
+            "H1": "20c39194086456483366248e51175412938d11e4e8741c60a1f7432551bfc0fb",
+            "M5": "759710b4b3c4671387695cb93d2c13d9bcddbd42f83f30c307190d0cb6ae37d4",
+            "M1": "9f437ad96785edac81c54e30a9b37d88e7fe929b36214ccb6479de24d15cf541"
+          }
+        },
+        {
+          "id": "2022-Q4",
+          "sourceDirectory": "C:/MoneyWay/session/extended-history-retention-v1-295c079b93/2022-Q4",
+          "acquisitionManifestSha256": "a220e412d748c371fc3e4866ce30914106d2a207bb193338a752012542ce6efb",
+          "rawStart": "2022-10-01T00:00:00+00:00",
+          "rawEndExclusive": "2023-01-01T00:00:00+00:00",
+          "frameOriginalSha256": {
+            "H4": "4791d123f3e0845159cff268bdad853d1e26f092a5964d4b9da58e4ae9667c0a",
+            "H1": "54d45cff764499b11a8d0e085b5ac2e86927fd2ec020837e7d5aad6fb5de091f",
+            "M5": "64600b80365a925543be96e222699770ef59fb4a54ce5fcc3d37995b54f84cf5",
+            "M1": "0f89e8bd52eede01973879e2027446ede6336714f22728bab6d9eab24e7adc0a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "2023",
+      "firstDay": "2023-01-01",
+      "lastDay": "2023-12-31",
+      "sessionRule": "AllMondayToFridayIncludingMissing",
+      "nominalSessions": 260,
+      "shards": [
+        {
+          "id": "2023-Q1",
+          "sourceDirectory": "C:/MoneyWay/session/extended-history-retention-v1-295c079b93/2023-Q1",
+          "acquisitionManifestSha256": "d96569c1ddf51755f38a3abc0b3d18f568e985a5f18e46e373598b7470789840",
+          "rawStart": "2023-01-01T00:00:00+00:00",
+          "rawEndExclusive": "2023-04-01T00:00:00+00:00",
+          "frameOriginalSha256": {
+            "H4": "2e662c99270f4663312e3e613f769a4b482ca7160db1b406d067899a21eb4919",
+            "H1": "d4d3572e464c486567a418f33ce1f952c03c6d0efb79db9b22cee05f8d0f3ca4",
+            "M5": "40a4db5c68528fb417b0916d56d471b5e4637145cc1140c4b8fa06fc38c6df79",
+            "M1": "1193049e272277cf21a6b4ea018a64b8724659509ee9bfc52934031be7854b85"
+          }
+        },
+        {
+          "id": "2023-Q2",
+          "sourceDirectory": "C:/MoneyWay/session/extended-history-retention-v1-295c079b93/2023-Q2",
+          "acquisitionManifestSha256": "d379bb1ec80063d315c0c6b3d0e3ed564d3217c2fea38d4fdf6ff24b6ac7fa62",
+          "rawStart": "2023-04-01T00:00:00+00:00",
+          "rawEndExclusive": "2023-07-01T00:00:00+00:00",
+          "frameOriginalSha256": {
+            "H4": "38342dcf92d92a313eeca87ecad220e2b5dceea72f3bd5976b4ee2962a6e7af4",
+            "H1": "791a6990347c98dfc0603e38b31781e6b25199a577aee9b6ec0a5584e553b580",
+            "M5": "594e60508499ccf98b72c01bf33c008e30404529a10b4e78eb5fc12eaf24bfcc",
+            "M1": "5bcfa15446460f7a2f9eab3a3855c86404476620c918d53a9f5d48a68164f446"
+          }
+        },
+        {
+          "id": "2023-Q3",
+          "sourceDirectory": "C:/MoneyWay/session/extended-history-retention-v1-295c079b93/2023-Q3",
+          "acquisitionManifestSha256": "952381fb530dbd34aef803ee7e06e39da9b7f2d409084c942f4f5b595d0c2583",
+          "rawStart": "2023-07-01T00:00:00+00:00",
+          "rawEndExclusive": "2023-10-01T00:00:00+00:00",
+          "frameOriginalSha256": {
+            "H4": "406502ad509c8441d7dfa320f427133ee3fffa9e7dbe305b9d34f00405f195fe",
+            "H1": "f19f78d2698e34110092426b1401369b9ca59da98e62faa100cef8985ee1e81d",
+            "M5": "d64e6abd00f6cf70bff0b388ce80285db798e5ff11c48959e90768267680646a",
+            "M1": "8f8e73b127a8e1e88e6d47540b0d911aa7bd7fb4b36f4da30af983b92a86b6ae"
+          }
+        },
+        {
+          "id": "2023-Q4",
+          "sourceDirectory": "C:/MoneyWay/session/extended-history-retention-v1-295c079b93/2023-Q4",
+          "acquisitionManifestSha256": "8a85ace1bdaebe43a72c64e5f5941589bc81668bd396546c6b4f94153737e0ee",
+          "rawStart": "2023-10-01T00:00:00+00:00",
+          "rawEndExclusive": "2024-01-01T00:00:00+00:00",
+          "frameOriginalSha256": {
+            "H4": "1fdb5327884bc332775dad237175b0e092c14c4b86299797231ecaf9b5f8f420",
+            "H1": "8fd31b313954d9c10edaba682f10ec8278477f8d9968b624ae700a09aeeec120",
+            "M5": "757ffc10d7a0804985ba8ee0bf61a8feb95fb809a8b3bb07a7d12e8243a19e07",
+            "M1": "677c3ab705827e0e4d2c98794db84aaeb9a428ab70806d3b700f613de4c151ee"
+          }
+        }
+      ]
+    },
+    {
+      "id": "2024",
+      "firstDay": "2024-01-01",
+      "lastDay": "2024-12-31",
+      "sessionRule": "AllMondayToFridayIncludingMissing",
+      "nominalSessions": 262,
+      "shards": [
+        {
+          "id": "2024-Q1",
+          "sourceDirectory": "C:/MoneyWay/session/extended-history-retention-v1-295c079b93/2024-Q1",
+          "acquisitionManifestSha256": "01accb5b19457ebe260686c12c3c1f3753641c0f920b03b57c142307fa99c33f",
+          "rawStart": "2024-01-01T00:00:00+00:00",
+          "rawEndExclusive": "2024-04-01T00:00:00+00:00",
+          "frameOriginalSha256": {
+            "H4": "203d9ec5eeee78d4ffe4c450448a93fcc1bb2e8eaece1ee9c192c22e185218a4",
+            "H1": "437d70826663e3e57b0083fba5553d27cb80a8a46e8a1c1f53e482d231786e0d",
+            "M5": "73b8b00c5cd6611d2e6cf91c9205549dcd9e1ace4bfb8349d19b1a1ee685d2be",
+            "M1": "0fec6da22523c0b50dd4db2061973f0b3ff55b5418d29af3053bc15aeefd334c"
+          }
+        },
+        {
+          "id": "2024-Q2",
+          "sourceDirectory": "C:/MoneyWay/session/extended-history-retention-v1-295c079b93/2024-Q2",
+          "acquisitionManifestSha256": "724a3fc708f7a69d6d6b776c0db52e6d614457cbbd9cb93b30be3d732a6ddd10",
+          "rawStart": "2024-04-01T00:00:00+00:00",
+          "rawEndExclusive": "2024-07-01T00:00:00+00:00",
+          "frameOriginalSha256": {
+            "H4": "a65f578ab1a2f0003c7ec7569d3fd7aeb5de0188f1ee2991264a3b56f241fc93",
+            "H1": "2bef3c68c271f025b0b6e4df618bd90f52e2d037032f8499cc4d3b4bdd27a431",
+            "M5": "5dc9223529df35bb1f5e7b6fb5dd972ebedb664c9ed52f3782ea558bd5893515",
+            "M1": "69ca8256ce03f070cd5eb1a417ce84c7a624d669159415eca3fbd942d9d1c20c"
+          }
+        },
+        {
+          "id": "2024-Q3",
+          "sourceDirectory": "C:/MoneyWay/session/extended-history-retention-v1-295c079b93/2024-Q3",
+          "acquisitionManifestSha256": "e7c06d0a254490673cf9aaa34a1e31305c314e2808411ed41a0fb7b05a95a2f3",
+          "rawStart": "2024-07-01T00:00:00+00:00",
+          "rawEndExclusive": "2024-10-01T00:00:00+00:00",
+          "frameOriginalSha256": {
+            "H4": "c0223aa7a315d5240b682c0c908a99390c5c1bc72900cce2e98f4f970e1ecfd0",
+            "H1": "973bd814aa58506c031f4b1c891b642d01184a568866bac302a7666ddc00452a",
+            "M5": "682cc159395b82479ef9ea7e3b63c2483fd25901d5b03e07bed200463e698b04",
+            "M1": "e75356ea4f7dae11d6bfa8fdfdad7db0470417bbb208c56f401dacf1a5307fbf"
+          }
+        },
+        {
+          "id": "2024-Q4",
+          "sourceDirectory": "C:/MoneyWay/session/extended-history-retention-v1-295c079b93/2024-Q4",
+          "acquisitionManifestSha256": "e93186e07f1095ace9e4feeaecea81f438a4e7697839f4c6ae82be0ad7c609b2",
+          "rawStart": "2024-10-01T00:00:00+00:00",
+          "rawEndExclusive": "2025-01-01T00:00:00+00:00",
+          "frameOriginalSha256": {
+            "H4": "b3adb8c36b472889a894a0ae9d31e3ae66f91462790156416970e1d1eefb2760",
+            "H1": "9d60be3116d965c36aa943986332f6a19ad711a579b6dea22f8b11c69c4a6482",
+            "M5": "7fd3ba8584a2d012b2161892b41c61d43c07365927f1446d241014bf17adec71",
+            "M1": "d2c80d8f3925134650ed9c60777ff8e04b16ac1801168221eb3ac1222d8e79d4"
+          }
+        }
+      ]
+    },
+    {
+      "id": "jan-sep-2025",
+      "firstDay": "2025-01-01",
+      "lastDay": "2025-09-23",
+      "sessionRule": "AllMondayToFridayIncludingMissing",
+      "nominalSessions": 190,
+      "shards": [
+        {
+          "id": "2025-Q1",
+          "sourceDirectory": "C:/MoneyWay/session/extended-history-retention-v1-295c079b93/2025-Q1",
+          "acquisitionManifestSha256": "4e1f4fe499b389d5b8bedbc7cf133d51ce6d568628f0105487a3c24af8e93980",
+          "rawStart": "2025-01-01T00:00:00+00:00",
+          "rawEndExclusive": "2025-04-01T00:00:00+00:00",
+          "frameOriginalSha256": {
+            "H4": "8a95f9ef087511bc1a714fc6c0788b4426a20e8f966d42b821ef85ad94ad8dff",
+            "H1": "e52b8ba468be63a64a8baeb5835db077115376984360112a95fa34db90975f9d",
+            "M5": "96d1de291d638886042c382f13c10c469e7930101023e9b91c6012177daae6a3",
+            "M1": "da441aadf2ad4aa85f097816b419e80571d31525403bbe63bb5d6224dbeea2aa"
+          }
+        },
+        {
+          "id": "2025-Q2",
+          "sourceDirectory": "C:/MoneyWay/session/extended-history-retention-v1-295c079b93/2025-Q2",
+          "acquisitionManifestSha256": "60c350165376f05adf80d55cdfc070b708f0a5b1b2ac86df4f23f01af9e63801",
+          "rawStart": "2025-04-01T00:00:00+00:00",
+          "rawEndExclusive": "2025-07-01T00:00:00+00:00",
+          "frameOriginalSha256": {
+            "H4": "d2ae197a50293c5a68392441e35d5c389b985cd984b9e23fbcbdfa2c95f11295",
+            "H1": "1ae20d80e0bbb24780bb2ff1477796b5e4a4e40a87a73f9f094aafa7e73bb0e7",
+            "M5": "7b3f47a2e5956df4c315c959a5948430632e7287d7d2c2b9a7a54ad134ef29be",
+            "M1": "3a5c96a0655f331815bf9c7a36a93e57a1078e2063d6a62402e14317a3d6c2c8"
+          }
+        },
+        {
+          "id": "2025-Q3",
+          "sourceDirectory": "C:/MoneyWay/session/extended-history-retention-v1-295c079b93/2025-Q3",
+          "acquisitionManifestSha256": "c596f5d36288576fc35421ef09722022c8a41c973722e5c6db116182c2ffa244",
+          "rawStart": "2025-07-01T00:00:00+00:00",
+          "rawEndExclusive": "2025-09-24T05:00:00+00:00",
+          "frameOriginalSha256": {
+            "H4": "acb6320118b7297d031d206fb078e25fdf64cda42ad4aaa6bb9c9eafc4355176",
+            "H1": "08076790ad0f1413cc7a39fb4b4ea14873c7b8dba90f0ed2594d683e6af1ec86",
+            "M5": "431243eba8cda7a8401c52bce7499f18f9fafd5e304d5bf623da735d332a3e30",
+            "M1": "46e938064a2669963a07dfebcf1743c467e74131ee1c6104384a02d7d84301a8"
+          }
+        }
+      ]
+    },
+    {
+      "id": "oct-dec-2025",
+      "firstDay": "2025-10-01",
+      "lastDay": "2025-12-31",
+      "sessionRule": "AllMondayToFridayIncludingMissing",
+      "nominalSessions": 66,
+      "shards": [
+        {
+          "id": "oct-dec-2025",
+          "sourceDirectory": "C:/MoneyWay/session/historical-dataset-expansion-v1-a000a58df0/oct-dec-2025",
+          "acquisitionManifestSha256": "0784f82a8070c421f2dac4ae59f2dc6336f53131b779c36488b3d4ae22d3ace1",
+          "rawStart": "2025-09-24T05:00:00+00:00",
+          "rawEndExclusive": "2025-12-31T19:30:00+00:00",
+          "frameOriginalSha256": {
+            "H4": "86ae0a83c1cd8f157bb1e900a87504b08fdf0a7397728d4d7df696fd0707de17",
+            "H1": "5f26990ab04f2d8d41b162c54110441093bd857c6c5e3063ef18d1304d12accc",
+            "M5": "cb0162e9e044dc29329501a6c60c8cf29c63784f8dea1bd63ce02939bd147d81",
+            "M1": "a72474f649993bf03a464054731b38b170f2caae85be95922b0e07bb55b50f95"
+          }
+        }
+      ]
+    },
+    {
+      "id": "jan-apr-2026",
+      "firstDay": "2026-01-05",
+      "lastDay": "2026-04-24",
+      "sessionRule": "AllMondayToFridayIncludingMissing",
+      "nominalSessions": 80,
+      "shards": [
+        {
+          "id": "jan-apr-2026-a",
+          "sourceDirectory": "C:/MoneyWay/session/historical-dataset-expansion-v1-a000a58df0/jan-apr-2026",
+          "acquisitionManifestSha256": "653bcaf4931887983129617c1094be49b136f7eecdc7086a45fac6a061af621b",
+          "rawStart": "2026-01-01T05:00:00+00:00",
+          "rawEndExclusive": "2026-04-01T00:00:00+00:00",
+          "frameOriginalSha256": {
+            "H4": "3ff30c7565f3557129855e2badeb24506af13cf3221bc8a199d96ace56ee2444",
+            "H1": "e535369a66f4b8d2dc8131d25ff3269900b1d1fbe31405f44efd46e80f083e96",
+            "M5": "b2b59f2ef081d99728ecb53cb041bbfbf6e45525b378eeaca431d87909b9a14c",
+            "M1": "fefdbc3f02503b57120fcd54bea3fd7305522f9339b1f985be6c08ebdd0db103"
+          }
+        },
+        {
+          "id": "jan-apr-2026-b",
+          "sourceDirectory": "C:/MoneyWay/session/historical-dataset-expansion-v1-a000a58df0/jan-apr-2026",
+          "acquisitionManifestSha256": "653bcaf4931887983129617c1094be49b136f7eecdc7086a45fac6a061af621b",
+          "rawStart": "2026-04-01T00:00:00+00:00",
+          "rawEndExclusive": "2026-04-24T19:30:00+00:00",
+          "frameOriginalSha256": {
+            "H4": "3ff30c7565f3557129855e2badeb24506af13cf3221bc8a199d96ace56ee2444",
+            "H1": "e535369a66f4b8d2dc8131d25ff3269900b1d1fbe31405f44efd46e80f083e96",
+            "M5": "b2b59f2ef081d99728ecb53cb041bbfbf6e45525b378eeaca431d87909b9a14c",
+            "M1": "fefdbc3f02503b57120fcd54bea3fd7305522f9339b1f985be6c08ebdd0db103"
+          }
+        }
+      ]
+    },
+    {
+      "id": "may",
+      "firstDay": "2026-05-04",
+      "lastDay": "2026-05-29",
+      "sessionRule": "AllMondayToFridayIncludingMissing",
+      "nominalSessions": 20,
+      "shards": [
+        {
+          "id": "may",
+          "sourceDirectory": "C:/MoneyWay/session/independent-history-acquisition-v1-3638f09a62/may",
+          "acquisitionManifestSha256": "874c6f71dff5da687ea8f1c07ed0fa0b9c0b2d0e156a1c8c7764acb75e0826b2",
+          "rawStart": "2026-04-27T05:00:00+00:00",
+          "rawEndExclusive": "2026-05-29T19:30:00+00:00",
+          "frameOriginalSha256": {
+            "H4": "f16f48b71d323fd2dc6b68680038038fd65e9f1c707278c3b4233639013cc536",
+            "H1": "642aabb6e25a7d17b774c9ded6ebf76fd3230b0bf86330377f738cd06a237f75",
+            "M5": "4519a0fe550db8150958f704fe7577f9e187b77605e25c05787acff65a858946",
+            "M1": "e48a53fe41ed61d3561817024fd3b920658acfb9df1a9d0c7e52597d98087248"
+          }
+        }
+      ]
+    },
+    {
+      "id": "november",
+      "firstDay": "2026-11-03",
+      "lastDay": "2026-11-05",
+      "sessionRule": "AllMondayToFridayIncludingMissing",
+      "nominalSessions": 3,
+      "shards": [
+        {
+          "id": "november",
+          "sourceDirectory": "C:/MoneyWay/session/independent-history-acquisition-v1-3638f09a62/november",
+          "acquisitionManifestSha256": "3afc10fd09329078669faa0ea5b02696af1227ad6f36dfc9813e0c5a0b56c45d",
+          "rawStart": "2026-11-01T22:00:00+00:00",
+          "rawEndExclusive": "2026-11-05T19:30:00+00:00",
+          "frameOriginalSha256": {
+            "H4": "1ee24c5db82f28652064eff85277e56ef7ff007ff559c0286450315e9e9f6a30",
+            "H1": "4cc08b2128f2c7fcd902194b13356ef7ab517e10518ca9ec92ed2f6c9aef125a",
+            "M5": "66f6c271c551982f2a3de45b386bdd59eedf603775a421ef3c7b02aea79ae392",
+            "M1": "9f275db87f53e2211603804f80203c2ef675fa82daf3c6fccb4714d57bbb7952"
+          }
+        }
+      ]
+    }
+  ],
+  "independentDatasetQualified": false,
+  "canonicalAdmissionPermitted": false,
+  "operationalSignal": false
+}

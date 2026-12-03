@@ -4,6 +4,9 @@ internal static class WorkerEntryPoint
 {
     private static async Task<int> Main(string[] args)
     {
+        if (args.Length > 0 && args[0] == "nasdaq-controlled-retrospective")
+            return new NasdaqControlledRetrospectiveCommand().Execute(args, Console.Out, Console.Error);
+
         if (args.Length > 0 && args[0] == "nasdaq-retrospective-development")
         {
             return new NasdaqRetrospectiveDevelopmentCommand().Execute(args, Console.Out, Console.Error);
