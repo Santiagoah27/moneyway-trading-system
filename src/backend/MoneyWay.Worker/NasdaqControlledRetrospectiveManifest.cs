@@ -32,9 +32,6 @@ internal static class NasdaqControlledRetrospectiveManifest
         Converters = { new JsonStringEnumConverter(allowIntegerValues: false) }
     };
 
-    // A future owner-approved commit pins the exact authorization bytes here.
-    internal static IReadOnlySet<string> ApprovedAuthorizations { get; } = new HashSet<string>(StringComparer.Ordinal);
-
     internal static void Validate(ControlledAuthorization approval)
     {
         if (approval.Schema != "moneyway.controlled-retrospective-authorization.v1" ||

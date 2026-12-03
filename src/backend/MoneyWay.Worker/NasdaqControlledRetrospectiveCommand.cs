@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
+using System.Security;
+using System.Security.Cryptography;
 using System.Text.Json;
-using MoneyWay.Application.Research.Nasdaq;
 using MoneyWay.Application.Research.Statistics;
 using MoneyWay.Domain.MarketData;
 using static MoneyWay.Worker.NasdaqControlledRetrospectiveManifest;
@@ -9,9 +10,9 @@ namespace MoneyWay.Worker;
 
 internal sealed class NasdaqControlledRetrospectiveCommand
 {
-    private readonly IReadOnlySet<string> approved;
-    internal NasdaqControlledRetrospectiveCommand() : this(ApprovedAuthorizations) { }
-    internal NasdaqControlledRetrospectiveCommand(IReadOnlySet<string> approved) => this.approved = approved;
+    private readonly Func<ControlledOwnerTrust> getTrust;
+    internal NasdaqControlledRetrospectiveCommand() : this(ControlledOwnerTrust.FromWindows) { }
+    internal NasdaqControlledRetrospectiveCommand(Func<ControlledOwnerTrust> getTrust) => this.getTrust = getTrust;
 
     private sealed record Checkpoint(string Authorization, string Cohort, DateOnly Date, string? Previous,
         ControlledClockCut[] Clocks);
@@ -19,7 +20,7 @@ internal sealed class NasdaqControlledRetrospectiveCommand
     private static readonly object ExecutableIdentity = new
     {
         Worker = typeof(NasdaqControlledRetrospectiveCommand).Module.ModuleVersionId,
-        Application = typeof(NasdaqConsolidatedResearch).Module.ModuleVersionId,
+        Application = typeof(ResearchBlockPlan).Module.ModuleVersionId,
         Domain = typeof(Candle).Module.ModuleVersionId
     };
 
@@ -27,13 +28,15 @@ internal sealed class NasdaqControlledRetrospectiveCommand
     {
         try
         {
-            if (args.Length != 11 || args[1] != "--authorization" || args[3] != "--sha256" ||
+            if (args.Length != 15 || args[1] != "--authorization" || args[3] != "--sha256" ||
                 args[5] != "--cohort" || args[7] != "--output" || args[9] != "--max-sessions" ||
+                args[11] != "--owner-approval" || args[13] != "--signature" ||
                 !int.TryParse(args[10], out var max) || max is < 1 or > 20)
-                throw new ArgumentException("nasdaq-controlled-retrospective --authorization <absolute-json> --sha256 <approved> --cohort <id> --output <absolute-dir> --max-sessions <1-20>");
+                throw new ArgumentException("nasdaq-controlled-retrospective --authorization <absolute-json> --sha256 <approved> --cohort <id> --output <absolute-dir> --max-sessions <1-20> --owner-approval <absolute-json> --signature <absolute-signature>");
             var pin = args[4];
-            if (!approved.Contains(pin))
-                throw new ArgumentException("Authorization digest is not in the controlled research approval register.");
+            var record = NasdaqEvidenceSources.Read(args[12]);
+            var signature = NasdaqEvidenceSources.Read(args[14]);
+            var verified = getTrust().Verify(record, signature, pin, ControlledExecutable.Current(), args[6], args[8]);
             var approval = Decode<ControlledAuthorization>(NasdaqEvidenceSources.ReadPinned(args[2], pin));
             Validate(approval);
             var cohort = approval.Cohorts.SingleOrDefault(c => c.Id == args[6])
@@ -49,10 +52,10 @@ internal sealed class NasdaqControlledRetrospectiveCommand
             NasdaqSessionLiquidityResearchCommand.Guard(leasePath);
             using var lease = File.Open(leasePath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
             var designation = JsonSerializer.SerializeToUtf8Bytes(
-                new { Authorization = pin, Cohort = cohort.Id, Configuration, ExecutableIdentity }, Json);
+                new { Authorization = pin, OwnerApproval = verified, Cohort = cohort.Id, Configuration, ExecutableIdentity }, Json);
             WriteOrMatch(Path.Combine(destination, "run-binding.json"), designation);
             var prior = ReadPrefix(destination, cohort, pin);
-            RecordAccess(destination, pin, cohort, prior.Count, max);
+            RecordAccess(destination, pin, verified, cohort, prior.Count, max);
             var plans = cohort.Bootstrap.Select(p => LoadBootstrap(root, cohort.Sessions, p)).ToArray();
             var replay = new NasdaqControlledRetrospectiveReplay(root, cohort);
             foreach (var date in cohort.Sessions.Skip(prior.Count).Take(max))
@@ -67,7 +70,8 @@ internal sealed class NasdaqControlledRetrospectiveCommand
             output.WriteLine($"{cohort.Id}: {prior.Count}/{cohort.Sessions.Length} sessions sealed");
             return 0;
         }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException or JsonException)
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or IOException or
+            UnauthorizedAccessException or JsonException or CryptographicException or SecurityException)
         {
             error.WriteLine($"Controlled retrospective blocked: {ex.Message}");
             return 2;
@@ -142,11 +146,12 @@ internal sealed class NasdaqControlledRetrospectiveCommand
         }, Json);
     }
 
-    private static void RecordAccess(string destination, string pin, ControlledCohort cohort, int resumed, int max)
+    private static void RecordAccess(string destination, string pin, ControlledApprovalEvidence verified,
+        ControlledCohort cohort, int resumed, int max)
     {
         var record = new
         {
-            AuthorizationSha256 = pin, Cohort = cohort.Id, PriorCompleted = resumed, RequestedMaxSessions = max,
+            AuthorizationSha256 = pin, OwnerApproval = verified, Cohort = cohort.Id, PriorCompleted = resumed, RequestedMaxSessions = max,
             IntendedArtifacts = cohort.Shards.SelectMany(sh => sh.Frames.SelectMany(f => new[] { f.Original, f.Metadata }).Append(sh.Packet))
                 .Concat(cohort.Bootstrap.Select(p => p.Indices)).ToArray()
         };

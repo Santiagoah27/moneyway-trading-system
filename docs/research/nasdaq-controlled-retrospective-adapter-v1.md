@@ -14,7 +14,7 @@ This is controlled retrospective research. The protected Validation and HeldOut
 partitions remain outside its scope. No independent human custody has been
 accredited. The protocol remains `Prepared_PendingOwnerApproval`, with
 `independentDatasetQualified=false`, `canonicalAdmissionPermitted=false` and
-`operationalSignal=false`. The Worker's approval register is empty.
+`operationalSignal=false`.
 
 ## Cohorts proposed for approval
 
@@ -62,10 +62,10 @@ will determine coverage under the sealed boundaries and candidate rules.
    Each cohort carries `id`, `firstDay`, `lastDay`, the exact ordered
    `sessions` list, `shards` (the preparer metadata) and `bootstrap`.
    Use `bootstrap: []` for descriptive work or when there are too few dates for
-   both blocks. The owner separately authorizes execution against the exact
-   authorization SHA-256, chosen cohorts and output location. Register that
-   digest in the Worker through reviewed configuration and build the isolated
-   executable.
+   both blocks. Seal the executable and manifest before requesting approval.
+   The owner authorizes execution separately by signing the record described
+   below. The schema name and `approvalReference` in the dataset manifest
+   describe provenance and confer no execution permission.
 4. Execute one cohort at a time. Continue with the same executable, arguments
    and output path until `cohort-report.json` exists. A batch advances one to
    20 nominal sessions. An execution error returns code 2 and retains the
@@ -74,14 +74,88 @@ will determine coverage under the sealed boundaries and candidate rules.
    altered inputs block the run. Preserve discrepant evidence for review.
 
    ```powershell
-   dotnet $WorkerDll nasdaq-controlled-retrospective --authorization $AuthorizationJson --sha256 $ApprovedDigest --cohort $CohortId --output $IsolatedOutput --max-sessions 20
+   dotnet $WorkerDll nasdaq-controlled-retrospective --authorization $AuthorizationJson --sha256 $ApprovedDigest --cohort $CohortId --output $IsolatedOutput --max-sessions 20 --owner-approval $ApprovalJson --signature $ApprovalSignature
    ```
 
 The output binds the executable modules and sealed authorization, logs access
 intent, chains date checkpoints by SHA-256 and produces a deterministic cohort
 report. The access log records requested artifacts and the resume cursor.
 Keep staging inputs read-only for the evaluation process and apply
-operator-restricted permissions to staging and output.
+operator-restricted permissions to staging and output. The run binding and
+access ledger also record the signed approval digest, owner key digest,
+operator SID and executable hashes. Resume with the original signed record.
+
+## Owner trust and detached approval
+
+The previous implementation embedded manifest hashes in the Worker. Once
+the manifest was made to reference a seal that pins that Worker, adding the
+manifest hash changed the Worker and invalidated the sealed relationship.
+The dependency is now one-way. Build the Worker, seal the dataset manifest,
+then sign a separate record over both identities.
+
+The production command uses a single owner RSA public certificate explicitly
+enrolled in the custom `LocalMachine\MoneyWayRetrospectiveOwner` Windows
+certificate store. The certificate is used as an explicitly enrolled signing
+key. Its subject, chain and calendar validity confer no trust. Local
+administrators control the machine store. Keep the private key under owner
+control in a separate Windows user profile or a hardware-backed key with
+owner-controlled access, beyond the evaluation operator's access. For
+revocation, remove or replace the enrolled certificate. The Worker reads the
+store for each batch.
+
+1. Under the owner's private signing profile, use an existing dedicated RSA
+   certificate (at least 2048 bits), or create one once and export its
+   public certificate.
+
+   ```powershell
+   $cert = New-SelfSignedCertificate -Type Custom -Subject 'CN=MoneyWay Retrospective Owner' -KeyAlgorithm RSA -KeyLength 3072 -KeyUsage DigitalSignature -KeyExportPolicy NonExportable -CertStoreLocation 'Cert:\CurrentUser\My'
+   Export-Certificate -Cert $cert -FilePath .\MoneyWayRetrospectiveOwner.cer
+   Get-FileHash -Algorithm SHA256 .\MoneyWayRetrospectiveOwner.cer
+   ```
+
+2. The owner checks that same public certificate SHA-256 on the evaluation
+   machine, then enrolls it once from an elevated Windows PowerShell.
+
+   ```powershell
+   $public = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new((Resolve-Path .\MoneyWayRetrospectiveOwner.cer).Path)
+   $store = [System.Security.Cryptography.X509Certificates.X509Store]::new('MoneyWayRetrospectiveOwner', 'LocalMachine')
+   $store.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
+   try {
+       if ($store.Certificates.Count -ne 0) { throw 'Owner store already provisioned. Review the existing key.' }
+       $store.Add($public)
+   } finally { $store.Dispose(); $public.Dispose() }
+   ```
+
+3. Review the unsigned JSON for the run. It uses
+   `schema=moneyway.controlled-retrospective-owner-approval.v1`, the exact
+   `manifestSha256`, an `executable` object with `workerSha256`,
+   `applicationSha256` and `domainSha256`, the evaluation account's
+   `operatorSid`, and a `destinations` object mapping each approved cohort
+   ID to exactly one absolute output directory. Verify all hashes against
+   the published seal, and independently confirm the intended account SID
+   using `whoami /user` on the evaluation machine. Remove any cohort you
+   intend to exclude before signing. In the owner's private signing profile,
+   select the previously enrolled certificate and sign the exact JSON bytes.
+
+   ```powershell
+   $cert = Get-Item "Cert:\CurrentUser\My\$OwnerThumbprint"
+   $key = [System.Security.Cryptography.X509Certificates.RSACertificateExtensions]::GetRSAPrivateKey($cert)
+   try {
+       $sig = $key.SignData([IO.File]::ReadAllBytes($ApprovalJson), [System.Security.Cryptography.HashAlgorithmName]::SHA256, [System.Security.Cryptography.RSASignaturePadding]::Pkcs1)
+       [IO.File]::WriteAllBytes($ApprovalSignature, $sig)
+   } finally { $key.Dispose() }
+   ```
+
+4. Transfer the unchanged JSON and detached binary signature to the evaluation
+   machine and pass them to the Worker with the command above. Only public
+   materials move to the evaluation profile. The Worker checks the signature,
+   hashes the actual loaded assemblies and checks the Windows token SID and
+   requested destination before opening the dataset. Approval changes neither
+   the executable bytes nor the sealed manifest.
+
+See Microsoft's documentation for
+[certificate creation](https://learn.microsoft.com/en-us/powershell/module/pki/new-selfsignedcertificate)
+and [opening a certificate store](https://learn.microsoft.com/dotnet/api/system.security.cryptography.x509certificates.x509store.open).
 
 ## Sealed bootstrap inputs
 

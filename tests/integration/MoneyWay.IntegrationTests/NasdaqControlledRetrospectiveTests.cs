@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using MoneyWay.Application.Research.Nasdaq;
 using MoneyWay.Application.Research.Statistics;
@@ -17,10 +18,63 @@ public sealed class NasdaqControlledRetrospectiveTests
     public void UnauthorizedRequestIsDeniedBeforeOpeningEvenTheManifest()
     {
         using var f = new Fixture();
-        var result = f.Run(new NasdaqControlledRetrospectiveCommand(), "unauthorized", 1);
+        var result = f.Run(f.Command, "unauthorized", 1, omitOwnerApproval: true);
         Assert.Equal(2, result.Code);
-        Assert.Contains("approval register", result.Error);
+        Assert.Contains("--owner-approval", result.Error);
         Assert.False(Directory.Exists(Path.Combine(f.Root, "unauthorized")));
+        result = f.Run(new(() => throw new InvalidOperationException("Machine owner trust is missing.")), "unauthorized", 1);
+        Assert.Contains("Machine owner trust is missing", result.Error);
+        Assert.False(Directory.Exists(Path.Combine(f.Root, "unauthorized")));
+    }
+
+    [Theory]
+    [InlineData("manifest", "Evidence SHA256 mismatch")]
+    [InlineData("executable", "current executable")]
+    [InlineData("cohort", "outside the signed owner approval")]
+    [InlineData("destination", "outside the signed owner approval")]
+    [InlineData("operator", "current Windows operator SID")]
+    [InlineData("tamper", "Invalid owner approval signature")]
+    [InlineData("untrusted", "Invalid owner approval signature")]
+    [InlineData("duplicate", "Duplicate")]
+    public void OwnerSignatureAndScopeAreRequiredBeforeCreatingAnOutput(string defect, string error)
+    {
+        using var f = new Fixture();
+        var executable = ControlledExecutable.Current();
+        var pin = f.MakeOwnerApproval("denied");
+        var record = defect switch
+        {
+            "executable" => pin with { Executable = executable with { WorkerSha256 = new string('0', 64) } },
+            "cohort" => pin with { Destinations = new() { ["another"] = f.Output("denied", "") } },
+            "destination" => pin with { Destinations = new() { ["fixture"] = f.Output("another", "") } },
+            "operator" => pin with { OperatorSid = "S-1-5-21-9-9-9-999" },
+            _ => pin
+        };
+        using var unrelatedKey = RSA.Create(2048);
+        var command = defect == "untrusted" ? new NasdaqControlledRetrospectiveCommand(
+            () => new(unrelatedKey.ExportSubjectPublicKeyInfo(), Fixture.OperatorSid)) : f.Command;
+        if (defect == "manifest")
+            File.AppendAllText(Path.Combine(f.Input, "authorization.json"), " ");
+        var result = f.Run(command, "denied", 1, approval: record, tamper: defect == "tamper", duplicate: defect == "duplicate");
+        Assert.Equal(2, result.Code);
+        Assert.Contains(error, result.Error);
+        Assert.False(Directory.Exists(Path.Combine(f.Root, "denied")));
+    }
+
+    [Fact]
+    public void ApprovalCanBeSignedAfterSealingWithoutChangingTheManifestOrExecutable()
+    {
+        using var f = new Fixture();
+        var approval = f.MakeOwnerApproval("out");
+        Assert.Equal(NasdaqEvidenceSources.Hash(File.ReadAllBytes(typeof(QuantitativeSessionMetrics).Assembly.Location)),
+            approval.Executable.ApplicationSha256);
+        Assert.NotEqual(approval.Executable.WorkerSha256, approval.Executable.ApplicationSha256);
+        var record = JsonSerializer.SerializeToUtf8Bytes(approval, Json);
+        var signature = f.Sign(record);
+        Assert.Equal(f.Trust.Verify(record, signature, approval.ManifestSha256, approval.Executable, "fixture", f.Output("out", "")),
+            f.Trust.Verify(record, signature, approval.ManifestSha256, approval.Executable, "fixture", f.Output("out", "")));
+        Assert.Equal(0, f.Run(f.Command, "out", 1, approval: approval).Code);
+        Assert.Equal(approval.Executable, ControlledExecutable.Current());
+        Assert.Equal(approval.ManifestSha256, NasdaqEvidenceSources.Hash(File.ReadAllBytes(Path.Combine(f.Input, "authorization.json"))));
     }
 
     [Fact]
@@ -168,6 +222,9 @@ public sealed class NasdaqControlledRetrospectiveTests
         internal string Input => Path.Combine(Root, "sealed");
         internal ControlledAuthorization Approval { get; }
         internal NasdaqControlledRetrospectiveCommand Command { get; }
+        internal const string OperatorSid = "S-1-5-21-1-2-3-1000";
+        private readonly RSA signingKey = RSA.Create(2048);
+        internal ControlledOwnerTrust Trust { get; }
         private readonly ControlledFile authorization;
 
         internal Fixture(bool addFuture = false, bool outsideBounds = false)
@@ -197,7 +254,8 @@ public sealed class NasdaqControlledRetrospectiveTests
             Approval = new("moneyway.controlled-retrospective-authorization.v1", "synthetic approval", Mode,
                 NasdaqConsolidatedResearch.Id, NasdaqConsolidatedResearch.Version, Configuration, [cohort]);
             authorization = Write("authorization.json", JsonSerializer.SerializeToUtf8Bytes(Approval, Json));
-            Command = new(new HashSet<string>(StringComparer.Ordinal) { authorization.Sha256 });
+            Trust = new(signingKey.ExportSubjectPublicKeyInfo(), OperatorSid);
+            Command = new(() => Trust);
         }
 
         internal ControlledFile Write(string name, byte[] bytes)
@@ -207,14 +265,38 @@ public sealed class NasdaqControlledRetrospectiveTests
         }
 
         internal string Output(string dir, string name) => Path.Combine(Root, dir, name);
-        internal (int Code, string Error) Run(NasdaqControlledRetrospectiveCommand command, string dir, int max)
+        internal ControlledOwnerApproval MakeOwnerApproval(string dir) => new(
+            "moneyway.controlled-retrospective-owner-approval.v1", authorization.Sha256, ControlledExecutable.Current(),
+            OperatorSid, new() { ["fixture"] = Path.Combine(Root, dir) });
+
+        internal byte[] Sign(byte[] data) => signingKey.SignData(data, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+
+        internal (int Code, string Error) Run(NasdaqControlledRetrospectiveCommand command, string dir, int max,
+            bool omitOwnerApproval = false, ControlledOwnerApproval? approval = null, bool tamper = false, bool duplicate = false)
         {
             using var error = new StringWriter();
-            var code = command.Execute(["nasdaq-controlled-retrospective", "--authorization", Path.Combine(Input, authorization.Name),
+            List<string> args = ["nasdaq-controlled-retrospective", "--authorization", Path.Combine(Input, authorization.Name),
                 "--sha256", authorization.Sha256, "--cohort", "fixture", "--output", Path.Combine(Root, dir),
-                "--max-sessions", max.ToString(System.Globalization.CultureInfo.InvariantCulture)], TextWriter.Null, error);
+                "--max-sessions", max.ToString(System.Globalization.CultureInfo.InvariantCulture)];
+            if (!omitOwnerApproval)
+            {
+                var record = JsonSerializer.SerializeToUtf8Bytes(approval ?? MakeOwnerApproval(dir), Json);
+                if (duplicate)
+                    record = [.. "{\"schema\":\"duplicate\","u8, .. record.AsSpan(1)];
+                var signature = Sign(record);
+                var recordPath = Path.Combine(Root, "owner-approval.json");
+                var signaturePath = Path.Combine(Root, "owner-approval.sig");
+                File.WriteAllBytes(recordPath, tamper ? [.. record, (byte)' '] : record);
+                File.WriteAllBytes(signaturePath, signature);
+                args.AddRange(["--owner-approval", recordPath, "--signature", signaturePath]);
+            }
+            var code = command.Execute(args.ToArray(), TextWriter.Null, error);
             return (code, error.ToString());
         }
-        public void Dispose() => Directory.Delete(Root, recursive: true);
+        public void Dispose()
+        {
+            signingKey.Dispose();
+            Directory.Delete(Root, recursive: true);
+        }
     }
 }
