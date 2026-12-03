@@ -8,6 +8,32 @@ namespace MoneyWay.IntegrationTests;
 public sealed class NasdaqRetrospectiveDevelopmentTests
 {
     [Fact]
+    public void ConsolidatedManifestBindsTheIndependentComponentMatrixAndAbstainsOnArbitration()
+    {
+        var variants = NasdaqConsolidatedResearch.Variants;
+        Assert.Equal(16, variants.Select(row => row.Id).Distinct().Count());
+        Assert.Equal(8, variants.Count(row => row.RequireFvg));
+        Assert.Equal(8, variants.Count(row => row.NextOpen));
+        Assert.All(variants.Where(row => row.StructuralTarget), row => Assert.True(row.ActiveStop));
+        Assert.All(variants.Where(row => row.Untouched), row => Assert.True(row.StructuralTarget));
+        var manifest = JsonSerializer.Serialize(NasdaqConsolidatedResearch.Manifest());
+        Assert.Equal(manifest, JsonSerializer.Serialize(NasdaqConsolidatedResearch.Manifest()));
+        Assert.Contains("Abstain_UnresolvedScenarioArbitration", manifest);
+    }
+
+    [Fact]
+    public void ConsolidatedCommandRejectsAnUnapprovedDigestBeforeReadingTheInput()
+    {
+        using var error = new StringWriter();
+        var status = new NasdaqRetrospectiveDevelopmentCommand().Execute(
+            ["nasdaq-retrospective-development", "--packet", "nonexistent-protected-fixture.json",
+             "--sha256", new string('a', 64), "--output", "unused", "--consolidated-research"],
+            TextWriter.Null, error);
+        Assert.Equal(2, status);
+        Assert.Contains("three pinned Development packets", error.ToString());
+    }
+
+    [Fact]
     public void ReplaysIndependentOffsetsAndKeepsClosedPrefixInvariant()
     {
         using var work = new Scratch();

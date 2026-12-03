@@ -45,10 +45,23 @@ public static class NasdaqResearchTradeSimulation
         Execute(comparison, m1, nextBarOpen: true);
 
     internal static IReadOnlyList<NasdaqResearchSimulationArm> ExecuteWithRequiredFvg(NasdaqH4ScenarioComparison comparison,
-        CandleSeries m1, IReadOnlyList<NasdaqResearchFvgArm> evidence, bool nextBarOpen)
+        CandleSeries m1, IReadOnlyList<NasdaqResearchFvgArm> evidence, bool nextBarOpen,
+        CandleSeries? activeStopSource = null, NasdaqActiveStructuralTarget? activeTarget = null)
     {
         var qualified = evidence.ToDictionary(arm => arm.Arm, arm => arm.ConfirmedSetupIds(), StringComparer.Ordinal);
-        return Execute(comparison, m1, nextBarOpen, qualified);
+        return Execute(comparison, m1, nextBarOpen, qualified, activeStopSource, activeTarget);
+    }
+
+    public static IReadOnlyList<NasdaqResearchSimulationArm> ExecuteResearchComposition(
+        NasdaqH4ScenarioComparison comparison, CandleSeries m1, bool nextBarOpen,
+        IReadOnlyList<NasdaqResearchFvgArm>? requiredFvg, CandleSeries? activeStopSource,
+        NasdaqActiveStructuralTarget? activeTarget)
+    {
+        if (activeTarget is not null && activeStopSource is null)
+            throw new ArgumentException("The structural target comparison requires the active stop component.", nameof(activeStopSource));
+        return requiredFvg is null
+            ? Execute(comparison, m1, nextBarOpen, activeStopSource: activeStopSource, activeTarget: activeTarget)
+            : ExecuteWithRequiredFvg(comparison, m1, requiredFvg, nextBarOpen, activeStopSource, activeTarget);
     }
 
     public static IReadOnlyList<NasdaqResearchSimulationArm> ExecuteWithActiveStop(NasdaqH4ScenarioComparison comparison,
