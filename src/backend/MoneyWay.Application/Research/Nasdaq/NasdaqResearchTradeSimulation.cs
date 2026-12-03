@@ -14,6 +14,8 @@ public sealed record NasdaqResearchSimulationOutcome(string RealignmentId, DateT
     public DateTimeOffset? EntryEvidenceCloseUtc { get; init; }
     public string? StopPivotId { get; init; }
     public IReadOnlyList<string> TargetReferenceIds { get; init; } = [];
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<NasdaqTargetEvidence>? TargetEvidence { get; init; }
 }
 
 public sealed record NasdaqResearchSimulationLane(string StopProfile, StructuralTargetPolicy TargetPolicy,
@@ -52,8 +54,13 @@ public static class NasdaqResearchTradeSimulation
     public static IReadOnlyList<NasdaqResearchSimulationArm> ExecuteWithActiveStop(NasdaqH4ScenarioComparison comparison,
         CandleSeries m1, CandleSeries m5, bool nextBarOpen) => Execute(comparison, m1, nextBarOpen, activeStopSource: m5);
 
+    public static IReadOnlyList<NasdaqResearchSimulationArm> ExecuteWithActiveTarget(NasdaqH4ScenarioComparison comparison,
+        CandleSeries m1, CandleSeries m5, bool nextBarOpen, NasdaqActiveStructuralTarget target) =>
+        Execute(comparison, m1, nextBarOpen, activeStopSource: m5, activeTarget: target);
+
     private static IReadOnlyList<NasdaqResearchSimulationArm> Execute(NasdaqH4ScenarioComparison comparison, CandleSeries m1,
-        bool nextBarOpen, IReadOnlyDictionary<string, IReadOnlySet<string>>? requiredFvg = null, CandleSeries? activeStopSource = null)
+        bool nextBarOpen, IReadOnlyDictionary<string, IReadOnlySet<string>>? requiredFvg = null, CandleSeries? activeStopSource = null,
+        NasdaqActiveStructuralTarget? activeTarget = null)
     {
         var report = comparison.Baseline;
         if (m1.Timeframe != M1 || m1.ProviderId.Value != report.Provider || m1.Symbol.Value != report.Instrument)
@@ -73,7 +80,7 @@ public static class NasdaqResearchTradeSimulation
                 .Select(group => (Id: group.Key, Geometry: report.GeometryByMarketRealignmentId[group.Key], Paths: group.Count()))
                 .OrderBy(item => item.Geometry.Stops[0].AsOfUtc).ThenBy(item => item.Id, StringComparer.Ordinal).ToArray();
             var lanes = from stopProfile in M5StructuralPivotProfile.Initial
-                        from targetPolicy in Enum.GetValues<StructuralTargetPolicy>()
+                        from targetPolicy in activeTarget is null ? Enum.GetValues<StructuralTargetPolicy>() : [StructuralTargetPolicy.NearestAuditedSessionExtreme]
                         select new NasdaqResearchSimulationLane(stopProfile.Id, targetPolicy, EvaluateLane(setups.Select(setup =>
                         {
                             var stop = setup.Geometry.Stops.Single(item => item.Profile == stopProfile);
@@ -82,13 +89,16 @@ public static class NasdaqResearchTradeSimulation
                             var selected = activeStopSource is null
                                 ? stop.OnProtectiveSide == true ? stop.Selected?.Pivot : null
                                 : NasdaqActiveStructuralStop.Select(stop, activeStopSource);
+                            var targetSelection = activeTarget?.Select(setup.Geometry, stop);
                             return new NasdaqResearchSimulationOutcome(setup.Id, stop.AsOfUtc, stop.Direction, setup.Paths,
-                                selected?.Price, target.TargetPrice,
+                                selected?.Price, targetSelection is null ? target.TargetPrice : targetSelection.Price,
                                 NasdaqResearchTradeStatus.Rejected, activeStopSource is not null && selected is null
-                                    ? "ActiveProtectiveStopUnavailable" : "GeometryUnavailableForProfile")
+                                    ? "ActiveProtectiveStopUnavailable" : targetSelection is { Price: null }
+                                        ? "ActiveStructuralTargetUnavailable" : "GeometryUnavailableForProfile")
                             {
                                 StopPivotId = selected?.Id,
-                                TargetReferenceIds = target.SelectedIds
+                                TargetReferenceIds = targetSelection?.Ids ?? target.SelectedIds,
+                                TargetEvidence = targetSelection?.Evidence
                             };
                         }).ToArray(), window.StartUtc, window.EndUtc, cutoff, closed, nextBarOpen, confirmed));
             return new(id, arm.Realignments, setups.Length, setups.Sum(setup => setup.Paths - 1), lanes.ToArray());
