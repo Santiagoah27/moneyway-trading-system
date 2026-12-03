@@ -14,7 +14,8 @@ public sealed class Mt5CausalAvailabilityCommand
         + "[--through-sha256 <required-for-nonempty-prefix>] [--report <new-absolute-file-outside-git-and-source>] "
         + "[--view <observations|first-historical|receipt-cut|research-pivots|shadow>] [--details <0..128>] [--timeframe <M1|M5|H1|H4> --native-open <positive-native-raw>] "
         + "[--anchor-sequence <N> --anchor-sha256 <hash>] [--observer-journal <absolute-NDJSON-file> --observer-journal-sha256 <hash>] "
-        + "[--research-date <YYYY-MM-DD; requires anchor and journal pins>]";
+        + "[--research-date <YYYY-MM-DD; requires anchor and journal pins>] "
+        + "[--clock-request <absolute-json> --clock-request-sha256 <hash>; shadow only]";
     private static readonly JsonSerializerOptions Json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
@@ -32,7 +33,8 @@ public sealed class Mt5CausalAvailabilityCommand
             {
                 if (i + 1 == args.Count || args[i] is not ("--source" or "--through-sequence" or "--through-sha256"
                     or "--report" or "--details" or "--timeframe" or "--native-open" or "--view" or "--research-date"
-                    or "--anchor-sequence" or "--anchor-sha256" or "--observer-journal" or "--observer-journal-sha256") || !options.TryAdd(args[i], args[i + 1]))
+                    or "--anchor-sequence" or "--anchor-sha256" or "--observer-journal" or "--observer-journal-sha256"
+                    or "--clock-request" or "--clock-request-sha256") || !options.TryAdd(args[i], args[i + 1]))
                     throw new ArgumentException();
             }
             if (!options.TryGetValue("--source", out var source) || !Path.IsPathFullyQualified(source)
@@ -50,11 +52,14 @@ public sealed class Mt5CausalAvailabilityCommand
             var anchorHash = options.GetValueOrDefault("--anchor-sha256");
             var journalPath = options.GetValueOrDefault("--observer-journal");
             var journalHash = options.GetValueOrDefault("--observer-journal-sha256");
+            var clockPath = options.GetValueOrDefault("--clock-request");
+            var clockHash = options.GetValueOrDefault("--clock-request-sha256");
             DateOnly? researchDate = options.TryGetValue("--research-date", out var date)
                 ? DateOnly.ParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
             if ((anchorSequence is null) != (anchorHash is null) || (journalPath is null) != (journalHash is null)
                 || (!isCut && (anchorSequence is not null || journalPath is not null))
                 || isResearch != researchDate.HasValue || (isResearch && (anchorSequence is null || journalPath is null))
+                || (clockPath is null) != (clockHash is null) || (clockPath is not null && !isShadow)
                 || (isShadow && !options.ContainsKey("--report"))
                 || (isCut && (boundary.Sequence == 0 || timeframe is not null || options.ContainsKey("--details"))))
                 throw new ArgumentException();
@@ -81,11 +86,14 @@ public sealed class Mt5CausalAvailabilityCommand
             var batch = anchor is null ? reader.ReadPrefix(source, boundary) : reader.ReadDiagnosticRange(source, anchor, boundary);
             if (isCut)
             {
-                var labels = journalPath is null ? [] : ReadLabels(journalPath, journalHash!);
+                var journal = journalPath is null ? [] : ReadLabels(journalPath, journalHash!, clockPath is not null);
+                var labels = journal.Select(row => row.Receipt).ToArray();
                 var diagnostic = new Mt5ReceiptCutDiagnostic().Inspect(batch, Mt5ReceiptCutDiagnostic.SupportedSource, boundary, anchor, labels);
                 if (isShadow)
                 {
                     var shadow = NasdaqProspectiveShadowResearch.Evaluate(diagnostic, labels, researchDate!.Value);
+                    if (clockPath is not null)
+                        return WriteClockSnapshot(clockPath, clockHash!, shadow, journal, source, path, output);
                     var shadowHash = WriteShadowReport(path, new { SourceDirectory = source, Shadow = shadow });
                     output.WriteLine(JsonSerializer.Serialize(new { Report = path, ReportSha256 = shadowHash,
                         shadow.Blockers, shadow.SessionAlignment, shadow.CanonicalReady }, Json));
@@ -198,7 +206,34 @@ public sealed class Mt5CausalAvailabilityCommand
         return Convert.ToHexStringLower(SHA256.HashData(bytes));
     }
 
-    private static Mt5LocalReceiptLabel[] ReadLabels(string path, string expectedHash)
+    private static int WriteClockSnapshot(string requestPath, string requestHash, NasdaqProspectiveShadowReport shadow,
+        IReadOnlyList<NasdaqResearchClockLabel> journal, string source, string path, TextWriter output)
+    {
+        var options = new JsonSerializerOptions(Json) { RespectRequiredConstructorParameters = true };
+        var request = JsonSerializer.Deserialize<NasdaqResearchClockRequest>(NasdaqEvidenceSources.ReadPinned(requestPath, requestHash), options)
+            ?? throw new JsonException("A clock request is required.");
+        if (request.Sidecars is not { Length: <= 16 } || request.Sidecars.Any(file => file is null) || request.Boundaries is null)
+            throw new ArgumentException("Explicit clock sidecars and boundary list required.");
+        NasdaqResearchClockAssessment assessment;
+        try
+        {
+            var points = shadow.Evidence is null ? [] : request.Sidecars.Select(file =>
+                NasdaqProspectiveClockResearch.ReadPoint(file, shadow)).ToArray();
+            assessment = NasdaqProspectiveClockResearch.Assess(request, shadow, journal, points);
+        }
+        catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException or ArgumentException or FormatException or OverflowException)
+        {
+            assessment = new("Abstained", "InvalidOrUnboundClockEvidence", null, null, [], 0, []);
+        }
+        var clockJournal = shadow.Evidence is null ? [] : journal.Where(row => row.Receipt.Sequence > shadow.Anchor!.Sequence &&
+            row.Receipt.Sequence <= shadow.Boundary.Sequence).OrderBy(row => row.Receipt.Sequence).ToArray();
+        var hash = WriteShadowReport(path, new { SourceDirectory = source, Shadow = shadow, ClockRequestSha256 = requestHash,
+            ClockRequest = request, ClockJournal = clockJournal, ClockAssessment = assessment });
+        output.WriteLine(JsonSerializer.Serialize(new { Report = path, ReportSha256 = hash, assessment.Status, assessment.Reason }, Json));
+        return assessment.Status == "Abstained" ? 3 : 0;
+    }
+
+    private static NasdaqResearchClockLabel[] ReadLabels(string path, string expectedHash, bool includeMonotonic)
     {
         if (!Path.IsPathFullyQualified(path)) throw new ArgumentException("Use an absolute observer journal path.");
         using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
@@ -209,14 +244,22 @@ public sealed class Mt5CausalAvailabilityCommand
             throw new JsonException("Observer journal hash mismatch.");
         using var lines = new StreamReader(new MemoryStream(bytes));
         var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
-        var labels = new List<Mt5LocalReceiptLabel>();
+        var labels = new List<NasdaqResearchClockLabel>();
         while (lines.ReadLine() is { } line)
         {
             if (string.IsNullOrWhiteSpace(line)) continue;
             var label = JsonSerializer.Deserialize<Mt5LocalReceiptLabel>(line, options);
             if (label is null || label.Sequence <= 0 || label.Sha256 is null || label.ObservedAtHostUtcCandidate == default)
                 throw new JsonException("Observer journal row is incomplete.");
-            labels.Add(label);
+            long? monotonic = null;
+            if (includeMonotonic)
+            {
+                using var json = JsonDocument.Parse(line);
+                if (json.RootElement.TryGetProperty("monotonicNs", out var value) && value.ValueKind == JsonValueKind.Number &&
+                    value.TryGetInt64(out var ns))
+                    monotonic = ns;
+            }
+            labels.Add(new(label, monotonic));
         }
         return labels.ToArray();
     }

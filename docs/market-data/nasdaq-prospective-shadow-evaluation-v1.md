@@ -93,3 +93,56 @@ alignment.
    supervised demo execution. Use the existing publication and risk
    lifecycle before enabling any order path. This diagnostic leaves
    canonical admission and operational signals false.
+
+## Optional research clock snapshot
+
+Use [ADR 0031](../decisions/0031-bound-prospective-research-clock-mapping.md)
+to project boundary-safe bars into a synchronized snapshot at a receipt
+cut. The ordinary Shadow report remains native-only. Two or more distinct
+CorrelatedTick sidecars, each with its own exact first-usable M1 link, must
+bracket the interval. The one-shot EA exits after its response and must be
+attached again with a new nonce for every point.
+
+For a first December 3 research interval of 08:00–08:30 Bogota, and only
+under separate authorization for correlation and time-reference queries,
+capture one point around 07:50 and another around 08:35 on the separate
+US100 chart. Run the existing coordinator each time:
+
+```powershell
+& ./tools/market-data/mt5/Invoke-Mt5CorrelatedTickCapture.ps1 `
+    -SessionSeconds 180 -ReferenceHost time.windows.com -QueryTimeoutMilliseconds 5000
+```
+
+Retain both nonces and assemble each sidecar using the
+[existing sidecar procedure](nasdaq-prospective-temporal-basis-artifact-v1.md).
+For the right-hand point use the final pinned report if the checkpoint
+precedes that point. The final journal and receipt pin must include both
+linked points. Apply the following options to the normal Shadow command
+above, targeting a fresh external report name. Use the frozen full
+`receipt-discoveries.ndjson` (with `monotonicNs`) and exact anchor/final
+pins from the official artifacts.
+
+```powershell
+$sidecars = @($leftSidecar, $rightSidecar) | ForEach-Object {
+    @{ path = $_; sha256 = (Get-FileHash -LiteralPath $_).Hash.ToLowerInvariant() }
+}
+$request = 'C:\MoneyWay\session\nasdaq-clock-request-20261203.json'
+$body = [ordered]@{
+    from = '2026-12-03T13:00:00Z'
+    through = '2026-12-03T13:30:00Z'
+    host_deviation_budget_ms = 1000
+    sidecars = @($sidecars)
+    boundaries = @('2026-12-03T13:00:00Z', '2026-12-03T13:30:00Z')
+}
+[IO.File]::WriteAllText($request, ($body | ConvertTo-Json -Depth 6), [Text.UTF8Encoding]::new($false))
+$requestHash = (Get-FileHash -LiteralPath $request).Hash.ToLowerInvariant()
+# Append: --clock-request $request --clock-request-sha256 $requestHash
+```
+
+The example's 1000 ms is a predeclared research budget, not an accuracy
+claim. Enter every other consumed decision boundary when requesting a
+different interval. If the assessment abstains, retain its reason. A later
+right-hand point can enable a later snapshot of the interval. It cannot
+make that mapping visible at the earlier checkpoint. The example does not
+cover the Asia/London warm-up or the 11:30 cutoff. The scheduled session
+stops before a post-cutoff right-hand point could be linked in its journal.

@@ -51,3 +51,4 @@ Las decisiones reales se registran y enumeran a continuación.
 - [ADR 0026: Define Nasdaq Wickfill Scenario 2 applicability](0026-define-nasdaq-wickfill-scenario-2-applicability.md) — Status: `Accepted` (specification only; runtime unimplemented).
 - [ADR 0029: Permit modeled Nasdaq retrospective Development replay](0029-permit-modeled-nasdaq-retrospective-development.md) — Status: `Accepted`.
 - [ADR 0030: Authorize retrospective Nasdaq Development datasets](0030-authorize-retrospective-development-datasets.md) — Status: `Accepted`.
+- [ADR 0031: Bound prospective research clock mapping](0031-bound-prospective-research-clock-mapping.md) — Status: `Implemented for research`.
