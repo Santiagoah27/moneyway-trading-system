@@ -30,7 +30,7 @@ internal sealed record NasdaqMt5ReceiptResearchReport(DateOnly AcquisitionDate, 
 internal static class NasdaqMt5ReceiptResearch
 {
     internal static NasdaqMt5ReceiptResearchReport Evaluate(Mt5ReceiptCutReport cut,
-        IReadOnlyList<Mt5LocalReceiptLabel> journal, DateOnly date)
+        IReadOnlyList<Mt5LocalReceiptLabel> journal, DateOnly date, DateOnly? earliestAcquisitionDate = null)
     {
         var blockers = new List<string>();
         var startDate = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(
@@ -44,8 +44,13 @@ internal static class NasdaqMt5ReceiptResearch
             cut.Notices.Any(n => n.Reason is "local_receipt_clock_regressed" or "local_receipt_label_conflict"))
             blockers.Add("complete_ordered_discovery_labels_required");
         if (journal.Where(row => row.Sequence > (cut.Anchor?.Sequence ?? 0) && row.Sequence <= cut.Boundary.Sequence)
-            .Any(row => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(row.ObservedAtHostUtcCandidate,
-                NasdaqSupervisedSessionPolicy.Zone).DateTime) != date))
+            .Any(row =>
+            {
+                var acquired = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(row.ObservedAtHostUtcCandidate,
+                    NasdaqSupervisedSessionPolicy.Zone).DateTime);
+                return acquired < (earliestAcquisitionDate ?? date) || acquired > date ||
+                    (earliestAcquisitionDate is not null && NasdaqRetrospectiveScope.IsProtected(acquired));
+            }))
             blockers.Add("discovery_label_outside_declared_bogota_date");
 
         // Compare native calendar labels. This boundary deliberately performs no time conversion of market data.

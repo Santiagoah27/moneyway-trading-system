@@ -9,7 +9,11 @@ using MoneyWay.Infrastructure.MarketData.Mt5;
 namespace MoneyWay.Worker;
 
 internal sealed record NasdaqResearchClockRequest(DateTimeOffset From, DateTimeOffset Through,
-    int HostDeviationBudgetMs, NasdaqEvidenceFile[] Sidecars, DateTimeOffset[] Boundaries);
+    int HostDeviationBudgetMs, NasdaqEvidenceFile[] Sidecars, DateTimeOffset[] Boundaries,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    NasdaqCausalClockPolicy? CausalPolicy = null);
+internal sealed record NasdaqCausalClockPolicy(long MaximumValidityMs, decimal MaximumDriftPpm,
+    DateTimeOffset DeclaredAtHostUtcCandidate, NasdaqEvidenceFile Basis);
 internal sealed record NasdaqResearchClockLabel(Mt5LocalReceiptLabel Receipt, long? MonotonicNs);
 internal sealed record NasdaqResearchClockPoint(string Nonce, string SidecarSha256, string ReferenceHost,
     long NativeTickMs, DateTimeOffset Before, DateTimeOffset After, long MonotonicBefore, long MonotonicAfter,
@@ -39,13 +43,13 @@ internal static class NasdaqProspectiveClockResearch
 
     internal static NasdaqResearchClockAssessment Assess(NasdaqResearchClockRequest request,
         NasdaqProspectiveShadowReport shadow, IReadOnlyList<NasdaqResearchClockLabel> journal,
-        IReadOnlyList<NasdaqResearchClockPoint> points)
+        IReadOnlyList<NasdaqResearchClockPoint> points, bool verifyOnly = false)
     {
         NasdaqResearchClockAssessment Abstain(string reason) => new("Abstained", reason, null, null, [], 0, points);
         if (shadow.Evidence is not { } cut || cut.Anchor is null || cut.CutLocalReceiptClockLabel is not { } cutTime)
             return Abstain("UnverifiedReceiptScopeOrIntegrity");
         if (request.From.Offset != TimeSpan.Zero || request.Through.Offset != TimeSpan.Zero || request.From >= request.Through ||
-            request.Through > cutTime || request.HostDeviationBudgetMs is < 1 or > 60_000 ||
+            request.Through > cutTime || request.HostDeviationBudgetMs < (verifyOnly ? 0 : 1) || request.HostDeviationBudgetMs > 60_000 ||
             request.Boundaries.Any(boundary => boundary.Offset != TimeSpan.Zero || boundary < request.From || boundary > request.Through))
             return Abstain("InvalidOrFutureRequestedInterval");
         if (points.Count < 2 || points.Select(point => point.Nonce).Distinct(StringComparer.Ordinal).Count() != points.Count)
@@ -94,6 +98,8 @@ internal static class NasdaqProspectiveClockResearch
         var offset = fits[0][0];
         var uncertainty = checked(request.HostDeviationBudgetMs +
             (int)Math.Ceiling(ordered.Max(point => (point.After - point.Before).TotalMilliseconds)));
+        if (verifyOnly)
+            return new("ClockPointsConsistent", null, offset, uncertainty, [], 0, ordered);
         var samples = new List<(NasdaqResearchClockBar Bar, Candle Candle)>();
         var excluded = 0;
         foreach (var sample in cut.Samples)
@@ -136,17 +142,37 @@ internal static class NasdaqProspectiveClockResearch
             snapshot.Length == 0 ? "NoBoundarySafeObservedSamples" : null, offset, uncertainty, snapshot, excluded, ordered);
     }
 
-    internal static NasdaqResearchClockPoint ReadPoint(NasdaqEvidenceFile file, NasdaqProspectiveShadowReport shadow)
+    internal static NasdaqResearchClockPoint ReadPoint(NasdaqEvidenceFile file, NasdaqProspectiveShadowReport shadow,
+        DateOnly? earliestPointDate = null) =>
+        ReadPointCore(file, shadow, earliestPointDate, null)!;
+
+    internal static NasdaqResearchClockPoint? ReadCausalPoint(NasdaqEvidenceFile file, NasdaqProspectiveShadowReport shadow,
+        DateOnly? earliestPointDate, DateTimeOffset preparation, int hostBudgetMs) =>
+        ReadPointCore(file, shadow, earliestPointDate, (preparation, hostBudgetMs));
+
+    private static NasdaqResearchClockPoint? ReadPointCore(NasdaqEvidenceFile file, NasdaqProspectiveShadowReport shadow,
+        DateOnly? earliestPointDate, (DateTimeOffset Preparation, int BudgetMs)? causalFrontier)
     {
         using var json = JsonDocument.Parse(NasdaqEvidenceSources.ReadPinned(file.Path, file.Sha256));
         var root = json.RootElement;
         var cut = shadow.Evidence;
+        if (causalFrontier is { } frontier &&
+            root.TryGetProperty("receipt_cut", out var citedCut) && citedCut.ValueKind == JsonValueKind.Object &&
+            citedCut.TryGetProperty("cut_receipt", out var citedReceipt) && citedReceipt.ValueKind == JsonValueKind.Object &&
+            citedReceipt.TryGetProperty("sequence", out var sequence) && sequence.TryGetInt64(out var number) &&
+            (number > shadow.Boundary.Sequence || shadow.DiscoveryPrefix.Any(row => row.Sequence == number &&
+                row.ObservedAtHostUtcCandidate.AddMilliseconds(frontier.BudgetMs) >= frontier.Preparation)))
+            return null;
         if (cut?.Anchor is null || root.GetProperty("schema").GetString() != "moneyway.nasdaq-prospective-temporal-basis-sidecar" ||
             root.GetProperty("version").GetInt32() != 1 || !root.GetProperty("UtcCorrelationCandidate").GetBoolean() ||
             root.GetProperty("UtcMappingVerified").GetBoolean() || root.GetProperty("CanonicalAdmissionPermitted").GetBoolean() ||
-            root.GetProperty("OperationalSignal").GetBoolean() ||
-            root.GetProperty("session").GetProperty("date").GetString() != shadow.DeclaredDevelopmentDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture))
+            root.GetProperty("OperationalSignal").GetBoolean())
             throw new JsonException("Unlinked or incompatible clock sidecar.");
+        var pointDate = DateOnly.ParseExact(root.GetProperty("session").GetProperty("date").GetString()!,
+            "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        if (pointDate < (earliestPointDate ?? shadow.DeclaredDevelopmentDate) || pointDate > shadow.DeclaredDevelopmentDate ||
+            (earliestPointDate is not null && NasdaqRetrospectiveScope.IsProtected(pointDate)))
+            throw new JsonException("Clock sidecar date is outside the authorized acquisition scope.");
         var source = root.GetProperty("source");
         if (source.GetProperty("company").GetString() != cut.ExpectedSource.Company ||
             source.GetProperty("server").GetString() != cut.ExpectedSource.Server ||
@@ -182,7 +208,8 @@ internal static class NasdaqProspectiveClockResearch
             evidence.ProbeSha256 != linked.GetProperty("probe_sha256").GetString() ||
             nativeTick < nativeOpen * 1000 || nativeTick >= (nativeOpen + 60) * 1000 ||
             first.Offset != TimeSpan.Zero || last.Offset != TimeSpan.Zero || first > last ||
-            BogotaDate(first) != shadow.DeclaredDevelopmentDate || BogotaDate(last) != shadow.DeclaredDevelopmentDate ||
+            BogotaDate(first) != pointDate || BogotaDate(last) != pointDate ||
+            BogotaDate(label.ObservedAtHostUtcCandidate) != pointDate ||
             sample!.LocalReceiptClockLabel is not { } firstReceiptLabel ||
             last > firstReceiptLabel || last > label.ObservedAtHostUtcCandidate)
             throw new JsonException("Sidecar clock point lacks its exact usable M1 receipt.");

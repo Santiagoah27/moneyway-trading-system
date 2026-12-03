@@ -31,9 +31,9 @@ internal sealed record NasdaqProspectiveShadowReport(DateOnly DeclaredDevelopmen
 internal static class NasdaqProspectiveShadowResearch
 {
     internal static NasdaqProspectiveShadowReport Evaluate(Mt5ReceiptCutReport cut,
-        IReadOnlyList<Mt5LocalReceiptLabel> journal, DateOnly date)
+        IReadOnlyList<Mt5LocalReceiptLabel> journal, DateOnly date, DateOnly? earliestAcquisitionDate = null)
     {
-        var research = NasdaqMt5ReceiptResearch.Evaluate(cut, journal, date);
+        var research = NasdaqMt5ReceiptResearch.Evaluate(cut, journal, date, earliestAcquisitionDate);
         var blockers = research.Blockers.ToList();
         if (NasdaqRetrospectiveScope.IsProtected(date) || cut.Samples.Select(sample => sample.OpenTimeNative)
             .Concat(cut.Exclusions.Select(exclusion => exclusion.OpenTimeNative)).Any(open => NasdaqRetrospectiveScope.IsProtected(

@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using MoneyWay.Application.MarketData.Receipt;
+using MoneyWay.Application.Research.Nasdaq;
 using MoneyWay.Infrastructure.MarketData.Mt5;
 
 namespace MoneyWay.Worker;
@@ -102,9 +103,13 @@ public sealed class Mt5CausalAvailabilityCommand
                 var diagnostic = new Mt5ReceiptCutDiagnostic().Inspect(batch, Mt5ReceiptCutDiagnostic.SupportedSource, boundary, anchor, labels);
                 if (isShadow)
                 {
-                    var shadow = NasdaqProspectiveShadowResearch.Evaluate(diagnostic, labels, researchDate!.Value);
-                    if (clockPath is not null)
-                        return WriteClockSnapshot(clockPath, clockHash!, shadow, journal, source, path, output, replayDecision);
+                    var clockRequest = clockPath is null ? null : ReadClockRequest(clockPath, clockHash!);
+                    if (clockRequest?.CausalPolicy is not null && replayDecision is null)
+                        throw new ArgumentException("Causal estimates require an explicit preparation decision.");
+                    var earliest = clockRequest?.CausalPolicy is not null ? researchDate!.Value.AddDays(-2) : (DateOnly?)null;
+                    var shadow = NasdaqProspectiveShadowResearch.Evaluate(diagnostic, labels, researchDate!.Value, earliest);
+                    if (clockRequest is not null)
+                        return WriteClockSnapshot(clockRequest, clockHash!, shadow, journal, source, path, output, replayDecision, earliest);
                     var shadowHash = WriteShadowReport(path, new { SourceDirectory = source, Shadow = shadow });
                     output.WriteLine(JsonSerializer.Serialize(new { Report = path, ReportSha256 = shadowHash,
                         shadow.Blockers, shadow.SessionAlignment, shadow.CanonicalReady }, Json));
@@ -217,14 +222,50 @@ public sealed class Mt5CausalAvailabilityCommand
         return Convert.ToHexStringLower(SHA256.HashData(bytes));
     }
 
-    private static int WriteClockSnapshot(string requestPath, string requestHash, NasdaqProspectiveShadowReport shadow,
-        IReadOnlyList<NasdaqResearchClockLabel> journal, string source, string path, TextWriter output, DateTimeOffset? replayDecision)
+    private static NasdaqResearchClockRequest ReadClockRequest(string requestPath, string requestHash)
     {
         var options = new JsonSerializerOptions(Json) { RespectRequiredConstructorParameters = true };
         var request = JsonSerializer.Deserialize<NasdaqResearchClockRequest>(NasdaqEvidenceSources.ReadPinned(requestPath, requestHash), options)
             ?? throw new JsonException("A clock request is required.");
         if (request.Sidecars is not { Length: <= 16 } || request.Sidecars.Any(file => file is null) || request.Boundaries is null)
             throw new ArgumentException("Explicit clock sidecars and boundary list required.");
+        if (request.CausalPolicy is { } policy)
+        {
+            if (policy.Basis is null) throw new ArgumentException("A causal policy basis is required.");
+            _ = NasdaqEvidenceSources.ReadPinned(policy.Basis.Path, policy.Basis.Sha256);
+        }
+        return request;
+    }
+
+    private static int WriteClockSnapshot(NasdaqResearchClockRequest request, string requestHash, NasdaqProspectiveShadowReport shadow,
+        IReadOnlyList<NasdaqResearchClockLabel> journal, string source, string path, TextWriter output, DateTimeOffset? replayDecision,
+        DateOnly? earliestPointDate)
+    {
+        if (request.CausalPolicy is not null && replayDecision is { } at)
+        {
+            var points = new List<NasdaqResearchClockPoint>();
+            if (request.HostDeviationBudgetMs is >= 0 and <= 60_000 &&
+                shadow.Evidence?.CutLocalReceiptClockLabel is { } cutTime &&
+                cutTime.AddMilliseconds(request.HostDeviationBudgetMs) <= at &&
+                NasdaqTradingWindowAlignment.Evaluate(at, at).PreparationUtc is { } preparation)
+            {
+                try
+                {
+                    points.AddRange(request.Sidecars.Select(file => NasdaqProspectiveClockResearch.ReadCausalPoint(
+                        file, shadow, earliestPointDate, preparation, request.HostDeviationBudgetMs))
+                        .OfType<NasdaqResearchClockPoint>());
+                }
+                catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException or ArgumentException or FormatException or OverflowException)
+                {
+                    points.Clear();
+                }
+            }
+            var result = NasdaqCausalPreparationReplay.Evaluate(at, request, shadow, journal, points);
+            var causalHash = WriteShadowReport(path, new { SourceDirectory = source, ClockRequestSha256 = requestHash,
+                shadow.Anchor, shadow.Boundary, ClockRequest = request, Decision = result });
+            output.WriteLine(JsonSerializer.Serialize(new { Report = path, ReportSha256 = causalHash, result.Status, result.Reason }, Json));
+            return result.Status == "ResearchPreparationEvaluated" ? 0 : 3;
+        }
         NasdaqResearchClockAssessment assessment = new("Abstained", "InvalidOrUnboundClockEvidence", null, null, [], 0, []);
         try
         {

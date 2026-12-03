@@ -185,3 +185,39 @@ A positive prospective replay requires a separately reviewed research
 clock policy whose evidence is already visible at the decision and
 supports that decision and its whole consumed history. No change to
 canonical admission or existing strategy rules is implied.
+
+## Causal preparation estimate
+
+[ADR 0032](../decisions/0032-causal-prospective-research-clock.md) adds an
+opt-in preparation consumer using only clock points already known before
+08:00. For December 3, preserve the official observer. If separately
+authorized, attach the existing CorrelatedTick EA with a new nonce around
+07:48 and 07:53, each on the separate US100 chart. Both tick/reference
+bundles must link to usable M1 receipts before 08:00. Use the pinned
+receipt prefix visible at the selected decision, not the final receipt
+as a substitute. The commands above apply with two pre-preparation
+sidecars and the following addition to the pinned JSON clock request:
+
+```powershell
+$body.host_deviation_budget_ms = $reviewedHostBudgetMs
+$body.causal_policy = @{
+    maximum_validity_ms = $reviewedValidityMs
+    maximum_drift_ppm = $reviewedDriftPpm
+    declared_at_host_utc_candidate = $originalPolicyDeclarationUtc
+    basis = @{
+        path = $policyBasisPath
+        sha256 = (Get-FileHash -LiteralPath $policyBasisPath).Hash.ToLowerInvariant()
+    }
+}
+# Pin the new request bytes and use --replay-decision-utc 2026-12-03T13:00:00Z.
+```
+
+The preceding ADR 0031 example's budget is not a default for this mode.
+Supply a previously declared basis or retain the abstention. Plan
+`from` before the warm-up interval and `through` at or after the chosen
+decision. The current-day capture alone cannot supply causally mapped
+history from D-2 16:00 (H4) or D-1 17:00 (Asia/London H1). The consumer
+returns independent results per arm when that arm's full warm-up and
+decision boundaries are supported. Its current strategy integration is
+preparation only. M5/M1 trading decisions and simulated fills stay
+unevaluated.

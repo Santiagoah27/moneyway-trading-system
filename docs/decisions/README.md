@@ -52,3 +52,4 @@ Las decisiones reales se registran y enumeran a continuación.
 - [ADR 0029: Permit modeled Nasdaq retrospective Development replay](0029-permit-modeled-nasdaq-retrospective-development.md) — Status: `Accepted`.
 - [ADR 0030: Authorize retrospective Nasdaq Development datasets](0030-authorize-retrospective-development-datasets.md) — Status: `Accepted`.
 - [ADR 0031: Bound prospective research clock mapping](0031-bound-prospective-research-clock-mapping.md) — Status: `Implemented for research`.
+- [ADR 0032: Causal prospective research clock estimate](0032-causal-prospective-research-clock.md) — Status: `Implemented for research`.
