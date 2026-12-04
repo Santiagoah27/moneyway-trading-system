@@ -18,7 +18,8 @@ internal sealed record NasdaqProspectiveEntryRequest(string Version, string Arm,
     NasdaqProspectiveExitRequest? Exit = null);
 
 internal sealed record NasdaqProspectiveEntryBasis(string Version, string Arm, string StopProfile, string TargetProfile,
-    DateTimeOffset DeclaredAtUtc, DateOnly DevelopmentDate, bool RequireContinuationFvg, string? ExitVersion = null);
+    DateTimeOffset DeclaredAtUtc, DateOnly DevelopmentDate, bool RequireContinuationFvg, string? ExitVersion = null,
+    string? PreparationVersion = null);
 
 internal sealed record NasdaqProspectiveEntryTrace(string EventId, NasdaqProspectiveEntryCut Decision,
     NasdaqProspectiveEntryCut Entry, string Status)

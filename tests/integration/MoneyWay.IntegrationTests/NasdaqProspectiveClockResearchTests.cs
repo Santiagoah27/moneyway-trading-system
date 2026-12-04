@@ -166,6 +166,114 @@ public sealed class NasdaqProspectiveClockResearchTests
     }
 
     [Fact]
+    public void EffectivePreparationAdmitsLateReceiptOnlyForIndependentlyBoundNativeSlots()
+    {
+        using var fixture = new Mt5ReceiptSyntheticFixture();
+        var (seed, _) = Setup(fixture);
+        var nominal = Start;
+        var effective = nominal.AddSeconds(5);
+        var first = nominal.AddHours(-41);
+        var calibration = new[] { first, nominal.AddHours(-26), nominal.AddHours(-12), nominal.AddMinutes(-10) };
+        var availability = calibration.Select(at => at.AddSeconds(30))
+            .Concat(Enumerable.Range(0, 15).Select(index => nominal.AddHours(index - 14).AddSeconds(2)))
+            .Concat(Enumerable.Range(0, 10).Select(index => nominal.AddHours(-36 + 4 * index).AddSeconds(2)))
+            .Append(first.AddSeconds(-30)).Distinct().Order().ToArray();
+        var journal = availability.Select((at, index) => new NasdaqResearchClockLabel(
+            new(index + 2, $"{index + 2:x64}", at), (at - first.AddMinutes(-1)).Ticks * 100)).ToArray();
+        Mt5LocalReceiptLabel Label(DateTimeOffset time) => journal.Single(row => row.Receipt.ObservedAtHostUtcCandidate == time).Receipt;
+        var points = calibration.Select((time, index) =>
+        {
+            var mono = (time - first.AddMinutes(-1)).Ticks;
+            return new NasdaqResearchClockPoint($"point-{index}", "synthetic", "fixture", Native(time) * 1000,
+                time, time, mono, mono, TimeSpan.TicksPerSecond, 0) { BindingReceipt = Label(time.AddSeconds(30)) };
+        }).ToArray();
+        var last = journal[^1].Receipt;
+        var cut = new Mt5ReceiptPrefixBoundary(last.Sequence, last.Sha256);
+        var h1 = Enumerable.Range(0, 15).Select(i => Sample("H1", nominal.AddHours(i - 15), 1, 100 + i));
+        var h4 = Enumerable.Range(0, 10).Select(i => Sample("H4", nominal.AddHours(-40 + i * 4), 4, 150));
+        var shadow = seed with
+        {
+            Boundary = cut, DiscoveryPrefix = journal.Select(row => row.Receipt).ToArray(),
+            Evidence = seed.Evidence! with { Boundary = cut, CutLocalReceiptClockLabel = last.ObservedAtHostUtcCandidate,
+                Samples = h1.Concat(h4).ToArray() }
+        };
+        var source = shadow.Evidence.ExpectedSource;
+        var pin = new NasdaqEvidenceFile("synthetic-grid", new string('c', 64));
+        var policy = new NasdaqEffectivePreparationPolicy(NasdaqEffectivePreparation.Version, effective, pin);
+        var request = new NasdaqResearchClockRequest(first, nominal.AddHours(2), 1, [], [],
+            new((long)TimeSpan.FromHours(16).TotalMilliseconds, 0, first.AddMinutes(-2), pin), EffectivePreparation: policy);
+        var grid = new NasdaqPreparationNativeGrid(shadow.DeclaredDevelopmentDate, nominal, source.Company, source.Server,
+            source.NativeSymbol, true, shadow.Anchor!, cut, nominal.AddSeconds(3), Native(nominal.AddHours(-40)),
+            Native(nominal.AddHours(-15)), Native(nominal.AddHours(-6)), Native(nominal), pin);
+        var result = Evaluate();
+        Assert.Equal("ResearchPreparationEvaluated", result.Status);
+        Assert.Equal(1m, result.EstimatedUncertaintyMs);
+        Assert.Equal(effective, result.DecisionUtc);
+        Assert.Equal(nominal, result.EffectivePreparation!.NominalPreparationUtc);
+        Assert.Equal(cut, result.EffectivePreparation.GridBindingReceipt);
+        Assert.Equal(114m, result.H1Sessions.Single(session => session.Session == "London").High);
+        Assert.All(result.H1Sessions, session => Assert.True(session.IsComplete));
+        Assert.Equal(3, result.H4Decisions.Count);
+        Assert.All(result.H4Decisions, arm => Assert.Equal(nominal, arm.PreparationUtc));
+        Assert.False(result.CanonicalAdmissionPermitted);
+        Assert.False(result.OperationalSignal);
+        Assert.Equal(JsonSerializer.Serialize(result), JsonSerializer.Serialize(Evaluate()));
+
+        Assert.Equal("InvalidEffectivePreparationCut", NasdaqCausalPreparationReplay.Evaluate(nominal, request,
+            shadow, journal, points, nativeGrid: grid).Reason);
+        Assert.Equal("ReceiptCutNotObservableAtDecision", NasdaqCausalPreparationReplay.Evaluate(nominal.AddSeconds(1),
+            request with { EffectivePreparation = policy with { EffectiveAsOfUtc = nominal.AddSeconds(1) } },
+            shadow, journal, points, nativeGrid: grid).Reason);
+        Assert.Equal("PreparationNativeGridNotObservable", Evaluate(grid with { AvailableByUtc = effective.AddTicks(1) }).Reason);
+        Assert.Equal("PreparationNativeGridNotObservable", NasdaqCausalPreparationReplay.Evaluate(effective, request, shadow, journal, points).Reason);
+        Assert.Equal("PreparationNativeGridAmbiguousOrMismatched", Evaluate(grid with { LondonStartNative = grid.LondonStartNative + 1 }).Reason);
+        Assert.Equal("PreparationNativeGridAmbiguousOrMismatched", Evaluate(grid with { Server = "different" }).Reason);
+        var missing = shadow with { Evidence = shadow.Evidence with
+        {
+            Samples = shadow.Evidence.Samples.Where(sample => sample.OpenTimeNative.Raw != Native(nominal.AddHours(-1)) &&
+                sample.OpenTimeNative.Raw != Native(nominal.AddHours(-4))).ToArray()
+        } };
+        Assert.Equal("RequiredWarmupOrBoundaryEvidenceUnavailable", Evaluate(input: missing).Reason);
+        var jump = journal.ToArray();
+        jump[^1] = jump[^1] with { MonotonicNs = jump[^1].MonotonicNs + 1_000_000_000 };
+        Assert.Equal("ReceiptClockDiscontinuity", NasdaqCausalPreparationReplay.Evaluate(effective, request, shadow,
+            jump, points, nativeGrid: grid).Reason);
+        Assert.Equal("RequiredWarmupOrBoundaryEvidenceUnavailable", NasdaqCausalPreparationReplay.Evaluate(effective,
+            request with { EffectivePreparation = null }, shadow, journal, points).Reason);
+
+        var suffixAt = nominal.AddHours(1).AddSeconds(2);
+        var suffix = new Mt5LocalReceiptLabel(cut.Sequence + 1, new string('b', 64), suffixAt);
+        var suffixBoundary = new Mt5ReceiptPrefixBoundary(suffix.Sequence, suffix.Sha256);
+        var futureSample = Sample("H1", nominal, 1, 999, suffix);
+        var future = shadow with { Evidence = shadow.Evidence with { Samples = [.. shadow.Evidence.Samples, futureSample] } };
+        var laterJournal = journal.Append(new NasdaqResearchClockLabel(suffix, (suffixAt - first.AddMinutes(-1)).Ticks * 100)).ToArray();
+        Assert.Equal(JsonSerializer.Serialize(result), JsonSerializer.Serialize(NasdaqCausalPreparationReplay.Evaluate(
+            effective, request, future, laterJournal, points, nativeGrid: grid)));
+        var later = NasdaqCausalPreparationReplay.Evaluate(suffixAt.AddSeconds(2),
+            request with { DecisionConsumer = new(NasdaqProspectiveDecisionConsumer.Version, false) }, future with
+            {
+                Boundary = suffixBoundary, DiscoveryPrefix = [.. shadow.DiscoveryPrefix, suffix],
+                Evidence = future.Evidence with { Boundary = suffixBoundary, CutLocalReceiptClockLabel = suffixAt }
+            }, laterJournal, points, nativeGrid: grid);
+        Assert.Equal(JsonSerializer.Serialize(result.H1Sessions), JsonSerializer.Serialize(later.H1Sessions));
+
+        NasdaqCausalPreparationResult Evaluate(NasdaqPreparationNativeGrid? witness = null, NasdaqProspectiveShadowReport? input = null) =>
+            NasdaqCausalPreparationReplay.Evaluate(effective, request, input ?? shadow, journal, points, nativeGrid: witness ?? grid);
+
+        Mt5ReceiptCutSample Sample(string frame, DateTimeOffset open, int hours, int high, Mt5LocalReceiptLabel? observed = null)
+        {
+            var receipt = observed ?? Label(open.AddHours(hours).AddSeconds(2));
+            var reference = new Mt5LifecycleReference($"record-{receipt.Sequence:D12}.json", receipt.Sha256, receipt.Sequence,
+                "run-000000000001", receipt.Sequence, "m1_head_advanced", $"probe-{receipt.Sequence:D12}.json", receipt.Sha256);
+            return new(frame, new(Native(open), "synthetic"), new(reference, 1,
+                new("90", high.ToString(System.Globalization.CultureInfo.InvariantCulture), "80", "95"),
+                Mt5ReceiptStatus.Validated, true, true, true), null, receipt.ObservedAtHostUtcCandidate, false, 0);
+        }
+
+        static long Native(DateTimeOffset utc) => utc.ToUnixTimeSeconds() + 7200;
+    }
+
+    [Fact]
     public void BracketedSnapshotUsesOnlyFirstUsableReceiptsAndExcludesBoundaryUncertainty()
     {
         using var fixture = new Mt5ReceiptSyntheticFixture();

@@ -220,6 +220,46 @@ history from D-2 16:00 (H4) or D-1 17:00 (Asia/London H1). The consumer
 returns independent results per arm when that arm's full warm-up and
 decision boundaries are supported.
 
+## Causal effective preparation V1
+
+Opt in to `EXP-NQ-CAUSAL-EFFECTIVE-PREPARATION-V1` with a pinned
+`effective_preparation` object in the ADR 0032 clock request. Supply
+`version`, the exact `effective_as_of_utc`, and `grid_evidence`
+(absolute JSON path and SHA-256). Use the same timestamp for a
+preparation-only `--replay-decision-utc`. The effective cut must fall
+within the existing [08:00, 08:30) Bogotá preparation phase. Subsequent
+decision cuts reuse the declared preparation cutoff.
+
+The grid evidence binds `development_date`, `nominal_preparation_utc`,
+`company`, `server`, `symbol`, `demo`, `anchor`, `binding_receipt`,
+`available_by_utc`, `h4_start_native`, `asia_start_native`,
+`london_start_native`, `preparation_native`, and `provenance`
+(absolute path and SHA-256). Receipt pins are sequence and record hash;
+native boundaries are integer MT5 coordinates in seconds. Use independently
+reviewed evidence that identifies the source's discrete session grid.
+Keep the supporting evidence and contemporaneous availability record.
+Deriving the grid from the same clock hypothesis alone leaves the
+membership ambiguity unresolved. The hashes verify the supplied bytes.
+They carry no independent proof of clock accuracy or publication time.
+
+The verified native anchors must agree with the ADR 0032 clock candidate
+and the existing nominal H4 and Asia/London boundaries. A valid witness
+fixes the discrete H4/H1 slots even with a positive error radius. Closed
+bar and receipt availability still use the conservative temporal bounds
+at the effective cut. Warm-up coverage, established clock validity,
+and calibrations observable before nominal preparation remain required.
+An unavailable, conflicting or late grid yields abstention. A candle
+whose nominal slot is after preparation stays outside the context.
+The decision report preserves the nominal and effective timestamps and
+the grid and binding receipt identities.
+
+For a session using the prospective entry contract, pin the accepted
+version in the existing reviewed entry policy basis as
+`preparation_version`. Preserve separately the approval and rationale
+for the grid source, host budget, drift and validity. The lower-timeframe
+and trade-window guards remain applicable, including abstention for
+unresolved boundaries.
+
 ## Causal prospective decision consumer V1
 
 With an owner-approved ADR 0032 basis declared before calibration, opt in

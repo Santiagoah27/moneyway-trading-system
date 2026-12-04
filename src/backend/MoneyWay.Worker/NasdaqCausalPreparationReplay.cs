@@ -20,6 +20,8 @@ internal sealed record NasdaqCausalPreparationResult(string Status, string? Reas
     public bool OperationalSignal => false;
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NasdaqProspectiveDecisionResearch? DecisionConsumer { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NasdaqEffectivePreparationTrace? EffectivePreparation { get; init; }
 }
 
 internal static class NasdaqCausalPreparationReplay
@@ -29,18 +31,24 @@ internal static class NasdaqCausalPreparationReplay
 
     internal static NasdaqCausalPreparationResult Evaluate(DateTimeOffset decision, NasdaqResearchClockRequest request,
         NasdaqProspectiveShadowReport shadow, IReadOnlyList<NasdaqResearchClockLabel> journal,
-        IReadOnlyList<NasdaqResearchClockPoint> points, bool clockOnly = false)
+        IReadOnlyList<NasdaqResearchClockPoint> points, bool clockOnly = false, NasdaqPreparationNativeGrid? nativeGrid = null)
     {
         var window = NasdaqTradingWindowAlignment.Evaluate(decision, decision);
         if (window.PreparationUtc is not { } preparation || window.EventBogota is not { } local ||
             DateOnly.FromDateTime(local.DateTime) != shadow.DeclaredDevelopmentDate)
             return Block("InvalidDecisionDateOrClock");
         var downstream = request.DecisionConsumer is not null;
+        var effectivePolicy = clockOnly ? null : request.EffectivePreparation;
+        var effective = effectivePolicy?.EffectiveAsOfUtc ?? preparation;
         if (downstream && request.DecisionConsumer!.Version != NasdaqProspectiveDecisionConsumer.Version)
             return Block("UnsupportedProspectiveDecisionPolicy");
         if (decision < preparation || (!clockOnly && ((!downstream && decision >= window.Candidate!.StartUtc) ||
             (downstream && (decision < window.Candidate!.StartUtc || decision >= window.Candidate.EndUtc)))))
             return Block(downstream ? "OutsideTradingWindow" : "OnlyPreparationDecisionsSupported");
+        if (effectivePolicy is not null && (effectivePolicy.Version != NasdaqEffectivePreparation.Version || effectivePolicy.GridEvidence is null ||
+            effective.Offset != TimeSpan.Zero || effective < preparation || effective >= window.Candidate!.StartUtc ||
+            effective > decision || (!downstream && effective != decision)))
+            return Block("InvalidEffectivePreparationCut");
         if (request.CausalPolicy is not { MaximumValidityMs: > 0, MaximumDriftPpm: >= 0 and <= 1_000_000 } policy ||
             request.HostDeviationBudgetMs is < 0 or > 60_000 ||
             request.From.Offset != TimeSpan.Zero || request.Through.Offset != TimeSpan.Zero ||
@@ -69,7 +77,7 @@ internal static class NasdaqCausalPreparationReplay
                 (pair.Second.Before - pair.First.After).TotalMilliseconds >= policy.MaximumValidityMs))
             return Block("CalibrationContinuityGap");
         var labelsThroughCut = shadow.DiscoveryPrefix.OrderBy(row => row.Sequence).ToArray();
-        if (downstream && (!labelsThroughCut.SequenceEqual(shadow.DiscoveryPrefix) ||
+        if ((downstream || effectivePolicy is not null) && (!labelsThroughCut.SequenceEqual(shadow.DiscoveryPrefix) ||
             labelsThroughCut.Select(row => row.Sequence).Distinct().Count() != labelsThroughCut.Length ||
             labelsThroughCut.Any(row => row.Sequence > shadow.Boundary.Sequence ||
                 row.ObservedAtHostUtcCandidate.AddMilliseconds(request.HostDeviationBudgetMs) > decision)))
@@ -84,8 +92,9 @@ internal static class NasdaqCausalPreparationReplay
         }, shadow, journal, available, verifyOnly: true);
         if (fit.OffsetSeconds is not { } offset || fit.ModeledUncertaintyMs is not { } error)
             return Block(fit.Reason ?? "ClockEstimateUnavailable");
-        var uncertainty = error + decimal.Ceiling((decimal)(decision - available[0].After).TotalMilliseconds *
-            policy.MaximumDriftPpm / 1_000_000m);
+        decimal UncertaintyAt(DateTimeOffset at) => error +
+            decimal.Ceiling((decimal)(at - available[0].After).TotalMilliseconds * policy.MaximumDriftPpm / 1_000_000m);
+        var uncertainty = UncertaintyAt(decision);
         if (clockOnly)
             return new("CausalClockAvailable", null, decision, offset, uncertainty, expiry,
                 available.Select(point => point.BindingReceipt!).DistinctBy(receipt => receipt.Sequence).ToArray(), [], [], []);
@@ -94,6 +103,11 @@ internal static class NasdaqCausalPreparationReplay
         var h1 = NasdaqEvidenceCoverage.Timeframes["H1"];
         var sessions = new NasdaqSessionLiquidityCalculator();
         var windows = sessions.CalculateExplicitSessions(new(Provider, Symbol, h1, []), shadow.DeclaredDevelopmentDate, decision);
+        var asiaStart = windows.Single(session => session.Session == "Asia").StartUtc;
+        var londonStart = windows.Single(session => session.Session == "London").StartUtc;
+        if (effectivePolicy is not null && NasdaqEffectivePreparation.Validate(nativeGrid, shadow, preparation, effective, offset,
+                request.HostDeviationBudgetMs, h4Start, asiaStart, londonStart) is { } gridBlock)
+            return Block(gridBlock);
         var boundaries = request.Boundaries.Concat(windows.SelectMany(session => new[] { session.StartUtc, session.EndUtc }))
             .Append(preparation).Concat(downstream ? [window.Candidate!.StartUtc, window.Candidate.EndUtc] : []).ToArray();
         var discoveries = shadow.DiscoveryPrefix.ToDictionary(row => row.Sequence);
@@ -107,7 +121,7 @@ internal static class NasdaqCausalPreparationReplay
         var series = NasdaqEvidenceCoverage.Timeframes.Values.Select(frame => new CandleSeries(Provider, Symbol, frame,
             rows.Where(row => row.Timeframe == frame).OrderBy(row => row.OpenTimeUtc))).ToArray();
         var actualSessions = sessions.CalculateExplicitSessions(series.Single(source => source.Timeframe == h1),
-            shadow.DeclaredDevelopmentDate, decision);
+            shadow.DeclaredDevelopmentDate, effectivePolicy is null ? decision : effective);
         var h4 = series.Single(source => source.Timeframe == NasdaqEvidenceCoverage.Timeframes["H4"]);
         var h4Complete = supportStart <= h4Start &&
             Enumerable.Range(0, 10).All(index => h4.Candles.Any(row => row.OpenTimeUtc == h4Start.AddHours(index * 4)));
@@ -118,7 +132,7 @@ internal static class NasdaqCausalPreparationReplay
         if (downstream)
         {
             var evaluation = NasdaqProspectiveDecisionConsumer.Evaluate(decision, shadow.DeclaredDevelopmentDate,
-                window.Candidate!, windows.Single(session => session.Session == "London").StartUtc,
+                window.Candidate!, londonStart,
                 request.DecisionConsumer!, series, h4Complete ? h4Start : null, h1Complete, cut, discoveries, Project,
                 offset, uncertainty, request.HostDeviationBudgetMs);
             return Result(evaluation.Status, evaluation.Reason, []) with { DecisionConsumer = evaluation };
@@ -142,12 +156,19 @@ internal static class NasdaqCausalPreparationReplay
             var frame = NasdaqEvidenceCoverage.Timeframes[sample.Timeframe];
             var open = DateTimeOffset.FromUnixTimeSeconds(checked(sample.OpenTimeNative.Raw - offset));
             var close = open + NasdaqEvidenceCoverage.Duration(frame);
-            var radius = (double)uncertainty;
             var availableBy = discovery.ObservedAtHostUtcCandidate.AddMilliseconds(request.HostDeviationBudgetMs);
-            var cutoff = frame == NasdaqEvidenceCoverage.Timeframes["H4"] || (downstream && frame == h1) ? preparation : decision;
+            var h4Frame = frame == NasdaqEvidenceCoverage.Timeframes["H4"];
+            var usePreparationGrid = effectivePolicy is not null && (h4Frame || frame == h1);
+            if (usePreparationGrid && (open < (h4Frame ? h4Start : asiaStart) || close > preparation ||
+                (open - (h4Frame ? h4Start : asiaStart)).Ticks % NasdaqEvidenceCoverage.Duration(frame).Ticks != 0))
+                return null;
+            var cutoff = usePreparationGrid ? effective : h4Frame || (downstream && frame == h1) ? preparation : decision;
+            // The independent grid resolves discrete preparation slots only. Clock bounds still govern receipt and close visibility.
+            var radius = (double)(usePreparationGrid ? UncertaintyAt(effective) : uncertainty);
+            var guardedBoundaries = usePreparationGrid ? request.Boundaries : boundaries;
             if (open.AddMilliseconds(-radius) < supportStart || close.AddMilliseconds(radius) > cutoff ||
                 availableBy > cutoff || close.AddMilliseconds(radius) > discovery.ObservedAtHostUtcCandidate.AddMilliseconds(-request.HostDeviationBudgetMs) ||
-                (uncertainty > 0 && boundaries.Any(boundary => Math.Abs((boundary - open).TotalMilliseconds) <= radius ||
+                (uncertainty > 0 && guardedBoundaries.Any(boundary => Math.Abs((boundary - open).TotalMilliseconds) <= radius ||
                     Math.Abs((boundary - close).TotalMilliseconds) <= radius)))
                 return null;
             return new(Provider, Symbol, frame, open, close, price.Open, price.High, price.Low, price.Close, null);
@@ -160,11 +181,20 @@ internal static class NasdaqCausalPreparationReplay
                     new NasdaqProspectiveReplayArmAvailability(profile.Id, h4Complete ? "Evaluated" : "Abstained",
                         h4Complete ? [] : ["H4WarmupOrPreparationBoundaryUnavailable"]))).ToArray();
             return new(status, reason, decision, offset, uncertainty, expiry, available.Select(point => point.BindingReceipt!)
-                .DistinctBy(receipt => receipt.Sequence).ToArray(), arms, actualSessions, decisions);
+                .DistinctBy(receipt => receipt.Sequence).ToArray(), arms, actualSessions, decisions) { EffectivePreparation = Trace() };
         }
         NasdaqCausalPreparationResult Block(string reason) =>
             new("Abstained", reason, decision, null, null, null, [], new[] { "CompleteH1Inventory" }
                 .Concat(H4PivotProfile.InitialResearchProfiles.Select(profile => profile.Id))
-                .Select(arm => new NasdaqProspectiveReplayArmAvailability(arm, "Abstained", [reason])).ToArray(), [], []);
+                .Select(arm => new NasdaqProspectiveReplayArmAvailability(arm, "Abstained", [reason])).ToArray(), [], [])
+            {
+                EffectivePreparation = request.EffectivePreparation is { } configured && !clockOnly &&
+                    window.PreparationUtc is { } nominal && configured.GridEvidence is { } pin
+                    ? new(configured.Version, nominal, configured.EffectiveAsOfUtc, pin.Sha256, null, null)
+                    : null
+            };
+        NasdaqEffectivePreparationTrace? Trace() => effectivePolicy is null ? null :
+            new(effectivePolicy.Version, preparation, effective, effectivePolicy.GridEvidence.Sha256,
+                nativeGrid?.AvailableByUtc, nativeGrid?.BindingReceipt);
     }
 }

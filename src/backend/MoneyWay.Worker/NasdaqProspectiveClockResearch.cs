@@ -13,7 +13,9 @@ internal sealed record NasdaqResearchClockRequest(DateTimeOffset From, DateTimeO
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     NasdaqCausalClockPolicy? CausalPolicy = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    NasdaqProspectiveDecisionPolicy? DecisionConsumer = null);
+    NasdaqProspectiveDecisionPolicy? DecisionConsumer = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    NasdaqEffectivePreparationPolicy? EffectivePreparation = null);
 internal sealed record NasdaqCausalClockPolicy(long MaximumValidityMs, decimal MaximumDriftPpm,
     DateTimeOffset DeclaredAtHostUtcCandidate, NasdaqEvidenceFile Basis);
 internal sealed record NasdaqResearchClockLabel(Mt5LocalReceiptLabel Receipt, long? MonotonicNs);

@@ -241,7 +241,8 @@ public sealed class Mt5CausalAvailabilityCommand
         IReadOnlyList<NasdaqResearchClockLabel> journal, string source, string path, TextWriter output, DateTimeOffset? replayDecision,
         DateOnly? earliestPointDate)
     {
-        if (request.DecisionConsumer is not null && (request.CausalPolicy is null || replayDecision is null))
+        if ((request.DecisionConsumer is not null || request.EffectivePreparation is not null) &&
+            (request.CausalPolicy is null || replayDecision is null))
             throw new ArgumentException("The prospective decision consumer requires a causal policy and a replay decision cutoff.");
         if (request.CausalPolicy is not null && replayDecision is { } at)
         {
@@ -261,7 +262,8 @@ public sealed class Mt5CausalAvailabilityCommand
                     NasdaqEvidenceSources.ReadPinned(entry.PolicyBasis.Path, entry.PolicyBasis.Sha256),
                     new JsonSerializerOptions(Json) { RespectRequiredConstructorParameters = true });
                 if (basis != new NasdaqProspectiveEntryBasis(entry.Version, entry.Arm, entry.StopProfile, entry.TargetProfile,
-                    entry.DeclaredAtUtc, shadow.DeclaredDevelopmentDate, request.DecisionConsumer.RequireContinuationFvg, entry.Exit?.Version))
+                    entry.DeclaredAtUtc, shadow.DeclaredDevelopmentDate, request.DecisionConsumer.RequireContinuationFvg, entry.Exit?.Version,
+                    request.EffectivePreparation?.Version))
                     throw new ArgumentException("Entry policy basis does not match the research configuration.");
                 var frontier = new NasdaqProspectiveEntryCut(at, shadow.Boundary);
                 var result = NasdaqProspectiveEntry.Evaluate(entry, frontier, request.HostDeviationBudgetMs,
@@ -371,7 +373,22 @@ public sealed class Mt5CausalAvailabilityCommand
                 points.Clear();
             }
         }
-        return NasdaqCausalPreparationReplay.Evaluate(at, request, shadow, journal, points, clockOnly);
+        NasdaqPreparationNativeGrid? grid = null;
+        if (!clockOnly && request.EffectivePreparation is { Version: NasdaqEffectivePreparation.Version, GridEvidence: { } pin } effective &&
+            effective.EffectiveAsOfUtc <= at && ReadEvidence<NasdaqPreparationNativeGrid>(pin) is { Provenance: { } provenance } reviewed &&
+            reviewed.AvailableByUtc <= effective.EffectiveAsOfUtc)
+        {
+            try
+            {
+                _ = NasdaqEvidenceSources.ReadPinned(provenance.Path, provenance.Sha256);
+                grid = reviewed;
+            }
+            catch (Exception error) when (error is IOException or ArgumentException or InvalidOperationException or UnauthorizedAccessException)
+            {
+                // A missing or modified basis cannot disambiguate a native preparation slot.
+            }
+        }
+        return NasdaqCausalPreparationReplay.Evaluate(at, request, shadow, journal, points, clockOnly, grid);
     }
 
     private static T? ReadEvidence<T>(NasdaqEvidenceFile pin)
