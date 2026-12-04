@@ -148,6 +148,27 @@ public sealed class NasdaqSessionAttemptReservationV2Tests
     }
 
     [Fact]
+    public void CorrelatedEvidenceSupportsOnlyItsOwnEventAndFutureSuffixDoesNotChangeEitherArm()
+    {
+        var first = Setup("first", 0);
+        var future = Setup("future", 10);
+        var inputs = new Dictionary<string, Mt5CorrelatedExecutionInput>
+        {
+            ["first"] = Mt5CorrelatedExecutionEvidenceTests.Fixture(Start)
+        };
+        var prefix = Run([first], cutoff: 2, correlated: inputs);
+        inputs["future"] = Mt5CorrelatedExecutionEvidenceTests.Fixture(Start.AddMinutes(10));
+        Assert.Equal(JsonSerializer.Serialize(prefix), JsonSerializer.Serialize(Run([first, future], cutoff: 2, correlated: inputs)));
+        Assert.Equal("first", prefix.AfterExecutionFeasibility.SimulatedEntryId);
+
+        inputs["first"] = inputs["future"];
+        var delayed = Run([first, future], correlated: inputs);
+        Assert.Equal("first", delayed.AfterResearchRequirements.SimulatedEntryId);
+        Assert.Equal("future", delayed.AfterExecutionFeasibility.SimulatedEntryId);
+        Assert.Equal("ExecutionQualificationNotYetObservable", delayed.AfterExecutionFeasibility.Events[0].EligibilityReason);
+    }
+
+    [Fact]
     public void ReplayIsDeterministicAndLaterBarsAndSignalsCannotAlterTheCut()
     {
         var setups = new[] { Setup("first", 0), Setup("future", 10) };
@@ -216,11 +237,12 @@ public sealed class NasdaqSessionAttemptReservationV2Tests
     private static NasdaqReservationLaneComparison Run(NasdaqResearchTradeSimulation.Setup[] setups, bool sell = false,
         bool boundary = true, int end = 20, int cutoff = 15, IReadOnlySet<string>? confirmed = null,
         IEnumerable<Candle>? minutes = null, bool breached = false,
-        IReadOnlyDictionary<string, NasdaqReservationExecutionEvidence>? evidence = null)
+        IReadOnlyDictionary<string, NasdaqReservationExecutionEvidence>? evidence = null,
+        IReadOnlyDictionary<string, Mt5CorrelatedExecutionInput>? correlated = null)
     {
         return NasdaqSessionAttemptReservationV2.CompareLane(new("1/1", StructuralTargetPolicy.NearestAuditedSessionExtreme, setups),
             Start, Start.AddMinutes(end), Start.AddMinutes(cutoff), (minutes ?? Minutes(sell)).ToDictionary(c => c.OpenTimeUtc),
-            StructuralMinutes(sell, breached), boundary, confirmed, evidence);
+            StructuralMinutes(sell, breached), boundary, confirmed, evidence, correlated);
     }
 
     private static CandleSeries StructuralMinutes(bool sell, bool breached) => new(Source.Provider, Source.Symbol, M5,

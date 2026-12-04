@@ -186,6 +186,8 @@ if ($CorrelationSourceDirectory) {
             hypothesis_basis = $assessment.policy_source
             assessment = $assessment
         }
+        $execution = $evidence.response.PSObject.Properties['execution_evidence']
+        if ($null -ne $execution) { $tickEvidence['execution_evidence'] = $execution.Value }
         if ($null -ne $audit) {
             $head = Get-Mt5NativeCoordinate $evidence.context.m1_head
             Require ($null -ne $head -and $evidence.context.m1_error -eq 0 -and

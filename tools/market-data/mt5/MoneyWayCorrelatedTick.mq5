@@ -17,6 +17,7 @@ long cached_callbacks = 0;
 bool armed = false, finished = false;
 MqlTick baseline, captured;
 int tick_error = 0;
+string execution_evidence = "";
 
 string Q(string value)
 {
@@ -112,6 +113,42 @@ string TickJson(const MqlTick &tick)
         ",\"volume_real\":" + Q(DoubleToString(tick.volume_real, -16)) + "}";
 }
 
+string PropertyReading(ulong before, ulong after, bool ok, int error, string raw_value)
+{
+    return "{\"before_ms\":" + (string)before + ",\"after_ms\":" + (string)after +
+        ",\"ok\":" + B(ok) + ",\"error\":" + (string)error + ",\"value\":" + (ok ? Q(raw_value) : "null") + "}";
+}
+
+string ReadDoubleProperty(ENUM_SYMBOL_INFO_DOUBLE property)
+{
+    double value = 0;
+    ulong before = GetTickCount64();
+    ResetLastError();
+    bool ok = SymbolInfoDouble(_Symbol, property, value);
+    int error = GetLastError();
+    ulong after = GetTickCount64();
+    return PropertyReading(before, after, ok, error, DoubleToString(value, -16));
+}
+
+string ReadStopLevel()
+{
+    long value = 0;
+    ulong before = GetTickCount64();
+    ResetLastError();
+    bool ok = SymbolInfoInteger(_Symbol, SYMBOL_TRADE_STOPS_LEVEL, value);
+    int error = GetLastError();
+    ulong after = GetTickCount64();
+    return PropertyReading(before, after, ok, error, (string)value);
+}
+
+string ReadExecutionProperties()
+{
+    string tick_size = ReadDoubleProperty(SYMBOL_TRADE_TICK_SIZE);
+    string point = ReadDoubleProperty(SYMBOL_POINT);
+    string stops_level = ReadStopLevel();
+    return "{\"tick_size\":" + tick_size + ",\"point\":" + point + ",\"stops_level\":" + stops_level + "}";
+}
+
 void Finish(string reason, bool success)
 {
     if(finished) return;
@@ -131,7 +168,8 @@ void Finish(string reason, bool success)
         ",\"tick\":" + (success ? TickJson(captured) : "null") +
         ",\"tick_error\":" + (string)tick_error +
         ",\"lookup_event_identity\":\"unresolved_queued_event_and_latest_lookup\"," +
-        "\"canonical_utc_conversion_authorized\":false}";
+        "\"canonical_utc_conversion_authorized\":false" +
+        (success ? ",\"execution_evidence\":" + execution_evidence : "") + "}";
     if(!Publish("response.json", response)) Print("Diagnostic response publication failed ", GetLastError());
     ExpertRemove();
 }
@@ -215,13 +253,21 @@ void OnTick()
     callback_count++;
     if(!CheckSession() || !armed) return;
     handler_ms = GetTickCount64();
+    string before = ReadExecutionProperties();
+    ulong quote_before = GetTickCount64();
     ResetLastError();
     bool ok = SymbolInfoTick(_Symbol, captured);
     tick_error = GetLastError();
+    ulong quote_after = GetTickCount64();
     if(!ok || tick_error != 0) { Finish("tick_lookup_failed", false); return; }
     // A queued callback and a cached latest lookup cannot qualify as a timestamp-progressing observation.
     if(!TickProgressed(armed, callback_count, armed_callback_count, captured.time_msc, baseline.time_msc))
     { cached_callbacks++; return; }
+    string after = ReadExecutionProperties();
+    if(!CheckSession()) return;
+    execution_evidence = "{\"version\":1,\"read_method\":\"sequential_brackets\",\"quote_before_ms\":" +
+        (string)quote_before + ",\"quote_after_ms\":" + (string)quote_after +
+        ",\"spec_before\":" + before + ",\"spec_after\":" + after + "}";
     datetime current = TimeCurrent(), server = TimeTradeServer(), gmt = TimeGMT(), local = TimeLocal();
     ResetLastError();
     long m1 = 0;

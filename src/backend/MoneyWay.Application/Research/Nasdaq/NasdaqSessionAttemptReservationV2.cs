@@ -47,7 +47,8 @@ public static class NasdaqSessionAttemptReservationV2
     public static NasdaqSessionAttemptReservationComparison Compare(NasdaqH4ScenarioComparison comparison,
         CandleSeries m1, CandleSeries m5, bool nextBarOpen, bool requireFvg = false,
         bool useActiveStop = false, NasdaqActiveStructuralTarget? activeTarget = null,
-        IReadOnlyDictionary<string, NasdaqReservationExecutionEvidence>? executionEvidence = null)
+        IReadOnlyDictionary<string, NasdaqReservationExecutionEvidence>? executionEvidence = null,
+        IReadOnlyDictionary<string, Mt5CorrelatedExecutionInput>? correlatedExecution = null)
     {
         var report = comparison.Baseline;
         if (m1.Timeframe != M1 || m1.ProviderId.Value != report.Provider || m1.Symbol.Value != report.Instrument ||
@@ -55,6 +56,8 @@ public static class NasdaqSessionAttemptReservationV2
             throw new ArgumentException("Reservation evidence must match the original synchronized M1 and M5 research series.");
         if (activeTarget is not null && !useActiveStop)
             throw new ArgumentException("The structural target comparison requires the active stop component.", nameof(useActiveStop));
+        if (executionEvidence is not null && correlatedExecution is not null)
+            throw new ArgumentException("Use one execution evidence source per comparison.", nameof(correlatedExecution));
 
         var cutoff = report.ReplayCutoff.RequestedUtc;
         var window = report.Window.Candidate!;
@@ -64,14 +67,15 @@ public static class NasdaqSessionAttemptReservationV2
         return new(NasdaqResearchTradeSimulation.Project(comparison, useActiveStop ? m5 : null, activeTarget,
             includeIncompleteGeometry: true).Select(arm =>
             new NasdaqReservationArmComparison(arm.Id, arm.Lanes.Select(lane => CompareLane(lane,
-                window.StartUtc, window.EndUtc, cutoff, closed, m5, nextBarOpen, confirmed?[arm.Id], executionEvidence))
+                window.StartUtc, window.EndUtc, cutoff, closed, m5, nextBarOpen, confirmed?[arm.Id], executionEvidence, correlatedExecution))
                 .ToArray())).ToArray());
     }
 
     internal static NasdaqReservationLaneComparison CompareLane(NasdaqResearchTradeSimulation.Lane lane,
         DateTimeOffset start, DateTimeOffset end, DateTimeOffset cutoff, IReadOnlyDictionary<DateTimeOffset, Candle> closed,
         CandleSeries m5, bool nextBarOpen, IReadOnlySet<string>? confirmed = null,
-        IReadOnlyDictionary<string, NasdaqReservationExecutionEvidence>? evidence = null)
+        IReadOnlyDictionary<string, NasdaqReservationExecutionEvidence>? evidence = null,
+        IReadOnlyDictionary<string, Mt5CorrelatedExecutionInput>? correlatedExecution = null)
     {
         var visible = lane.Setups.Where(setup => setup.Outcome.AvailableAtUtc <= cutoff)
             .OrderBy(setup => setup.Outcome.AvailableAtUtc).ThenBy(setup => setup.Outcome.RealignmentId, StringComparer.Ordinal).ToArray();
@@ -102,8 +106,11 @@ public static class NasdaqSessionAttemptReservationV2
                 return new(setup, setup with { Reason = rejection }, null);
 
             var input = evidence?.GetValueOrDefault(setup.RealignmentId);
-            var feasibility = NasdaqExecutableStructuralProtection.AssessExecution(at,
-                setup.Direction == M5FvgDirection.Bullish, setup.Stop.Value, price, input?.Quote, input?.Specification);
+            var correlated = correlatedExecution?.GetValueOrDefault(setup.RealignmentId);
+            var buy = setup.Direction == M5FvgDirection.Bullish;
+            var feasibility = correlated is null
+                ? NasdaqExecutableStructuralProtection.AssessExecution(at, buy, setup.Stop.Value, price, input?.Quote, input?.Specification)
+                : correlated.Assess(at, m5.ProviderId, m5.Symbol, buy, setup.Stop.Value, price);
             return new(setup, entry, feasibility);
         }
     }

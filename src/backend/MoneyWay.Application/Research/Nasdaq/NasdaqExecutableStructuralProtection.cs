@@ -55,15 +55,20 @@ public static class NasdaqExecutableStructuralProtection
     public static NasdaqExecutableStructuralProtectionResult Evaluate(CanonicalMultiTimeframeReplayFrame signalFrame,
         DateTimeOffset signalCloseUtc, M5FvgDirection direction, M5StructuralPivotProfile profile, string provenance,
         decimal modeledEntry, NasdaqProtectionQuote? quote = null, NasdaqProtectionSpecification? specification = null,
-        CanonicalMultiTimeframeReplayFrame? assessmentFrame = null)
+        CanonicalMultiTimeframeReplayFrame? assessmentFrame = null, Mt5CorrelatedExecutionInput? correlatedExecution = null)
     {
         ArgumentNullException.ThrowIfNull(signalFrame);
+        if (correlatedExecution is not null && (quote is not null || specification is not null))
+            throw new ArgumentException("Use one execution evidence source per assessment.", nameof(correlatedExecution));
         assessmentFrame ??= signalFrame;
         var structure = AssessStructure(signalFrame, assessmentFrame, signalCloseUtc, direction, profile, provenance, modeledEntry);
-        var execution = structure.Status == NasdaqStructuralProtectionStatus.Valid
-            ? AssessExecution(assessmentFrame.AsOfUtc, direction == M5FvgDirection.Bullish, structure.Selected!.Price,
-                modeledEntry, quote, specification)
-            : new(NasdaqProtectionFeasibilityStatus.NotAssessed, "StructuralProtectionUnavailable");
+        if (structure.Status != NasdaqStructuralProtectionStatus.Valid)
+            return new(assessmentFrame.AsOfUtc, structure, new(NasdaqProtectionFeasibilityStatus.NotAssessed, "StructuralProtectionUnavailable"));
+        var buy = direction == M5FvgDirection.Bullish;
+        var stop = structure.Selected!.Price;
+        var execution = correlatedExecution is null
+            ? AssessExecution(assessmentFrame.AsOfUtc, buy, stop, modeledEntry, quote, specification)
+            : correlatedExecution.Assess(assessmentFrame.AsOfUtc, assessmentFrame.ProviderId, assessmentFrame.Symbol, buy, stop, modeledEntry);
         return new(assessmentFrame.AsOfUtc, structure, execution);
     }
 

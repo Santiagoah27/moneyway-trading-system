@@ -72,6 +72,22 @@ public sealed class NasdaqExecutableStructuralProtectionTests
         Assert.Equal("StopAtOrBeyondTriggerQuote", Assess(frame, sell, quote: at, spec: Spec(0)).Execution.Reason);
     }
 
+    [Fact]
+    public void UsesCorrelatedExecutionEvidenceOnlyWhenQualifiedForTheAssessment()
+    {
+        var frame = Frame(Fixture(false), Signal);
+        var correlated = Mt5CorrelatedExecutionEvidenceTests.Fixture(Signal, 19743.5m, 19743.9m, .1m, .1m, 5);
+        NasdaqExecutableStructuralProtectionResult Run(Mt5CorrelatedExecutionInput input) =>
+            NasdaqExecutableStructuralProtection.Evaluate(frame, Signal, M5FvgDirection.Bullish, Profile, "synthetic",
+                19743.9m, correlatedExecution: input);
+        var available = Run(correlated);
+        var missing = Run(correlated with { Qualification = null });
+        Assert.Equal(NasdaqProtectionFeasibilityStatus.FeasibleUnderObservedConstraints, available.Execution.Status);
+        Assert.Equal(NasdaqProtectionFeasibilityStatus.EvidenceUnavailable, missing.Execution.Status);
+        Assert.Equal("CausalQualificationMissing", missing.Execution.Reason);
+        Assert.Equal(available.Structure.Selected, missing.Structure.Selected);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

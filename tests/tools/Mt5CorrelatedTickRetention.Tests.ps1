@@ -143,6 +143,22 @@ try {
         $s = NewFixture; $first = Import $s; $second = Import $s
         Check ($second.Result -eq 'already_retained' -and $first.RetentionManifestSHA256 -ceq $second.RetentionManifestSHA256)
     }
+    Case 'Optional execution extension is retained byte-for-byte and copied diagnostically to the sidecar' {
+        $s = NewFixture; $r = $s.Evidence.response
+        $reading = [pscustomobject]@{ before_ms = 210; after_ms = 210; ok = $true; error = 0; value = '0.25' }
+        $spec = [pscustomobject]@{ tick_size = $reading; point = $reading; stops_level = [pscustomobject]@{ before_ms = 210; after_ms = 210; ok = $true; error = 0; value = '0' } }
+        $r | Add-Member -NotePropertyName execution_evidence -NotePropertyValue ([pscustomobject]@{
+            version = 1; read_method = 'sequential_brackets'; quote_before_ms = 210; quote_after_ms = 210; spec_before = $spec; spec_after = $spec })
+        SaveJson (Join-Path $s.Source 'response.json') $r; Rebind $s
+        $retained = Import $s
+        Check ((Read-Mt5TickFile (Join-Path $retained.RetainedDirectory 'response.json') -Raw).sha256 -ceq $s.ResponseHash)
+        $cut = Join-Path $s.Root 'cut.json'; SaveJson $cut (NewSyntheticCut $s)
+        $output = Join-Path $s.Root 'sidecar.json'
+        NewSidecar $s $cut (Read-Mt5TickFile $cut).sha256 $output | Out-Null
+        $artifact = Get-Content -LiteralPath $output -Raw | ConvertFrom-Json
+        Check ($artifact.correlated_tick.execution_evidence.spec_after.stops_level.value -ceq '0')
+        Check (-not $artifact.UtcMappingVerified -and -not $artifact.CanonicalAdmissionPermitted)
+    }
     Case 'Native progression remains exactly 58 milliseconds with full decimal prices' {
         $s = NewFixture; $r = Import $s
         Check ($r.NativeProgressionMilliseconds -eq 58 -and $r.Assessment.exact_native_tick_minus_computer_gmt_seconds -eq [decimal]'7200.417')
