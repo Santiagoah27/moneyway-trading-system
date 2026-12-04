@@ -15,7 +15,23 @@ internal sealed class NasdaqControlledRetrospectiveReplay(string root, Controlle
 
     internal ControlledClockCut[] Execute(DateOnly date) => Offsets.Select(offset => Execute(date, offset)).ToArray();
 
-    private ControlledClockCut Execute(DateOnly date, int offset)
+    internal object Trace(ControlledTraceScope scope)
+    {
+        object? evidence = null;
+        var result = Execute(scope.Date, scope.ClockOffset, (comparison, simulation, m1, m5, evaluatedArms) =>
+            evidence = NasdaqControlledTradeTrace.Project(scope.EventId, comparison, simulation, m1, m5, evaluatedArms));
+        return new
+        {
+            Scope = scope, result.Cutoff, Availability = "NominalBarCloseResearchOnly",
+            Provider = NasdaqEvidenceSources.Provider.Value, Instrument = NasdaqEvidenceSources.Instrument.Value,
+            MarketEvidence = "ProjectedClosedOhlc", ExecutionEvidence = "ModeledFillsAndUnresolvedIntrabarOrdering",
+            Arms = result.Lanes.Select(l => new { l.Arm, l.Session.State, l.Reason }).Distinct().ToArray(),
+            DecisionEvidence = evidence
+        };
+    }
+
+    private ControlledClockCut Execute(DateOnly date, int offset,
+        Action<NasdaqH4ScenarioComparison, NasdaqConsolidatedResearch.Cut, CandleSeries, CandleSeries, IReadOnlySet<string>>? trace = null)
     {
         var prep = NasdaqRetrospectiveScope.Preparation(date);
         var cutoff = prep.AddMinutes(210);
@@ -59,6 +75,9 @@ internal sealed class NasdaqControlledRetrospectiveReplay(string root, Controlle
             return arm.Lanes.Select(l => new ControlledLane(v.VariantId, arm.Arm, l.StopProfile, l.TargetPolicy.ToString(),
                 new(date, state, state == ResearchSessionState.Evaluated ? l.Outcomes.Select(Outcome).ToArray() : []), reason));
         })).ToArray();
+        if (trace is not null)
+            trace(comparison, simulation, m1, m5, lanes.Where(l => l.Session.State == ResearchSessionState.Evaluated)
+                .Select(l => l.Arm).ToHashSet(StringComparer.Ordinal));
         return new(offset, cutoff, lanes);
     }
 

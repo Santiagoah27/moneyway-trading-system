@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Globalization;
 using System.Security;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -28,19 +29,32 @@ internal sealed class NasdaqControlledRetrospectiveCommand
     {
         try
         {
-            if (args.Length != 15 || args[1] != "--authorization" || args[3] != "--sha256" ||
+            if (args.Length is not (15 or 21) || args[1] != "--authorization" || args[3] != "--sha256" ||
                 args[5] != "--cohort" || args[7] != "--output" || args[9] != "--max-sessions" ||
                 args[11] != "--owner-approval" || args[13] != "--signature" ||
                 !int.TryParse(args[10], out var max) || max is < 1 or > 20)
                 throw new ArgumentException("nasdaq-controlled-retrospective --authorization <absolute-json> --sha256 <approved> --cohort <id> --output <absolute-dir> --max-sessions <1-20> --owner-approval <absolute-json> --signature <absolute-signature>");
+            ControlledTraceScope? trace = null;
+            if (args.Length == 21)
+            {
+                if (max != 1 || args[15] != "--trace-date" || args[17] != "--trace-offset" ||
+                    args[19] != "--trace-event" || !DateOnly.TryParseExact(args[16], "yyyy-MM-dd",
+                        CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ||
+                    !int.TryParse(args[18], out var offset) || !Offsets.Contains(offset) ||
+                    string.IsNullOrWhiteSpace(args[20]))
+                    throw new ArgumentException("Trace requires one date, a registered clock offset, one event and --max-sessions 1.");
+                trace = new(date, offset, args[20]);
+            }
             var pin = args[4];
             var record = NasdaqEvidenceSources.Read(args[12]);
             var signature = NasdaqEvidenceSources.Read(args[14]);
-            var verified = getTrust().Verify(record, signature, pin, ControlledExecutable.Current(), args[6], args[8]);
+            var verified = getTrust().Verify(record, signature, pin, ControlledExecutable.Current(), args[6], args[8], trace);
             var approval = Decode<ControlledAuthorization>(NasdaqEvidenceSources.ReadPinned(args[2], pin));
             Validate(approval);
             var cohort = approval.Cohorts.SingleOrDefault(c => c.Id == args[6])
                 ?? throw new ArgumentException("Cohort absent from the sealed authorization.");
+            if (trace is not null && !cohort.Sessions.Contains(trace.Date))
+                throw new ArgumentException("Diagnostic date is outside the sealed cohort ledger.");
             var root = Path.GetDirectoryName(Path.GetFullPath(args[2]))!;
             if (!Path.IsPathFullyQualified(args[8])) throw new ArgumentException("Absolute output directory required.");
             var destination = Path.GetFullPath(args[8]);
@@ -51,9 +65,26 @@ internal sealed class NasdaqControlledRetrospectiveCommand
             var leasePath = Path.Combine(destination, ".lease");
             NasdaqSessionLiquidityResearchCommand.Guard(leasePath);
             using var lease = File.Open(leasePath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
-            var designation = JsonSerializer.SerializeToUtf8Bytes(
-                new { Authorization = pin, OwnerApproval = verified, Cohort = cohort.Id, Configuration, ExecutableIdentity }, Json);
-            WriteOrMatch(Path.Combine(destination, "run-binding.json"), designation);
+            var binding = new { Authorization = pin, OwnerApproval = verified, Cohort = cohort.Id, Configuration, ExecutableIdentity };
+            if (trace is not null)
+            {
+                var traceBinding = new { Binding = binding, Trace = trace, Schema = "moneyway.historical-trade-trace.v1" };
+                WriteOrMatch(Path.Combine(destination, "run-binding.json"), JsonSerializer.SerializeToUtf8Bytes(traceBinding, Json));
+                var rawCutoff = NasdaqRetrospectiveScope.Preparation(trace.Date).AddMinutes(210).AddHours(trace.ClockOffset);
+                var inputs = cohort with { Shards = cohort.Shards.Where(s => s.RawStart < rawCutoff).ToArray(), Bootstrap = [] };
+                RecordAccess(destination, pin, verified, inputs, 0, 1, trace);
+                var diagnostic = new NasdaqControlledRetrospectiveReplay(root, inputs).Trace(trace);
+                var result = new
+                {
+                    Run = traceBinding, approval.CandidateId, approval.CandidateVersion, Diagnostic = diagnostic,
+                    IndependentDatasetQualified = false, CanonicalAdmissionPermitted = false, OperationalSignal = false
+                };
+                var path = Path.Combine(destination, "historical-trade-trace.json");
+                WriteOrMatch(path, JsonSerializer.SerializeToUtf8Bytes(result, Json));
+                output.WriteLine($"Diagnostic sealed: {path}");
+                return 0;
+            }
+            WriteOrMatch(Path.Combine(destination, "run-binding.json"), JsonSerializer.SerializeToUtf8Bytes(binding, Json));
             var prior = ReadPrefix(destination, cohort, pin);
             RecordAccess(destination, pin, verified, cohort, prior.Count, max);
             var plans = cohort.Bootstrap.Select(p => LoadBootstrap(root, cohort.Sessions, p)).ToArray();
@@ -147,7 +178,7 @@ internal sealed class NasdaqControlledRetrospectiveCommand
     }
 
     private static void RecordAccess(string destination, string pin, ControlledApprovalEvidence verified,
-        ControlledCohort cohort, int resumed, int max)
+        ControlledCohort cohort, int resumed, int max, ControlledTraceScope? trace = null)
     {
         var record = new
         {
@@ -157,7 +188,8 @@ internal sealed class NasdaqControlledRetrospectiveCommand
         };
         var log = Path.Combine(destination, "access.ndjson");
         NasdaqSessionLiquidityResearchCommand.Guard(log);
-        File.AppendAllText(log, JsonSerializer.Serialize(record, Json) + "\n");
+        File.AppendAllText(log, (trace is null ? JsonSerializer.Serialize(record, Json) :
+            JsonSerializer.Serialize(new { Access = record, Trace = trace }, Json)) + "\n");
     }
 
     private static void WriteOrMatch(string path, byte[] bytes)

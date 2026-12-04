@@ -167,6 +167,29 @@ public sealed class NasdaqControlledRetrospectiveTests
     }
 
     [Fact]
+    public void SingleEventDiagnosticRequiresTheExactSignedScopeAndCreatesNoReplayCheckpoint()
+    {
+        using var f = new Fixture();
+        var trace = new ControlledTraceScope(First, 3, "unobserved-synthetic-event");
+        var approval = f.MakeOwnerApproval("trace") with { Trace = trace };
+        Assert.Contains("Diagnostic scope", f.Run(f.Command, "trace", 1, approval: approval,
+            trace: trace with { ClockOffset = 2 }).Error, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("signed owner approval", f.Run(f.Command, "trace", 1, approval: approval).Error);
+        Assert.Contains("signed owner approval", f.Run(f.Command, "trace", 1, trace: trace).Error);
+        Assert.False(Directory.Exists(f.Output("trace", "")));
+        Assert.Equal(0, f.Run(f.Command, "trace", 1, approval: approval, trace: trace).Code);
+        var file = f.Output("trace", "historical-trade-trace.json");
+        var bytes = File.ReadAllBytes(file);
+        Assert.Equal(0, f.Run(f.Command, "trace", 1, approval: approval, trace: trace).Code);
+        Assert.Equal(bytes, File.ReadAllBytes(file));
+        using var doc = JsonDocument.Parse(bytes);
+        var diagnostic = doc.RootElement.GetProperty("diagnostic");
+        Assert.Equal(trace.EventId, diagnostic.GetProperty("scope").GetProperty("eventId").GetString());
+        Assert.False(doc.RootElement.GetProperty("canonicalAdmissionPermitted").GetBoolean());
+        Assert.Empty(Directory.GetFiles(f.Output("trace", ""), "session-*.json"));
+    }
+
+    [Fact]
     public void ModifiedSourcesAndOutOfRangeWarmupAreRejected()
     {
         using var f = new Fixture();
@@ -272,7 +295,8 @@ public sealed class NasdaqControlledRetrospectiveTests
         internal byte[] Sign(byte[] data) => signingKey.SignData(data, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
 
         internal (int Code, string Error) Run(NasdaqControlledRetrospectiveCommand command, string dir, int max,
-            bool omitOwnerApproval = false, ControlledOwnerApproval? approval = null, bool tamper = false, bool duplicate = false)
+            bool omitOwnerApproval = false, ControlledOwnerApproval? approval = null, bool tamper = false,
+            bool duplicate = false, ControlledTraceScope? trace = null)
         {
             using var error = new StringWriter();
             List<string> args = ["nasdaq-controlled-retrospective", "--authorization", Path.Combine(Input, authorization.Name),
@@ -290,6 +314,9 @@ public sealed class NasdaqControlledRetrospectiveTests
                 File.WriteAllBytes(signaturePath, signature);
                 args.AddRange(["--owner-approval", recordPath, "--signature", signaturePath]);
             }
+            if (trace is not null)
+                args.AddRange(["--trace-date", FormattableString.Invariant($"{trace.Date:yyyy-MM-dd}"), "--trace-offset",
+                    FormattableString.Invariant($"{trace.ClockOffset}"), "--trace-event", trace.EventId]);
             var code = command.Execute(args.ToArray(), TextWriter.Null, error);
             return (code, error.ToString());
         }

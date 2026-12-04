@@ -89,7 +89,7 @@ public static class NasdaqResearchTradeDiagnostics
         }).ToArray();
     }
 
-    private static NasdaqResearchBracket Bracket(decimal entry, NasdaqResearchSimulationOutcome outcome)
+    internal static NasdaqResearchBracket Bracket(decimal entry, NasdaqResearchSimulationOutcome outcome)
     {
         var direction = outcome.Direction == M5FvgDirection.Bullish ? 1 : -1;
         var risk = (entry - outcome.Stop) * direction;

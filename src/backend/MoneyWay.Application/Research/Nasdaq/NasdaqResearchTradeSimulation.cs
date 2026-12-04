@@ -136,10 +136,9 @@ public static class NasdaqResearchTradeSimulation
         DateTimeOffset windowStart, DateTimeOffset windowEnd, DateTimeOffset cutoff,
         IReadOnlyDictionary<DateTimeOffset, Candle> closed, bool nextBarOpen = false, IReadOnlySet<string>? requiredFvg = null)
     {
-        var eligible = setups.Where(setup => setup.Stop is not null && setup.Target is not null &&
-            setup.AvailableAtUtc >= windowStart && setup.AvailableAtUtc < windowEnd && setup.AvailableAtUtc <= cutoff).ToArray();
-        var first = eligible.Select(setup => (DateTimeOffset?)setup.AvailableAtUtc).Min();
-        var tied = eligible.Count(setup => setup.AvailableAtUtc == first) > 1;
+        var reservation = SessionReservation(setups, windowStart, windowEnd, cutoff);
+        var first = reservation.ReservedAtUtc;
+        var tied = reservation.FirstCandidateIds.Count > 1;
         return setups.Select(setup =>
         {
             if (setup.Stop is null || setup.Target is null) return setup;
@@ -151,6 +150,15 @@ public static class NasdaqResearchTradeSimulation
                 return setup with { Reason = "RequiredContinuationFvgUnavailableAtRealignment" };
             return Simulate(setup, windowEnd, cutoff, closed, nextBarOpen);
         }).ToArray();
+    }
+
+    internal static NasdaqResearchSessionReservation SessionReservation(
+        IReadOnlyList<NasdaqResearchSimulationOutcome> setups, DateTimeOffset windowStart, DateTimeOffset windowEnd, DateTimeOffset cutoff)
+    {
+        var eligible = setups.Where(setup => setup.Stop is not null && setup.Target is not null &&
+            setup.AvailableAtUtc >= windowStart && setup.AvailableAtUtc < windowEnd && setup.AvailableAtUtc <= cutoff).ToArray();
+        var first = eligible.Select(setup => (DateTimeOffset?)setup.AvailableAtUtc).Min();
+        return new(first, eligible.Where(setup => setup.AvailableAtUtc == first).Select(setup => setup.RealignmentId).ToArray());
     }
 
     private static NasdaqResearchSimulationOutcome Simulate(NasdaqResearchSimulationOutcome setup,

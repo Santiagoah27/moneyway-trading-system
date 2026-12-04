@@ -23,8 +23,10 @@ internal sealed record ControlledExecutable(string WorkerSha256, string Applicat
     }
 }
 
+internal sealed record ControlledTraceScope(DateOnly Date, int ClockOffset, string EventId);
+
 internal sealed record ControlledOwnerApproval(string Schema, string ManifestSha256, ControlledExecutable Executable,
-    string OperatorSid, Dictionary<string, string> Destinations);
+    string OperatorSid, Dictionary<string, string> Destinations, ControlledTraceScope? Trace = null);
 
 internal sealed record ControlledApprovalEvidence(string RecordSha256, string OwnerKeySha256, string OperatorSid,
     ControlledExecutable Executable);
@@ -58,7 +60,7 @@ internal sealed record ControlledOwnerTrust(byte[] PublicKey, string OperatorSid
     }
 
     internal ControlledApprovalEvidence Verify(byte[] record, byte[] signature, string manifestSha256,
-        ControlledExecutable executable, string cohort, string output)
+        ControlledExecutable executable, string cohort, string output, ControlledTraceScope? trace = null)
     {
         using var key = RSA.Create();
         key.ImportSubjectPublicKeyInfo(PublicKey, out var read);
@@ -75,6 +77,8 @@ internal sealed record ControlledOwnerTrust(byte[] PublicKey, string OperatorSid
             throw new ArgumentException("Owner approval does not bind the current executable.");
         if (approval.OperatorSid != OperatorSid)
             throw new ArgumentException("Owner approval does not bind the current Windows operator SID.");
+        if (approval.Trace != trace)
+            throw new ArgumentException("Requested diagnostic scope differs from the signed owner approval.");
         if (!approval.Destinations.TryGetValue(cohort, out var destination) ||
             !Path.IsPathFullyQualified(output) || !Path.IsPathFullyQualified(destination) ||
             !string.Equals(Normalize(destination), Normalize(output),

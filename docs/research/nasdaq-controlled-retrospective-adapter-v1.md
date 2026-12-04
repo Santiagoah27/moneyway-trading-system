@@ -157,6 +157,39 @@ See Microsoft's documentation for
 [certificate creation](https://learn.microsoft.com/en-us/powershell/module/pki/new-selfsignedcertificate)
 and [opening a certificate store](https://learn.microsoft.com/dotnet/api/system.security.cryptography.x509certificates.x509store.open).
 
+## Historical trade decision trace V1
+
+Use the controlled command in diagnostic mode for one date, clock hypothesis
+and exact market realignment ID. The signed owner record must include
+`"trace": {"date":"2025-05-06","clockOffset":3,"eventId":"Bullish/2025-05-06T14:16:00.0000000+00:00"}`.
+Pin the current Worker, Application and Domain binaries in that record and
+use a separate diagnostic output directory assigned to the requested cohort
+under `destinations`. A trace-only approval cannot authorize cohort evaluation.
+An earlier signed approval for the Stage 2 binaries is invalid for this run.
+The dataset manifest and its hash can be reused.
+
+```powershell
+dotnet $WorkerDll nasdaq-controlled-retrospective --authorization $AuthorizationJson --sha256 $ApprovedDigest --cohort jan-sep-2025 --output $DiagnosticOutput --max-sessions 1 --owner-approval $ApprovalJson --signature $ApprovalSignature --trace-date 2025-05-06 --trace-offset 3 --trace-event 'Bullish/2025-05-06T14:16:00.0000000+00:00'
+```
+
+The result is `historical-trade-trace.json` with its signed run binding and
+access ledger. This mode does not write evaluation checkpoints or run bootstrap.
+It uses the original session replay and frozen simulation for the one specified
+date and clock. Tracing records the selected event and the first same-lane
+reservation even when an earlier event held that slot. It retains the observed
+closed OHLC, structural provenance, FVG branches, stage blocks, modeled fills and
+R inputs. The active-stop diagnostic checks adverse M5 closes on the visible
+prefix. Missing coverage, missing event lineage and unresolved execution stay
+explicit. No tick-size, fillability or provider-finality claim follows from OHLC.
+
+The existing Stage 2 checkpoints established the +164.89 R, +22.22 R and
++5.82 R outcomes for the May 6 realignment. They discarded the entry, stop,
+target and signed price movement. Establish the cause with the new trace
+after authorization, comparing the same event under the relevant timing and
+target policies. Stage 2 dates are research-exposed for subsequent candidate
+design. This diagnostic does not promote strategy rules or open protected
+Validation or HeldOut data.
+
 ## Sealed bootstrap inputs
 
 The offline preparer uses `numpy.random.Generator(numpy.random.PCG64(...))`

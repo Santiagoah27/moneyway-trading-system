@@ -117,6 +117,56 @@ public sealed class NasdaqResearchTradeSimulationTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public void TraceRetainsSmallRiskAndMirroredGrossRWithoutChangingTheOutcome(bool sell)
+    {
+        decimal Price(decimal buyPrice) => sell ? 200m - buyPrice : buyPrice;
+        var setup = Setup() with
+        {
+            Direction = sell ? M5FvgDirection.Bearish : M5FvgDirection.Bullish,
+            Stop = Price(100m), Target = Price(102m), StopPivotId = "pivot"
+        };
+        var signal = Bar(-1, Price(100.5m), 99m, 101m);
+        var minute = Bar(0, Price(100.01m), sell ? 98m : 100.01m, sell ? 99.99m : 102m);
+        var pivot = new M5StructuralPivot("pivot", sell ? M5StructuralPivotKind.High : M5StructuralPivotKind.Low,
+            setup.Stop.Value, Start.AddMinutes(-15), Start.AddMinutes(-10), Start.AddMinutes(-5), "profile", false);
+        var selected = new M5StructuralClassification(pivot, [], sell ? M5StructuralRelation.LowerHigh : M5StructuralRelation.HigherLow);
+        var stop = new M5StructuralStopObservation(setup.Direction, new(signal), new(1, 1), "fixture", 1,
+            Start.AddMinutes(-5), [], [selected], [selected], selected, true, .5m,
+            M5StructuralStopOutcome.StructuralReferenceIdentified, "FrozenProtectivePivot");
+        var target = new StructuralTargetEvaluation(new(signal), setup.Direction, new(StructuralTargetPolicy.NearestConfirmedM5Swing, stop.Profile),
+            "fixture", [], [], [], setup.Target, 1.5m, StructuralTargetOutcome.TargetIdentified, "FrozenTarget");
+        var cutoff = Start.AddMinutes(1);
+        var levels = new Timeframe(5, TimeframeUnit.Minute);
+        var prior = new Candle(Provider, Symbol, levels, Start.AddMinutes(-5), Start, Price(100.5m), 101m, 99m, Price(99.5m), null);
+        var future = new Candle(Provider, Symbol, levels, Start, Start.AddMinutes(5), 100m, 130m, 70m, 100m, null);
+        var closed = new Dictionary<DateTimeOffset, Candle> { [Start] = minute };
+        var outcome = Assert.Single(NasdaqResearchTradeSimulation.EvaluateLane([setup], Start, cutoff, cutoff, closed, nextBarOpen: true));
+        var reservation = NasdaqResearchTradeSimulation.SessionReservation([outcome], Start, cutoff, cutoff);
+        var row = NasdaqHistoricalTradeDecisionTrace.ForOutcome(outcome, stop, target, new(Provider, Symbol, levels, [prior]), closed, reservation);
+        Assert.Equal(199m, outcome.GrossR);
+        Assert.Equal(outcome, row.Simulation);
+        Assert.Equal(.01m, row.ModeledBracket!.StopDistancePoints);
+        Assert.Equal(199m, row.ModeledBracket.RewardToRisk);
+        Assert.Equal(1.99m, row.DirectionalMovePoints);
+        Assert.Equal(outcome.GrossR, row.RecomputedGrossR);
+        Assert.Equal(prior, row.SelectedStop!.FirstAdverseCloseAfterConfirmation);
+        Assert.Equal(Start, row.EntryMinuteEvidence!.OpenTimeUtc);
+        Assert.Equal(row.SelectedStop, NasdaqHistoricalTradeDecisionTrace.ForOutcome(outcome, stop, target,
+            new(Provider, Symbol, levels, [prior, future]), closed, reservation).SelectedStop);
+        Assert.True(row.ReservedByThisEvent);
+        var zeroRisk = outcome with { EntryPrice = outcome.Stop };
+        Assert.Null(NasdaqHistoricalTradeDecisionTrace.ForOutcome(zeroRisk, stop, target,
+            new(Provider, Symbol, levels, [prior]), closed, reservation).RecomputedGrossR);
+        var zeroOpen = Bar(0, setup.Stop.Value, 98m, 102m);
+        var rejected = Assert.Single(NasdaqResearchTradeSimulation.EvaluateLane(
+            [setup], Start, cutoff, cutoff, new Dictionary<DateTimeOffset, Candle> { [Start] = zeroOpen }, nextBarOpen: true));
+        Assert.Null(rejected.EntryPrice);
+        Assert.Equal("ModeledOpenOutsideBracket", rejected.Reason);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public void RequiredFvgPreservesTheFrozenSessionReservation(bool nextBarOpen)
     {
         var bars = new[] { Bar(0, 100, 95, 105), Bar(1, 100, 97, 111), Bar(2, 100, 97, 111) }
@@ -130,9 +180,27 @@ public sealed class NasdaqResearchTradeSimulationTests
         Assert.Equal("RequiredContinuationFvgUnavailableAtRealignment", failed[0].Reason);
         Assert.Null(failed[0].EntryUtc);
         Assert.Equal("SessionSlotReservedByEarlierSetup", failed[1].Reason);
+        var reservation = NasdaqResearchTradeSimulation.SessionReservation(failed, Start, Start.AddMinutes(30), Start.AddMinutes(3));
+        Assert.Equal(Start, reservation.ReservedAtUtc);
+        Assert.Equal("event", Assert.Single(reservation.FirstCandidateIds));
+        Assert.Equal("FirstGeometryEligibleSetupBeforeFvgGate", reservation.Reason);
         var eligible = Run(new HashSet<string> { "event", "later" });
         Assert.NotNull(eligible[0].EntryUtc);
         Assert.Null(eligible[1].EntryUtc);
+    }
+
+    [Fact]
+    public void DiagnosticReservationDoesNotTurnDuplicateInputIdentityIntoAnExecutableFirstSlot()
+    {
+        var repeated = Setup();
+        var cutoff = Start.AddMinutes(1);
+        var outcomes = NasdaqResearchTradeSimulation.EvaluateLane([repeated, repeated], Start,
+            cutoff, cutoff, new Dictionary<DateTimeOffset, Candle>(), nextBarOpen: true);
+        Assert.All(outcomes, o => Assert.Equal("SimultaneousSetupCandidates", o.Reason));
+        var reservation = NasdaqHistoricalTradeDecisionTrace.Reservation(
+            new("profile", StructuralTargetPolicy.NearestConfirmedM5Swing, outcomes), Start, cutoff, cutoff);
+        Assert.Equal(new[] { repeated.RealignmentId, repeated.RealignmentId }, reservation.FirstCandidateIds);
+        Assert.Equal("SimultaneousFirstGeometryEligibleSetupsBeforeFvgGate", reservation.Reason);
     }
 
     [Fact]
