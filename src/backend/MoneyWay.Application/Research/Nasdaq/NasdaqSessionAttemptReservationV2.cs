@@ -5,7 +5,8 @@ namespace MoneyWay.Application.Research.Nasdaq;
 public sealed record NasdaqReservationExecutionEvidence(NasdaqProtectionQuote Quote, NasdaqProtectionSpecification Specification);
 
 public sealed record NasdaqProspectiveProtectionReview(string Profile, string Status, M5StructuralPivot? Pivot = null,
-    NasdaqProtectionFeasibilityAssessment? Execution = null);
+    NasdaqProtectionFeasibilityAssessment? Execution = null,
+    [property: System.Text.Json.Serialization.JsonIgnore] M5StructuralStopObservation? Reference = null);
 
 public sealed record NasdaqReservationEvent(NasdaqResearchSimulationOutcome Outcome, bool EligibleAtModeledEntry,
     string EligibilityReason, bool RejectedBeforeReservation, NasdaqProtectionFeasibilityAssessment? ExecutionFeasibility);
@@ -60,7 +61,7 @@ public static class NasdaqSessionAttemptReservationV2
                 ? NasdaqExecutableStructuralProtection.AssessExecution(asOfUtc, buy, pivot.Price,
                     buy ? input.Quote.Ask : input.Quote.Bid, input.Quote, input.Specification)
                 : new(NasdaqProtectionFeasibilityStatus.EvidenceUnavailable, evidence?.Reason ?? "DecisionQuoteUnavailable");
-            return new(profile, "ActiveProtectionObserved", pivot, assessment);
+            return new(profile, "ActiveProtectionObserved", pivot, assessment, stop);
         }
     }
 
@@ -172,15 +173,20 @@ public static class NasdaqSessionAttemptReservationV2
         var subsequent = new List<string>();
         string[] ambiguous = [];
         NasdaqResearchSimulationOutcome? reservation = null;
+        var disposition = new SessionAttempt();
         foreach (var group in assessments.GroupBy(item => item.Setup.AvailableAtUtc))
         {
             var eligible = group.Where(Eligible).ToArray();
-            var previousReservation = reservation is not null;
-            var previousAmbiguity = ambiguous.Length > 0;
-            if (!previousReservation && !previousAmbiguity)
+            var previousReservation = disposition.Reserved;
+            var previousAmbiguity = disposition.Ambiguous;
+            switch (disposition.Consider(eligible.Length))
             {
-                if (eligible.Length > 1) ambiguous = eligible.Select(item => item.Setup.RealignmentId).ToArray();
-                if (eligible.Length == 1) reservation = eligible[0].Assessed;
+                case "SimultaneousEligibleEntries":
+                    ambiguous = eligible.Select(item => item.Setup.RealignmentId).ToArray();
+                    break;
+                case "Reserved":
+                    reservation = eligible[0].Assessed;
+                    break;
             }
 
             foreach (var item in group)
@@ -214,5 +220,26 @@ public static class NasdaqSessionAttemptReservationV2
             Array.AsReadOnly(ambiguous), subsequent.AsReadOnly(), reservation is not null && frozen.ReservedAtUtc < reservation.AvailableAtUtc);
 
         bool Eligible(EntryAssessment item) => item.IsEligible(requireFeasibility);
+    }
+
+    public sealed class SessionAttempt
+    {
+        public bool Reserved { get; private set; }
+        public bool Ambiguous { get; private set; }
+
+        public string Consider(int eligibleAtSameCut)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegative(eligibleAtSameCut);
+            if (Reserved) return "SessionEntryAlreadyReserved";
+            if (Ambiguous) return "EarlierSimultaneousEligibleEntriesUnresolved";
+            if (eligibleAtSameCut == 0) return "NoEligibleEntry";
+            if (eligibleAtSameCut > 1)
+            {
+                Ambiguous = true;
+                return "SimultaneousEligibleEntries";
+            }
+            Reserved = true;
+            return "Reserved";
+        }
     }
 }

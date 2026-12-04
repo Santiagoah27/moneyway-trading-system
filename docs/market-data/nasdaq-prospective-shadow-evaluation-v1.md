@@ -274,3 +274,45 @@ price. It does not model a fill or reserve the session slot. The existing
 V2 reservation requires a causally eligible entry, and this version
 declares no prospective entry-timing model. Simulated entry and verified
 NetR remain unevaluated. Canonical and operational flags stay false.
+
+## Causal prospective entry V1
+
+Add an `entry` object inside the existing `decision_consumer` request to
+replay one lane for one Development session. Keep the top-level
+`decision_consumer.quote` absent. Use version
+`EXP-NQ-CAUSAL-PROSPECTIVE-ENTRY-V1` and predeclare the exact `arm`,
+`stop_profile`, `target_profile`, and UTC `declared_at_utc`. Pin the
+owner-reviewed `policy_basis` JSON, containing the same fields plus
+`development_date` and `require_continuation_fvg`. The digest anchors the
+reviewed configuration. Retain the actual approval separately.
+
+Supply the complete ordered session history in `attempts`. Each attempt
+has `decision` and `entry` objects with `as_of_utc` and a `boundary`
+containing `sequence` and `record_sha256`, plus the per-attempt `quote`
+binding described above. Use the same verified observer journal and
+anchor for both cuts. For each attempt the Worker independently replays
+both pinned prefixes. The existing replay CLI flags select the
+report's outer cutoff. Clip neither the attempt history nor the journal
+to remove earlier visible attempts when continuing the session.
+
+The existing session slot is reserved at the first unambiguous eligible
+entry cut. Use a newly observed quote with both raw correlation and time
+bounds placing it after the strategy decision. Qualification and capture
+must already be observable at the entry cut. The modeled entry uses Ask
+for BUY and Bid for SELL. Both cutoffs must remain inside the trading
+window. The original protective pivot and target must still qualify.
+Identical attempts are deduplicated and competing eligible entries at the
+same cut produce abstention. The replay uses no order, fill, retry,
+latency threshold, signal-expiry rule or price-chasing rule.
+
+Optional `risk` inputs require approved budget and exposure, observed
+directional capacity, and qualified monetary specifications. If the
+quote's reviewed basis also supports the monetary snapshot, its digest
+must match `monetary_specification_basis_sha256` in the qualification.
+Sizing and costs report their own evidence status and preserve the
+existing reservation policy. V1 leaves the simulated position incomplete.
+The frozen OHLC resolver starts at an M1 open and cannot reconstruct the
+portion of a minute after an arbitrary quote entry or the executable
+price side at exit. A future separately approved causal exit model and
+applicable cost evidence are required for simulated financial outcomes.
+Actual fill evidence remains separate.

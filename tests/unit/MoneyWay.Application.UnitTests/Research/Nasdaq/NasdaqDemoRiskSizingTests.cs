@@ -92,6 +92,34 @@ public sealed class NasdaqDemoRiskSizingTests
     }
 
     [Fact]
+    public void ProspectiveQuoteAtItsAvailabilityCutSizesWithoutChangingTheHistoricalMinuteContract()
+    {
+        var original = Request(false, 40m);
+        var entry = original.Reservation.Events[0];
+        var request = original with
+        {
+            Basis = NasdaqDemoSizingBasis.QualifiedQuote,
+            Allowance = original.Allowance with { Currency = "EUR" },
+            Conversion = new("demo", "USD", "EUR", .8m, 1.2m, Window),
+            ObservedRemainingDirectionalLots = 3m,
+            Correlated = Mt5MonetaryInstrumentTests.Sample(Cut, bid: 99, ask: 100),
+            Reservation = original.Reservation with
+            {
+                ReservedAtUtc = Cut,
+                EntryEvidenceCloseUtc = null,
+                Events = [entry with { Outcome = entry.Outcome with { EntryUtc = Cut, Status = NasdaqResearchTradeStatus.Incomplete,
+                    EntryEvidenceCloseUtc = null, ExitEvidenceCloseUtc = null, ExitPrice = null, GrossR = null } }]
+            }
+        };
+        Assert.Equal("UniqueVisibleReservedEntryRequired", NasdaqDemoRiskSizing.Evaluate(request).Status);
+        var sized = NasdaqDemoRiskSizing.EvaluateProspectiveQuoteEntry(request);
+        Assert.Equal(1.6m, sized.AdmissibleLots);
+        Assert.Equal("StopOnlyCostsUnknown", sized.Status);
+        Assert.False(sized.ExecutionReady);
+        Assert.Null(NasdaqDemoRiskSizing.EvaluateProspectiveQuoteEntry(request with { Correlated = null }).AdmissibleLots);
+    }
+
+    [Fact]
     public void InvalidProtectionAndMultipleEntriesAbstainWithoutReentryOrFutureOutcomeLeakage()
     {
         var request = Request(false, 40m);

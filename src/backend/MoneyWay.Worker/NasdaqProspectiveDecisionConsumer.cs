@@ -9,7 +9,9 @@ internal sealed record NasdaqProspectiveQuoteBinding(string RealignmentId, Nasda
     NasdaqEvidenceFile Response, NasdaqEvidenceFile ReviewBasis, Mt5ExecutionReplayQualification Qualification);
 
 internal sealed record NasdaqProspectiveDecisionPolicy(string Version, bool RequireContinuationFvg,
-    NasdaqProspectiveQuoteBinding? Quote = null);
+    NasdaqProspectiveQuoteBinding? Quote = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    NasdaqProspectiveEntryRequest? Entry = null);
 
 internal sealed record NasdaqProspectiveDecisionCandle(string Timeframe, Mt5NativeTimestamp NativeOpen,
     DateTimeOffset NominalClose, DateTimeOffset EarliestOpen, DateTimeOffset LatestClose, DateTimeOffset AvailableBy,
@@ -122,7 +124,7 @@ internal static class NasdaqProspectiveDecisionConsumer
         return candles.Count > 0 && through - expected < period;
     }
 
-    private static (Mt5CorrelatedExecutionInput? Input, string Status) ReadQuote(
+    internal static (Mt5CorrelatedExecutionInput? Input, string Status) ReadQuote(
         NasdaqProspectiveQuoteBinding? quote, string eventId, DateTimeOffset at, int margin)
     {
         if (quote is null || quote.RealignmentId != eventId) return (null, "DecisionQuoteUnavailable");

@@ -245,28 +245,54 @@ public sealed class Mt5CausalAvailabilityCommand
             throw new ArgumentException("The prospective decision consumer requires a causal policy and a replay decision cutoff.");
         if (request.CausalPolicy is not null && replayDecision is { } at)
         {
-            var points = new List<NasdaqResearchClockPoint>();
-            if (request.HostDeviationBudgetMs is >= 0 and <= 60_000 &&
-                shadow.Evidence?.CutLocalReceiptClockLabel is { } cutTime &&
-                cutTime.AddMilliseconds(request.HostDeviationBudgetMs) <= at &&
-                NasdaqTradingWindowAlignment.Evaluate(at, at).PreparationUtc is { } preparation)
+            if (request.DecisionConsumer?.Entry is { } entry)
             {
-                try
+                if (shadow.Anchor is not { } anchor || request.DecisionConsumer.Quote is not null ||
+                    entry.PolicyBasis is null || entry.Attempts is null || entry.Attempts.Any(item =>
+                        item is null || item.Decision?.Boundary is null || item.Entry?.Boundary is null ||
+                        item.Quote?.Evidence is null || item.Quote.Response is null) ||
+                    entry.DeclaredAtUtc > request.CausalPolicy.DeclaredAtHostUtcCandidate)
+                    throw new ArgumentException("Entry research requires a pinned anchor and a policy declared before calibration.");
+                if (shadow.Evidence?.CutLocalReceiptClockLabel is not { } frontierLabel ||
+                    request.HostDeviationBudgetMs is < 0 or > 60_000 ||
+                    frontierLabel.AddMilliseconds(request.HostDeviationBudgetMs) > at)
+                    throw new ArgumentException("The frontier receipt must be observable at the requested cutoff.");
+                var basis = JsonSerializer.Deserialize<NasdaqProspectiveEntryBasis>(
+                    NasdaqEvidenceSources.ReadPinned(entry.PolicyBasis.Path, entry.PolicyBasis.Sha256),
+                    new JsonSerializerOptions(Json) { RespectRequiredConstructorParameters = true });
+                if (basis != new NasdaqProspectiveEntryBasis(entry.Version, entry.Arm, entry.StopProfile, entry.TargetProfile,
+                    entry.DeclaredAtUtc, shadow.DeclaredDevelopmentDate, request.DecisionConsumer.RequireContinuationFvg))
+                    throw new ArgumentException("Entry policy basis does not match the research configuration.");
+                var frontier = new NasdaqProspectiveEntryCut(at, shadow.Boundary);
+                var result = NasdaqProspectiveEntry.Evaluate(entry, frontier, request.HostDeviationBudgetMs, Replay,
+                    (binding, cutoff) => NasdaqProspectiveDecisionConsumer.ReadQuote(binding, binding.RealignmentId, cutoff,
+                        request.HostDeviationBudgetMs));
+                var entryHash = WriteShadowReport(path, new { SourceDirectory = source, ClockRequestSha256 = requestHash,
+                    shadow.Anchor, Frontier = frontier, Entry = result });
+                output.WriteLine(JsonSerializer.Serialize(new { Report = path, ReportSha256 = entryHash, result.Status }, Json));
+                return result.ReservedAtUtc.HasValue ? 0 : 3;
+
+                NasdaqCausalPreparationResult? Replay(NasdaqProspectiveEntryCut cut, NasdaqProspectiveQuoteBinding? quote)
                 {
-                    points.AddRange(request.Sidecars.Select(file => NasdaqProspectiveClockResearch.ReadCausalPoint(
-                        file, shadow, earliestPointDate, preparation, request.HostDeviationBudgetMs))
-                        .OfType<NasdaqResearchClockPoint>());
-                }
-                catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException or ArgumentException or FormatException or OverflowException)
-                {
-                    points.Clear();
+                    if (!shadow.DiscoveryPrefix.Any(row => row.Sequence == cut.Boundary.Sequence &&
+                        row.Sha256 == cut.Boundary.RecordSha256) || cut.AsOfUtc > at)
+                        return null;
+                    var labels = journal.Where(row => row.Receipt.Sequence <= cut.Boundary.Sequence).ToArray();
+                    var discoveries = labels.Select(row => row.Receipt).ToArray();
+                    var batch = new LocalMt5CollectorReceiptReader().ReadDiagnosticRange(source, anchor, cut.Boundary);
+                    var evidence = new Mt5ReceiptCutDiagnostic().Inspect(batch, Mt5ReceiptCutDiagnostic.SupportedSource,
+                        cut.Boundary, anchor, discoveries);
+                    var cutShadow = NasdaqProspectiveShadowResearch.Evaluate(evidence, discoveries, shadow.DeclaredDevelopmentDate,
+                        earliestPointDate);
+                    return EvaluateCausal(request with { DecisionConsumer = request.DecisionConsumer with { Quote = quote, Entry = null } },
+                        cutShadow, labels, cut.AsOfUtc, earliestPointDate);
                 }
             }
-            var result = NasdaqCausalPreparationReplay.Evaluate(at, request, shadow, journal, points);
+            var resultAtCut = EvaluateCausal(request, shadow, journal, at, earliestPointDate);
             var causalHash = WriteShadowReport(path, new { SourceDirectory = source, ClockRequestSha256 = requestHash,
-                shadow.Anchor, shadow.Boundary, ClockRequest = request, Decision = result });
-            output.WriteLine(JsonSerializer.Serialize(new { Report = path, ReportSha256 = causalHash, result.Status, result.Reason }, Json));
-            return result.Status is "ResearchPreparationEvaluated" or "ResearchDecisionEvaluated" ? 0 : 3;
+                shadow.Anchor, shadow.Boundary, ClockRequest = request, Decision = resultAtCut });
+            output.WriteLine(JsonSerializer.Serialize(new { Report = path, ReportSha256 = causalHash, resultAtCut.Status, resultAtCut.Reason }, Json));
+            return resultAtCut.Status is "ResearchPreparationEvaluated" or "ResearchDecisionEvaluated" ? 0 : 3;
         }
         NasdaqResearchClockAssessment assessment = new("Abstained", "InvalidOrUnboundClockEvidence", null, null, [], 0, []);
         try
@@ -295,6 +321,29 @@ public sealed class Mt5CausalAvailabilityCommand
             ClockRequest = request, ClockJournal = clockJournal, ClockAssessment = assessment });
         output.WriteLine(JsonSerializer.Serialize(new { Report = path, ReportSha256 = hash, assessment.Status, assessment.Reason }, Json));
         return assessment.Status == "Abstained" ? 3 : 0;
+    }
+
+    private static NasdaqCausalPreparationResult EvaluateCausal(NasdaqResearchClockRequest request, NasdaqProspectiveShadowReport shadow,
+        IReadOnlyList<NasdaqResearchClockLabel> journal, DateTimeOffset at, DateOnly? earliestPointDate)
+    {
+        var points = new List<NasdaqResearchClockPoint>();
+        if (request.HostDeviationBudgetMs is >= 0 and <= 60_000 &&
+            shadow.Evidence?.CutLocalReceiptClockLabel is { } cutTime &&
+            cutTime.AddMilliseconds(request.HostDeviationBudgetMs) <= at &&
+            NasdaqTradingWindowAlignment.Evaluate(at, at).PreparationUtc is { } preparation)
+        {
+            try
+            {
+                points.AddRange(request.Sidecars.Select(file => NasdaqProspectiveClockResearch.ReadCausalPoint(
+                    file, shadow, earliestPointDate, preparation, request.HostDeviationBudgetMs))
+                    .OfType<NasdaqResearchClockPoint>());
+            }
+            catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException or ArgumentException or FormatException or OverflowException)
+            {
+                points.Clear();
+            }
+        }
+        return NasdaqCausalPreparationReplay.Evaluate(at, request, shadow, journal, points);
     }
 
     private static NasdaqResearchClockLabel[] ReadLabels(string path, string expectedHash, bool includeMonotonic)

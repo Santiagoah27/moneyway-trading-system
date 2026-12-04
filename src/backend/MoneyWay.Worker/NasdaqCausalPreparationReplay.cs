@@ -40,7 +40,7 @@ internal static class NasdaqCausalPreparationReplay
             return Block("UnsupportedProspectiveDecisionPolicy");
         if (decision < preparation || (!downstream && decision >= window.Candidate!.StartUtc) ||
             (downstream && (decision < window.Candidate!.StartUtc || decision >= window.Candidate.EndUtc)))
-            return Block("OnlyPreparationDecisionsSupported");
+            return Block(downstream ? "OutsideTradingWindow" : "OnlyPreparationDecisionsSupported");
         if (request.CausalPolicy is not { MaximumValidityMs: > 0, MaximumDriftPpm: >= 0 and <= 1_000_000 } policy ||
             request.HostDeviationBudgetMs is < 0 or > 60_000 ||
             request.From.Offset != TimeSpan.Zero || request.Through.Offset != TimeSpan.Zero ||

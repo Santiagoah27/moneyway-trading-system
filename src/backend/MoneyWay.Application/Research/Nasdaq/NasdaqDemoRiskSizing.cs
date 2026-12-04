@@ -32,7 +32,12 @@ public sealed record NasdaqDemoRiskSizingResult(string Status, NasdaqDemoSizingB
 /// <summary>Sizes the existing reserved event for observation-only research. It never changes the reservation.</summary>
 public static class NasdaqDemoRiskSizing
 {
-    public static NasdaqDemoRiskSizingResult Evaluate(NasdaqDemoRiskSizingRequest request)
+    public static NasdaqDemoRiskSizingResult Evaluate(NasdaqDemoRiskSizingRequest request) => Evaluate(request, quoteCutEntry: false);
+
+    public static NasdaqDemoRiskSizingResult EvaluateProspectiveQuoteEntry(NasdaqDemoRiskSizingRequest request) =>
+        Evaluate(request, quoteCutEntry: true);
+
+    private static NasdaqDemoRiskSizingResult Evaluate(NasdaqDemoRiskSizingRequest request, bool quoteCutEntry)
     {
         var at = request.AsOfUtc;
         var limits = request.Allowance;
@@ -43,12 +48,19 @@ public static class NasdaqDemoRiskSizing
             request.ObservedRemainingDirectionalLots < 0)
             return Block("RiskOrExposureEvidenceUnavailable");
 
-        // A replay result is visible only once the entry minute evidence is visible. Do not consume its exit or resolved result.
+        // Use the applicable entry evidence without consuming a subsequent exit or resolved result.
         var entered = request.Reservation.Events.Where(item => item.Outcome.EntryUtc.HasValue).ToArray();
         if (string.IsNullOrWhiteSpace(id) || entered.Length != 1 || !entered[0].EligibleAtModeledEntry ||
-            entered[0].Outcome is not { EntryPrice: > 0, Stop: > 0, EntryEvidenceCloseUtc: { } visible } row ||
-            visible > at || row.EntryUtc >= visible || row.RealignmentId != id || row.EntryUtc != request.Reservation.ReservedAtUtc ||
-            visible != request.Reservation.EntryEvidenceCloseUtc || row.Direction != limits.Direction || !Enum.IsDefined(row.Direction))
+            entered[0].Outcome is not { EntryPrice: > 0, Stop: > 0 } row ||
+            row.RealignmentId != id || row.EntryUtc != request.Reservation.ReservedAtUtc ||
+            row.Direction != limits.Direction || !Enum.IsDefined(row.Direction))
+            return Block("UniqueVisibleReservedEntryRequired");
+        if (quoteCutEntry
+            ? request.Basis != NasdaqDemoSizingBasis.QualifiedQuote || row.EntryUtc != at || row.EntryEvidenceCloseUtc is not null ||
+                request.Reservation.EntryEvidenceCloseUtc is not null ||
+                request.Correlated?.Qualification is not { } qualification || qualification.QualificationAvailableByUtc > at
+            : row.EntryEvidenceCloseUtc is not { } visible || visible > at || row.EntryUtc >= visible ||
+                visible != request.Reservation.EntryEvidenceCloseUtc)
             return Block("UniqueVisibleReservedEntryRequired");
 
         var direction = row.Direction == M5FvgDirection.Bullish ? 1 : -1;
