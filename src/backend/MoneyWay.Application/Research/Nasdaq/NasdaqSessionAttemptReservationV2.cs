@@ -1,0 +1,181 @@
+using MoneyWay.Domain.MarketData;
+
+namespace MoneyWay.Application.Research.Nasdaq;
+
+public sealed record NasdaqReservationExecutionEvidence(NasdaqProtectionQuote Quote, NasdaqProtectionSpecification Specification);
+
+public sealed record NasdaqReservationEvent(NasdaqResearchSimulationOutcome Outcome, bool EligibleAtModeledEntry,
+    string EligibilityReason, bool RejectedBeforeReservation, NasdaqProtectionFeasibilityAssessment? ExecutionFeasibility);
+
+public sealed record NasdaqReservationEvaluation(IReadOnlyList<NasdaqReservationEvent> Events,
+    string? ReservationEventId, DateTimeOffset? ReservedAtUtc, DateTimeOffset? EntryEvidenceCloseUtc,
+    IReadOnlyList<string> AmbiguousCandidateIds, IReadOnlyList<string> SubsequentEligibleEventIds, bool EarlierFrozenReservationWouldBlockEntry)
+{
+    public int DetectedSetups => Events.Count;
+    public int RejectedBeforeReservation => Events.Count(row => row.RejectedBeforeReservation);
+    public string? SimulatedEntryId => ReservationEventId;
+}
+
+public sealed record NasdaqReservationLaneComparison(string StopProfile, StructuralTargetPolicy TargetPolicy,
+    NasdaqResearchSessionReservation FrozenReservation, IReadOnlyList<NasdaqResearchSimulationOutcome> FrozenOutcomes,
+    NasdaqReservationEvaluation AfterResearchRequirements, NasdaqReservationEvaluation AfterExecutionFeasibility);
+
+public sealed record NasdaqReservationArmComparison(string Arm, IReadOnlyList<NasdaqReservationLaneComparison> Lanes);
+
+public sealed record NasdaqSessionAttemptReservationComparison(IReadOnlyList<NasdaqReservationArmComparison> Arms)
+{
+    public string CandidateId => NasdaqSessionAttemptReservationV2.CandidateId;
+    public bool IndependentDatasetQualified => false;
+    public bool CanonicalAdmissionPermitted => false;
+    public bool OperationalSignal => false;
+}
+
+/// <summary>Opt-in matched comparison. All lanes retain the existing setup geometry, timing model and outcome simulation.</summary>
+public static class NasdaqSessionAttemptReservationV2
+{
+    public const string CandidateId = "EXP-NQ-SESSION-ATTEMPT-RESERVATION-V2";
+    private static readonly Timeframe M1 = new(1, TimeframeUnit.Minute);
+    private static readonly Timeframe M5 = new(5, TimeframeUnit.Minute);
+
+    private sealed record EntryAssessment(NasdaqResearchSimulationOutcome Setup, NasdaqResearchSimulationOutcome Assessed,
+        NasdaqProtectionFeasibilityAssessment? Feasibility)
+    {
+        public bool IsEligible(bool requireFeasibility) => Assessed.EntryUtc.HasValue &&
+            (!requireFeasibility || Feasibility?.Status == NasdaqProtectionFeasibilityStatus.FeasibleUnderObservedConstraints);
+    }
+
+    public static NasdaqSessionAttemptReservationComparison Compare(NasdaqH4ScenarioComparison comparison,
+        CandleSeries m1, CandleSeries m5, bool nextBarOpen, bool requireFvg = false,
+        bool useActiveStop = false, NasdaqActiveStructuralTarget? activeTarget = null,
+        IReadOnlyDictionary<string, NasdaqReservationExecutionEvidence>? executionEvidence = null)
+    {
+        var report = comparison.Baseline;
+        if (m1.Timeframe != M1 || m1.ProviderId.Value != report.Provider || m1.Symbol.Value != report.Instrument ||
+            m5.Timeframe != M5 || m5.ProviderId != m1.ProviderId || m5.Symbol != m1.Symbol)
+            throw new ArgumentException("Reservation evidence must match the original synchronized M1 and M5 research series.");
+        if (activeTarget is not null && !useActiveStop)
+            throw new ArgumentException("The structural target comparison requires the active stop component.", nameof(useActiveStop));
+
+        var cutoff = report.ReplayCutoff.RequestedUtc;
+        var window = report.Window.Candidate!;
+        var closed = NasdaqResearchTradeSimulation.ReadClosedMinutes(m1, cutoff);
+        var confirmed = requireFvg ? NasdaqResearchFvgConfirmation.Inspect(comparison)
+            .ToDictionary(arm => arm.Arm, arm => arm.ConfirmedSetupIds(), StringComparer.Ordinal) : null;
+        return new(NasdaqResearchTradeSimulation.Project(comparison, useActiveStop ? m5 : null, activeTarget,
+            includeIncompleteGeometry: true).Select(arm =>
+            new NasdaqReservationArmComparison(arm.Id, arm.Lanes.Select(lane => CompareLane(lane,
+                window.StartUtc, window.EndUtc, cutoff, closed, m5, nextBarOpen, confirmed?[arm.Id], executionEvidence))
+                .ToArray())).ToArray());
+    }
+
+    internal static NasdaqReservationLaneComparison CompareLane(NasdaqResearchTradeSimulation.Lane lane,
+        DateTimeOffset start, DateTimeOffset end, DateTimeOffset cutoff, IReadOnlyDictionary<DateTimeOffset, Candle> closed,
+        CandleSeries m5, bool nextBarOpen, IReadOnlySet<string>? confirmed = null,
+        IReadOnlyDictionary<string, NasdaqReservationExecutionEvidence>? evidence = null)
+    {
+        var visible = lane.Setups.Where(setup => setup.Outcome.AvailableAtUtc <= cutoff)
+            .OrderBy(setup => setup.Outcome.AvailableAtUtc).ThenBy(setup => setup.Outcome.RealignmentId, StringComparer.Ordinal).ToArray();
+        var outcomes = visible.Where(setup => setup.InFrozenSetupSet).Select(setup => setup.Outcome).ToArray();
+        var frozen = NasdaqResearchTradeSimulation.SessionReservation(outcomes, start, end, cutoff);
+        var frozenOutcomes = NasdaqResearchTradeSimulation.EvaluateLane(outcomes, start, end, cutoff, closed, nextBarOpen, confirmed);
+        var assessments = visible.Select(Assess).ToArray();
+        return new(lane.StopProfile, lane.TargetPolicy, frozen, frozenOutcomes,
+            Reserve(assessments, frozen, cutoff, closed, requireFeasibility: false),
+            Reserve(assessments, frozen, cutoff, closed, requireFeasibility: true));
+
+        EntryAssessment Assess(NasdaqResearchTradeSimulation.Setup candidate)
+        {
+            var setup = candidate.Outcome;
+            if (!NasdaqResearchTradeSimulation.InEntryWindow(setup, start, end, cutoff))
+                return new(setup, setup with { Reason = "SetupOutsideVisibleEntryWindow" }, null);
+            if (!candidate.InFrozenSetupSet)
+                return new(setup, setup with { Reason = "ExistingSetupGeometryUnavailable" }, null);
+            if (!NasdaqResearchTradeSimulation.FvgConfirmed(setup, confirmed))
+                return new(setup, setup with { Reason = "RequiredContinuationFvgUnavailableAtRealignment" }, null);
+            if (setup.Stop is null || setup.Target is null) return new(setup, setup, null);
+
+            var entry = NasdaqResearchTradeSimulation.EvaluateEntry(setup, end, cutoff, closed, nextBarOpen);
+            if (entry.EntryUtc is not { } at || entry.EntryPrice is not { } price) return new(setup, entry, null);
+            if (price <= 0m || setup.Stop <= 0m || setup.Target <= 0m)
+                return new(setup, setup with { Reason = "NonPositiveEntryGeometry" }, null);
+            if (CheckStop(candidate, m5, at) is { } rejection)
+                return new(setup, setup with { Reason = rejection }, null);
+
+            var input = evidence?.GetValueOrDefault(setup.RealignmentId);
+            var feasibility = NasdaqExecutableStructuralProtection.AssessExecution(at,
+                setup.Direction == M5FvgDirection.Bullish, setup.Stop.Value, price, input?.Quote, input?.Specification);
+            return new(setup, entry, feasibility);
+        }
+    }
+
+    private static string? CheckStop(NasdaqResearchTradeSimulation.Setup candidate, CandleSeries m5, DateTimeOffset entryAt)
+    {
+        var signal = candidate.Outcome.AvailableAtUtc;
+        if (candidate.SelectedStop is not { } pivot || pivot.ConfirmedAtUtc > signal)
+            return "ConfirmedProtectiveStopUnavailable";
+        var closed = m5.Candles.TakeWhile(candle => candle.CloseTimeUtc <= entryAt).ToArray();
+        if (NasdaqActiveStructuralStop.FirstAdverseClose(closed, pivot,
+                candidate.Outcome.Direction == M5FvgDirection.Bullish) is not null)
+            return "SelectedProtectiveStopInvalidated";
+        if (!closed.Any(candle => candle.OpenTimeUtc == pivot.ExtremeOpenUtc && candle.CloseTimeUtc == pivot.ExtremeCloseUtc &&
+            (pivot.Kind == M5StructuralPivotKind.Low ? candle.Low : candle.High) == pivot.Price) ||
+            !closed.Any(candle => candle.CloseTimeUtc == pivot.ConfirmedAtUtc) ||
+            !NasdaqExecutableStructuralProtection.HasContinuousStopCoverage(pivot.ConfirmedAtUtc, entryAt,
+                closed.Where(candle => candle.CloseTimeUtc > pivot.ConfirmedAtUtc)))
+            return "ProtectiveStopCoverageUnavailable";
+        return null;
+    }
+
+    private static NasdaqReservationEvaluation Reserve(
+        IEnumerable<EntryAssessment> assessments,
+        NasdaqResearchSessionReservation frozen, DateTimeOffset cutoff, IReadOnlyDictionary<DateTimeOffset, Candle> closed,
+        bool requireFeasibility)
+    {
+        var events = new List<NasdaqReservationEvent>();
+        var subsequent = new List<string>();
+        string[] ambiguous = [];
+        NasdaqResearchSimulationOutcome? reservation = null;
+        foreach (var group in assessments.GroupBy(item => item.Setup.AvailableAtUtc))
+        {
+            var eligible = group.Where(Eligible).ToArray();
+            var previousReservation = reservation is not null;
+            var previousAmbiguity = ambiguous.Length > 0;
+            if (!previousReservation && !previousAmbiguity)
+            {
+                if (eligible.Length > 1) ambiguous = eligible.Select(item => item.Setup.RealignmentId).ToArray();
+                if (eligible.Length == 1) reservation = eligible[0].Assessed;
+            }
+
+            foreach (var item in group)
+            {
+                var isEligible = Eligible(item);
+                var reason = item.Assessed.EntryUtc is null ? item.Assessed.Reason
+                    : requireFeasibility ? item.Feasibility!.Reason : "ResearchEntryRequirementsMet";
+                var outcome = item.Assessed;
+                if (!isEligible && item.Assessed.EntryUtc is not null)
+                    outcome = item.Setup with { Reason = reason };
+                if (isEligible)
+                {
+                    if (previousReservation)
+                    {
+                        subsequent.Add(item.Setup.RealignmentId);
+                        outcome = item.Setup with { Reason = "SessionEntryAlreadyReserved" };
+                    }
+                    else if (ambiguous.Length > 0)
+                        outcome = item.Setup with { Status = NasdaqResearchTradeStatus.Unresolved,
+                            Reason = previousAmbiguity ? "EarlierSimultaneousEligibleEntriesUnresolved" : "SimultaneousEligibleEntries" };
+                    else
+                        outcome = NasdaqResearchTradeSimulation.ResolveOutcome(item.Assessed, cutoff, closed);
+                }
+                var rejectedBefore = !previousReservation && !previousAmbiguity && !isEligible &&
+                    item.Assessed.Reason != "SetupOutsideVisibleEntryWindow";
+                events.Add(new(outcome, isEligible, reason, rejectedBefore, item.Feasibility));
+            }
+        }
+
+        return new(events.AsReadOnly(), reservation?.RealignmentId, reservation?.EntryUtc, reservation?.EntryEvidenceCloseUtc,
+            Array.AsReadOnly(ambiguous), subsequent.AsReadOnly(), reservation is not null && frozen.ReservedAtUtc < reservation.AvailableAtUtc);
+
+        bool Eligible(EntryAssessment item) => item.IsEligible(requireFeasibility);
+    }
+}

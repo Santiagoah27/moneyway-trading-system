@@ -1,0 +1,17 @@
+# Nasdaq Session Attempt Reservation V2
+
+`EXP-NQ-SESSION-ATTEMPT-RESERVATION-V2` is an opt-in MoneyWay research candidate. `NasdaqSessionAttemptReservationV2.Compare` accepts the existing multi-timeframe research comparison and synchronized M1/M5 series for a single session. It returns matched results for each existing arm, stop profile and target policy. The same call uses one FVG policy, one entry timing model and the same SL and TP selection for all three reservation policies. Existing callers and Consolidated Research V1 keep their frozen reservation.
+
+| Policy | Reservation rule |
+| --- | --- |
+| Frozen | First setup with SL and TP references inside the entry window. The existing FVG and modeled entry checks run after reservation. |
+| After research requirements | Reserve for the first setup that passes applicable branch-specific FVG, existing entry and bracket checks, and structural SL validity. |
+| After execution feasibility | Apply the same research requirements and require `FeasibleUnderObservedConstraints` from Executable Structural Protection V1 for the exact selected SL at the modeled entry timestamp. |
+
+The V2 arms use the existing M1 window, fill hypotheses and outcome simulation. The entry window is inclusive at the start and exclusive at the end. The decision uses closed M1 evidence by the replay cutoff. Reports record both the modeled entry timestamp and the entry candle close that makes the OHLC evidence available to this simulation. For delayed entry, the existing preceding-minute checks still apply. The stop must retain its exact pivot provenance and valid M5 coverage through modeled entry. The existing strict adverse-close predicate checks invalidation. V2 neither selects a replacement stop nor changes the exit rules.
+
+At each timestamp, applicable gates remove disqualified events before arbitration. A unique eligible event can reserve the session. Competing eligible events at the same timestamp remain unresolved and the lane abstains for that session. Market-event identity is used for deduplication and report ordering, never to choose a winner. A modeled entry locks its lane for the session irrespective of TP, SL, ambiguity, or an incomplete outcome. Later setups are assessed for diagnostics without simulating another position. No reservation is released and no live-order lifecycle is modeled.
+
+The report includes detected events, pre-reservation rejections with reasons, ambiguous candidate IDs, modeled reservation and evidence timestamps, simulated entry identity, later individually eligible event IDs, and whether an earlier frozen reservation would have blocked the V2 entry. Realignments missing the original setup geometry are visible as rejections and remain outside the frozen setup universe. Existing decision traceability can use the V2 reservation identity with the selected outcome and geometry.
+
+The OHLC research arm can enter with `ExecutionFeasibility=EvidenceUnavailable`. The feasibility arm requires causally available Bid/Ask and instrument specifications that match source identity and satisfy the existing protection checks. It retains the same modeled OHLC entry price and is only a test of protection constraints against the supplied quote. It does not model a quoted fill or authenticate time, and does not establish full Demo execution feasibility. A real comparison requires a separately authorized evidence cohort and contemporaneous quote and specification snapshots. Independent dataset qualification, canonical admission and operational signals remain false.

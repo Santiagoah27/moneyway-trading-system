@@ -32,7 +32,13 @@ public static class NasdaqHistoricalTradeDecisionTrace
 
     public static NasdaqHistoricalTradeTraceRow ForOutcome(NasdaqResearchSimulationOutcome outcome,
         M5StructuralStopObservation stop, StructuralTargetEvaluation target, CandleSeries m5,
-        IReadOnlyDictionary<DateTimeOffset, Candle> closedM1, NasdaqResearchSessionReservation reservation)
+        IReadOnlyDictionary<DateTimeOffset, Candle> closedM1, NasdaqResearchSessionReservation reservation) =>
+        ForOutcome(outcome, stop, target, m5, closedM1, reservation.ReservedAtUtc == outcome.AvailableAtUtc &&
+            reservation.FirstCandidateIds.Contains(outcome.RealignmentId, StringComparer.Ordinal));
+
+    public static NasdaqHistoricalTradeTraceRow ForOutcome(NasdaqResearchSimulationOutcome outcome,
+        M5StructuralStopObservation stop, StructuralTargetEvaluation target, CandleSeries m5,
+        IReadOnlyDictionary<DateTimeOffset, Candle> closedM1, bool reservedByThisEvent)
     {
         var planned = NasdaqResearchTradeDiagnostics.Bracket(stop.CloseReference.Price, outcome);
         var modeled = outcome.EntryPrice is { } price ? NasdaqResearchTradeDiagnostics.Bracket(price, outcome) : null;
@@ -41,8 +47,7 @@ public static class NasdaqHistoricalTradeDecisionTrace
             : outcome.EntryPrice - outcome.ExitPrice;
         var settled = outcome.ExitEvidenceCloseUtc is { } exit ? MinuteAt(exit.AddMinutes(-1)) : null;
         var frozenTargets = target.Candidates.Where(c => target.SelectedIds.Contains(c.Id, StringComparer.Ordinal)).ToArray();
-        return new(outcome, reservation.ReservedAtUtc == outcome.AvailableAtUtc &&
-            reservation.FirstCandidateIds.Contains(outcome.RealignmentId, StringComparer.Ordinal),
+        return new(outcome, reservedByThisEvent,
             stop.CloseReference.Candle, outcome.EntryUtc is { } entry ? MinuteAt(entry) : null, settled,
             planned, modeled, move, modeled?.StopDistancePoints is > 0 and var risk ? move / risk : null,
             stop.ReasonCode, stop.SourceGaps, Interaction(stop.Selected),

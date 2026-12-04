@@ -106,14 +106,7 @@ public static class NasdaqExecutableStructuralProtection
                 reference, selected, adverseClose);
 
         // Selection is anchored at the signal. Later closed M5 candles may invalidate it, never replace it.
-        var priorClose = m5.AvailableCandles[^1].CloseTimeUtc;
-        foreach (var candle in postSignal)
-        {
-            if (candle.OpenTimeUtc != priorClose || candle.CloseTimeUtc - candle.OpenTimeUtc != FiveMinutes)
-                return new(NasdaqStructuralProtectionStatus.EvidenceUnavailable, "PostSignalM5CoverageGap", reference, selected);
-            priorClose = candle.CloseTimeUtc;
-        }
-        if (assessmentFrame.AsOfUtc - priorClose >= FiveMinutes)
+        if (!HasContinuousStopCoverage(m5.AvailableCandles[^1].CloseTimeUtc, assessmentFrame.AsOfUtc, postSignal))
             return new(NasdaqStructuralProtectionStatus.EvidenceUnavailable, "PostSignalM5CoverageGap", reference, selected);
 
         if (modeledEntry <= 0m || selected.Price <= 0m || (buy ? modeledEntry <= selected.Price : modeledEntry >= selected.Price))
@@ -122,7 +115,18 @@ public static class NasdaqExecutableStructuralProtection
             selected, ModeledRiskPoints: Math.Abs(modeledEntry - selected.Price));
     }
 
-    private static NasdaqProtectionFeasibilityAssessment AssessExecution(DateTimeOffset asOfUtc, bool buy,
+    internal static bool HasContinuousStopCoverage(DateTimeOffset priorClose, DateTimeOffset asOfUtc, IEnumerable<Candle> subsequent)
+    {
+        foreach (var candle in subsequent)
+        {
+            if (candle.OpenTimeUtc != priorClose || candle.CloseTimeUtc - candle.OpenTimeUtc != FiveMinutes)
+                return false;
+            priorClose = candle.CloseTimeUtc;
+        }
+        return asOfUtc - priorClose < FiveMinutes;
+    }
+
+    internal static NasdaqProtectionFeasibilityAssessment AssessExecution(DateTimeOffset asOfUtc, bool buy,
         decimal stop, decimal modeledEntry, NasdaqProtectionQuote? quote, NasdaqProtectionSpecification? specification)
     {
         if (quote is null || specification is null)

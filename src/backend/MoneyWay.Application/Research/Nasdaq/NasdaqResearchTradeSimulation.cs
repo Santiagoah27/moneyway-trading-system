@@ -36,7 +36,11 @@ public static class NasdaqResearchTradeSimulation
     public const string NextOpenCandidateId = "EXP-NQ-M1-BOUNDARY-OPEN-BRACKET-V1";
     public const string NextOpenVersion = "1.0.0";
     private static readonly Timeframe M1 = new(1, TimeframeUnit.Minute);
-    private static readonly TimeSpan Minute = TimeSpan.FromMinutes(1);
+    internal static readonly TimeSpan Minute = TimeSpan.FromMinutes(1);
+
+    internal sealed record Setup(NasdaqResearchSimulationOutcome Outcome, M5StructuralPivot? SelectedStop, bool InFrozenSetupSet = true);
+    internal sealed record Lane(string StopProfile, StructuralTargetPolicy TargetPolicy, IReadOnlyList<Setup> Setups);
+    internal sealed record Arm(string Id, int Realignments, int DuplicatePaths, IReadOnlyList<Lane> Lanes);
 
     public static IReadOnlyList<NasdaqResearchSimulationArm> Execute(NasdaqH4ScenarioComparison comparison, CandleSeries m1) =>
         Execute(comparison, m1, nextBarOpen: false);
@@ -82,19 +86,31 @@ public static class NasdaqResearchTradeSimulation
         var window = report.Window.Candidate!;
         var closed = ReadClosedMinutes(m1, cutoff);
 
-        return report.Arms.Select(arm => Project(arm.Id, arm))
-            .Concat(comparison.ScenarioArms.Select(arm => Project("ScenarioContext/" + arm.Progression.Id, arm.Progression))).ToArray();
+        return Project(comparison, activeStopSource, activeTarget).Select(arm =>
+            new NasdaqResearchSimulationArm(arm.Id, arm.Realignments, arm.Lanes[0].Setups.Count, arm.DuplicatePaths,
+                arm.Lanes.Select(lane => new NasdaqResearchSimulationLane(lane.StopProfile, lane.TargetPolicy,
+                    EvaluateLane(lane.Setups.Select(setup => setup.Outcome).ToArray(), window.StartUtc, window.EndUtc,
+                        cutoff, closed, nextBarOpen, requiredFvg?[arm.Id]))).ToArray())).ToArray();
+    }
 
-        NasdaqResearchSimulationArm Project(string id, NasdaqH4LiquidityArm arm)
+    internal static IReadOnlyList<Arm> Project(NasdaqH4ScenarioComparison comparison,
+        CandleSeries? activeStopSource, NasdaqActiveStructuralTarget? activeTarget, bool includeIncompleteGeometry = false)
+    {
+        var report = comparison.Baseline;
+        return report.Arms.Select(arm => ProjectArm(arm.Id, arm))
+            .Concat(comparison.ScenarioArms.Select(arm => ProjectArm("ScenarioContext/" + arm.Progression.Id, arm.Progression))).ToArray();
+
+        Arm ProjectArm(string id, NasdaqH4LiquidityArm arm)
         {
-            var confirmed = requiredFvg?[id];
-            var setups = arm.Paths.Where(path => path.StructuralSl && path.StructuralTp)
+            var setups = arm.Paths.Where(path => path.StructuralSl && path.StructuralTp ||
+                    includeIncompleteGeometry && path.MarketRealignmentId is not null)
                 .GroupBy(path => path.MarketRealignmentId!, StringComparer.Ordinal)
-                .Select(group => (Id: group.Key, Geometry: report.GeometryByMarketRealignmentId[group.Key], Paths: group.Count()))
+                .Select(group => (Id: group.Key, Geometry: report.GeometryByMarketRealignmentId[group.Key],
+                    Paths: group.Count(), CompletePaths: group.Count(path => path.StructuralSl && path.StructuralTp)))
                 .OrderBy(item => item.Geometry.Stops[0].AsOfUtc).ThenBy(item => item.Id, StringComparer.Ordinal).ToArray();
             var lanes = from stopProfile in M5StructuralPivotProfile.Initial
                         from targetPolicy in activeTarget is null ? Enum.GetValues<StructuralTargetPolicy>() : [StructuralTargetPolicy.NearestAuditedSessionExtreme]
-                        select new NasdaqResearchSimulationLane(stopProfile.Id, targetPolicy, EvaluateLane(setups.Select(setup =>
+                        select new Lane(stopProfile.Id, targetPolicy, setups.Select(setup =>
                         {
                             var stop = setup.Geometry.Stops.Single(item => item.Profile == stopProfile);
                             var target = setup.Geometry.Targets.Single(item => item.Profile.Policy == targetPolicy &&
@@ -103,7 +119,8 @@ public static class NasdaqResearchTradeSimulation
                                 ? stop.OnProtectiveSide == true ? stop.Selected?.Pivot : null
                                 : NasdaqActiveStructuralStop.Select(stop, activeStopSource);
                             var targetSelection = activeTarget?.Select(setup.Geometry, stop);
-                            return new NasdaqResearchSimulationOutcome(setup.Id, stop.AsOfUtc, stop.Direction, setup.Paths,
+                            var outcome = new NasdaqResearchSimulationOutcome(setup.Id, stop.AsOfUtc, stop.Direction,
+                                setup.CompletePaths > 0 ? setup.CompletePaths : setup.Paths,
                                 selected?.Price, targetSelection is null ? target.TargetPrice : targetSelection.Price,
                                 NasdaqResearchTradeStatus.Rejected, activeStopSource is not null && selected is null
                                     ? "ActiveProtectiveStopUnavailable" : targetSelection is { Price: null }
@@ -113,8 +130,9 @@ public static class NasdaqResearchTradeSimulation
                                 TargetReferenceIds = targetSelection?.Ids ?? target.SelectedIds,
                                 TargetEvidence = targetSelection?.Evidence
                             };
-                        }).ToArray(), window.StartUtc, window.EndUtc, cutoff, closed, nextBarOpen, confirmed));
-            return new(id, arm.Realignments, setups.Length, setups.Sum(setup => setup.Paths - 1), lanes.ToArray());
+                            return new Setup(outcome, selected, setup.CompletePaths > 0);
+                        }).ToArray());
+            return new(id, arm.Realignments, setups.Sum(setup => Math.Max(0, setup.CompletePaths - 1)), lanes.ToArray());
         }
     }
 
@@ -142,13 +160,14 @@ public static class NasdaqResearchTradeSimulation
         return setups.Select(setup =>
         {
             if (setup.Stop is null || setup.Target is null) return setup;
-            if (setup.AvailableAtUtc < windowStart || setup.AvailableAtUtc >= windowEnd || setup.AvailableAtUtc > cutoff)
+            if (!InEntryWindow(setup, windowStart, windowEnd, cutoff))
                 return setup with { Reason = "SetupOutsideVisibleEntryWindow" };
             if (setup.AvailableAtUtc != first) return setup with { Reason = "SessionSlotReservedByEarlierSetup" };
             if (tied) return setup with { Status = NasdaqResearchTradeStatus.Unresolved, Reason = "SimultaneousSetupCandidates" };
-            if (requiredFvg is not null && !requiredFvg.Contains(setup.RealignmentId))
+            if (!FvgConfirmed(setup, requiredFvg))
                 return setup with { Reason = "RequiredContinuationFvgUnavailableAtRealignment" };
-            return Simulate(setup, windowEnd, cutoff, closed, nextBarOpen);
+            var entry = EvaluateEntry(setup, windowEnd, cutoff, closed, nextBarOpen);
+            return entry.EntryUtc.HasValue ? ResolveOutcome(entry, cutoff, closed) : entry;
         }).ToArray();
     }
 
@@ -156,12 +175,18 @@ public static class NasdaqResearchTradeSimulation
         IReadOnlyList<NasdaqResearchSimulationOutcome> setups, DateTimeOffset windowStart, DateTimeOffset windowEnd, DateTimeOffset cutoff)
     {
         var eligible = setups.Where(setup => setup.Stop is not null && setup.Target is not null &&
-            setup.AvailableAtUtc >= windowStart && setup.AvailableAtUtc < windowEnd && setup.AvailableAtUtc <= cutoff).ToArray();
+            InEntryWindow(setup, windowStart, windowEnd, cutoff)).ToArray();
         var first = eligible.Select(setup => (DateTimeOffset?)setup.AvailableAtUtc).Min();
         return new(first, eligible.Where(setup => setup.AvailableAtUtc == first).Select(setup => setup.RealignmentId).ToArray());
     }
 
-    private static NasdaqResearchSimulationOutcome Simulate(NasdaqResearchSimulationOutcome setup,
+    internal static bool InEntryWindow(NasdaqResearchSimulationOutcome setup, DateTimeOffset start, DateTimeOffset end, DateTimeOffset cutoff) =>
+        setup.AvailableAtUtc >= start && setup.AvailableAtUtc < end && setup.AvailableAtUtc <= cutoff;
+
+    internal static bool FvgConfirmed(NasdaqResearchSimulationOutcome setup, IReadOnlySet<string>? requiredFvg) =>
+        requiredFvg is null || requiredFvg.Contains(setup.RealignmentId);
+
+    internal static NasdaqResearchSimulationOutcome EvaluateEntry(NasdaqResearchSimulationOutcome setup,
         DateTimeOffset windowEnd, DateTimeOffset cutoff, IReadOnlyDictionary<DateTimeOffset, Candle> closed, bool nextBarOpen)
     {
         var stop = setup.Stop!.Value;
@@ -189,9 +214,20 @@ public static class NasdaqResearchTradeSimulation
             PriceLevelTouchCalculator.Reaches(entry.Open, stop, stopSide))
             return setup with { Reason = "ModeledOpenOutsideBracket" };
 
-        var active = setup with { EntryUtc = entryAt, EntryPrice = entry.Open, EntryEvidenceCloseUtc = entry.CloseTimeUtc };
-        var risk = Math.Abs(entry.Open - stop);
-        for (var time = entryAt; time + Minute <= cutoff; time += Minute)
+        return setup with { EntryUtc = entryAt, EntryPrice = entry.Open, EntryEvidenceCloseUtc = entry.CloseTimeUtc };
+    }
+
+    internal static NasdaqResearchSimulationOutcome ResolveOutcome(NasdaqResearchSimulationOutcome active,
+        DateTimeOffset cutoff, IReadOnlyDictionary<DateTimeOffset, Candle> closed)
+    {
+        var entry = active.EntryPrice!.Value;
+        var stop = active.Stop!.Value;
+        var target = active.Target!.Value;
+        var buy = active.Direction == M5FvgDirection.Bullish;
+        var stopSide = buy ? PriceLevelDirection.Lower : PriceLevelDirection.Upper;
+        var targetSide = buy ? PriceLevelDirection.Upper : PriceLevelDirection.Lower;
+        var risk = Math.Abs(entry - stop);
+        for (var time = active.EntryUtc!.Value; time + Minute <= cutoff; time += Minute)
         {
             if (!closed.TryGetValue(time, out var candle))
                 return active with { Status = NasdaqResearchTradeStatus.Incomplete, Reason = "MissingPostEntryMinute" };
@@ -211,7 +247,7 @@ public static class NasdaqResearchTradeSimulation
 
         NasdaqResearchSimulationOutcome Exit(NasdaqResearchTradeStatus status, string reason, decimal price, Candle candle)
             => active with { Status = status, Reason = reason, ExitEvidenceCloseUtc = candle.CloseTimeUtc, ExitPrice = price,
-                GrossR = (buy ? price - entry.Open : entry.Open - price) / risk };
+                GrossR = (buy ? price - entry : entry - price) / risk };
     }
 
     public static NasdaqResearchSimulationMetrics Summarize(IEnumerable<NasdaqResearchSimulationOutcome> outcomes)
