@@ -8,13 +8,16 @@ public sealed record NasdaqDemoContract(NasdaqProtectionSource Source, string Ac
     decimal TickValueLoss, decimal MinimumLots, decimal MaximumLots, decimal LotStep, decimal RemainingDirectionalLots,
     NasdaqProtectionEvidenceWindow Window)
 {
+    internal static bool SupportsLinearProfit(string calculationMode) =>
+        calculationMode is "SYMBOL_CALC_MODE_CFDINDEX" or "SYMBOL_CALC_MODE_CFDLEVERAGE";
+
     public static NasdaqDemoContract? FromCorrelated(Mt5CorrelatedExecutionInput input, DateTimeOffset at,
         NasdaqProtectionSource source, string accountScope, decimal remainingDirectionalLots, NasdaqProtectionEvidenceWindow capacity)
     {
         var observed = input.Evidence.At(at, source.Provider, source.Symbol, input.Qualification);
         var basis = input.Qualification?.MonetarySpecificationBasisSha256;
         if (observed.Input?.Specification is not { } spec || spec.Source != source ||
-            observed.Capture?.Monetary.Instrument is not { CalculationMode: "SYMBOL_CALC_MODE_CFDINDEX" } instrument ||
+            observed.Capture?.Monetary.Instrument is not { } instrument || !SupportsLinearProfit(instrument.CalculationMode) ||
             basis is not { Length: 64 } || basis.Any(c => c is not (>= '0' and <= '9' or >= 'a' and <= 'f')) ||
             string.IsNullOrWhiteSpace(accountScope) || !capacity.IsUsableAt(at) || remainingDirectionalLots < 0 ||
             (instrument.VolumeLimit > 0 && remainingDirectionalLots > instrument.VolumeLimit)) return null;
@@ -145,7 +148,7 @@ public static class NasdaqDemoExecutionCosts
     internal static bool ValidContractAt(NasdaqDemoContract c, DateTimeOffset at) =>
         c.Source.Provider.Value == "oanda-global-markets-mt5-demo" && c.Source.Symbol.Value == "US100" &&
             c.Source.Server == "OANDA_Global-Demo-1" && !string.IsNullOrWhiteSpace(c.AccountScope) &&
-            c.CalculationMode == "SYMBOL_CALC_MODE_CFDINDEX" && Currency(c.AccountCurrency) && Currency(c.ProfitCurrency) &&
+            NasdaqDemoContract.SupportsLinearProfit(c.CalculationMode) && Currency(c.AccountCurrency) && Currency(c.ProfitCurrency) &&
             c.ContractSize > 0 && c.TickSize > 0 && c.TickValueProfit > 0 && c.TickValueLoss > 0 &&
             c.MinimumLots > 0 && c.LotStep > 0 && c.Window.IsUsableAt(at);
 

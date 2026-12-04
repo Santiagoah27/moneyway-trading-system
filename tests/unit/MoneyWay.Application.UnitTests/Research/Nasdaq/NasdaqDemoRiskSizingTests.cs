@@ -33,6 +33,33 @@ public sealed class NasdaqDemoRiskSizingTests
     }
 
     [Fact]
+    public void CfdLeverageSizesOneDollarOnTheObservedVolumeGridWithoutMarginEvidence()
+    {
+        var original = Request(false, 1m);
+        var quote = Mt5MonetaryInstrumentTests.LeverageSample(Cut, 99.8m, 100m);
+        var request = original with { Basis = NasdaqDemoSizingBasis.QualifiedQuote, Correlated = quote };
+        var unit = NasdaqDemoRiskSizing.Evaluate(request);
+        Assert.Equal(.10m, unit.AdmissibleLots);
+        Assert.Equal(1m, unit.ModeledRisk);
+        Assert.Equal("StopOnlyCostsUnknown", unit.Status);
+        Assert.False(unit.MarginCapApplied);
+        Assert.False(unit.ExecutionReady);
+
+        var lower = NasdaqDemoRiskSizing.Evaluate(request with { Allowance = request.Allowance with { Budget = .95m } });
+        Assert.Equal(.095m, lower.TheoreticalLots);
+        Assert.Equal(.09m, lower.AdmissibleLots);
+        Assert.Equal(.90m, lower.ModeledRisk);
+        Assert.Equal("MinimumVolumeExceedsBudgetOrCapacity", NasdaqDemoRiskSizing.Evaluate(
+            request with { Allowance = request.Allowance with { Budget = .09m } }).Status);
+        Assert.Null(NasdaqDemoRiskSizing.Evaluate(request with { ObservedRemainingDirectionalLots = -1m }).AdmissibleLots);
+        Assert.Null(NasdaqDemoRiskSizing.Evaluate(request with { Correlated = quote with { Qualification = null } }).AdmissibleLots);
+        Assert.Null(NasdaqDemoRiskSizing.Evaluate(request with
+        {
+            Correlated = quote with { Qualification = quote.Qualification! with { QualificationAvailableByUtc = Cut.AddTicks(1) } }
+        }).AdmissibleLots);
+    }
+
+    [Fact]
     public void ExactGridCostsAndHypotheticalGapAreExplicit()
     {
         var request = Request(false, 45m);

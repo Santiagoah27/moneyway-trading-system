@@ -83,9 +83,10 @@ public sealed class Mt5MonetaryInstrumentTests
         NasdaqDemoContract.FromCorrelated(input, Entry, Source, "test", remaining, Capacity);
 
     internal static Mt5CorrelatedExecutionInput Sample(DateTimeOffset at, Action<JsonObject>? after = null,
-        Action<JsonObject>? beforeAndAfter = null, decimal bid = 100m, decimal ask = 101m)
+        Action<JsonObject>? beforeAndAfter = null, decimal bid = 100m, decimal ask = 101m,
+        decimal tick = .25m, decimal point = .5m, int stops = 2)
     {
-        var input = Mt5CorrelatedExecutionEvidenceTests.Fixture(at, bid, ask, change: response =>
+        var input = Mt5CorrelatedExecutionEvidenceTests.Fixture(at, bid, ask, tick, point, stops, change: response =>
         {
             var extension = response["execution_evidence"]!;
             var first = Phase(1005);
@@ -98,6 +99,20 @@ public sealed class Mt5MonetaryInstrumentTests
         });
         return input with { Qualification = input.Qualification! with { MonetarySpecificationBasisSha256 = new string('d', 64) } };
     }
+
+    internal static Mt5CorrelatedExecutionInput LeverageSample(DateTimeOffset at, decimal bid, decimal ask) =>
+        Sample(at, bid: bid, ask: ask, tick: .1m, point: .1m, stops: 5, beforeAndAfter: phase =>
+        {
+            phase["calculation_mode"]!["value"] = "SYMBOL_CALC_MODE_CFDLEVERAGE";
+            phase["contract_size"]!["value"] = "1";
+            phase["tick_value_profit"]!["value"] = "0.10";
+            phase["tick_value_loss"]!["value"] = "0.10";
+            phase["account_currency"]!["value"] = "USD";
+            phase["volume_min"]!["value"] = "0.01";
+            phase["volume_max"]!["value"] = "300";
+            phase["volume_step"]!["value"] = "0.01";
+            phase["volume_limit"]!["value"] = "1000";
+        });
 
     private static JsonObject Phase(int time)
     {

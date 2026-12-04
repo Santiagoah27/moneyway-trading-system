@@ -34,6 +34,46 @@ public sealed class NasdaqDemoExecutionCostsTests
     }
 
     [Fact]
+    public void CfdLeveragePreservesCreditAndDebitCurrencyConversion()
+    {
+        var input = Evidence();
+        var converted = input with
+        {
+            Contract = input.Contract with { CalculationMode = "SYMBOL_CALC_MODE_CFDLEVERAGE", ProfitCurrency = "EUR" },
+            EntryConversion = new("demo", "EUR", "USD", 1.2m, 1.3m, Window(Entry)),
+            ExitConversion = new("demo", "EUR", "USD", 1.4m, 1.5m, Window(Exit))
+        };
+        Assert.Equal(-3m, NasdaqDemoExecutionCosts.Evaluate(Outcome(), Cut, converted).FillProfit);
+        Assert.Equal(2.8m, NasdaqDemoExecutionCosts.Evaluate(Outcome(), Cut,
+            converted with { ExitFill = converted.ExitFill! with { Price = 103m } }).FillProfit);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void CfdLeverageUsesExecutableSidesAtFractionalVolume(bool sell, bool profitable)
+    {
+        const decimal price = 26795m;
+        var open = Mt5MonetaryInstrumentTests.LeverageSample(Entry, sell ? price : price - .2m, sell ? price + .2m : price);
+        open = open with { Qualification = open.Qualification! with { SpecificationValidUntilUtc = Cut.AddSeconds(1) } };
+        var exitPrice = price + (sell == profitable ? -4m : 4m);
+        var close = Mt5MonetaryInstrumentTests.LeverageSample(Exit, sell ? exitPrice - .2m : exitPrice,
+            sell ? exitPrice : exitPrice + .2m);
+        var contract = NasdaqDemoContract.FromCorrelated(open, Entry, Source, "demo", .5m, Window(Entry))!;
+        Assert.Equal("SYMBOL_CALC_MODE_CFDLEVERAGE", contract.CalculationMode);
+        var row = Outcome(sell) with { EntryPrice = price, Stop = sell ? price + 10m : price - 10m, ExitPrice = exitPrice };
+        var input = new NasdaqDemoCostEvidence(contract, .13m, open, close);
+        var measured = NasdaqDemoExecutionCosts.Evaluate(row, Cut, input);
+        Assert.Equal(1.30m, measured.InitialRisk);
+        Assert.Equal(profitable ? .52m : -.52m, measured.QuoteProfit);
+        Assert.Null(measured.Outcome.NetR);
+        var future = close with { Qualification = close.Qualification! with { QualificationAvailableByUtc = Exit.AddTicks(1) } };
+        Assert.Null(NasdaqDemoExecutionCosts.Evaluate(row, Cut, input with { ExitQuote = future }).QuoteProfit);
+    }
+
+    [Fact]
     public void MissingOrLateEvidenceNeverSubstitutesZeroOrReplacesAnEarlierResult()
     {
         var row = Outcome();
