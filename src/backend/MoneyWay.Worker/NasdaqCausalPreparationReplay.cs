@@ -18,6 +18,8 @@ internal sealed record NasdaqCausalPreparationResult(string Status, string? Reas
     public bool CanonicalReady => false;
     public bool CanonicalAdmissionPermitted => false;
     public bool OperationalSignal => false;
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NasdaqProspectiveDecisionResearch? DecisionConsumer { get; init; }
 }
 
 internal static class NasdaqCausalPreparationReplay
@@ -33,7 +35,11 @@ internal static class NasdaqCausalPreparationReplay
         if (window.PreparationUtc is not { } preparation || window.EventBogota is not { } local ||
             DateOnly.FromDateTime(local.DateTime) != shadow.DeclaredDevelopmentDate)
             return Block("InvalidDecisionDateOrClock");
-        if (decision < preparation || decision >= window.Candidate!.StartUtc)
+        var downstream = request.DecisionConsumer is not null;
+        if (downstream && request.DecisionConsumer!.Version != NasdaqProspectiveDecisionConsumer.Version)
+            return Block("UnsupportedProspectiveDecisionPolicy");
+        if (decision < preparation || (!downstream && decision >= window.Candidate!.StartUtc) ||
+            (downstream && (decision < window.Candidate!.StartUtc || decision >= window.Candidate.EndUtc)))
             return Block("OnlyPreparationDecisionsSupported");
         if (request.CausalPolicy is not { MaximumValidityMs: > 0, MaximumDriftPpm: >= 0 and <= 1_000_000 } policy ||
             request.HostDeviationBudgetMs is < 0 or > 60_000 ||
@@ -63,6 +69,11 @@ internal static class NasdaqCausalPreparationReplay
                 (pair.Second.Before - pair.First.After).TotalMilliseconds >= policy.MaximumValidityMs))
             return Block("CalibrationContinuityGap");
         var labelsThroughCut = shadow.DiscoveryPrefix.OrderBy(row => row.Sequence).ToArray();
+        if (downstream && (!labelsThroughCut.SequenceEqual(shadow.DiscoveryPrefix) ||
+            labelsThroughCut.Select(row => row.Sequence).Distinct().Count() != labelsThroughCut.Length ||
+            labelsThroughCut.Any(row => row.Sequence > shadow.Boundary.Sequence ||
+                row.ObservedAtHostUtcCandidate.AddMilliseconds(request.HostDeviationBudgetMs) > decision)))
+            return Block("DecisionReceiptOrderInvalid");
         if (labelsThroughCut.Zip(labelsThroughCut.Skip(1)).Any(pair =>
                 (pair.Second.ObservedAtHostUtcCandidate - pair.First.ObservedAtHostUtcCandidate).TotalMilliseconds >=
                     policy.MaximumValidityMs))
@@ -81,7 +92,7 @@ internal static class NasdaqCausalPreparationReplay
         var sessions = new NasdaqSessionLiquidityCalculator();
         var windows = sessions.CalculateExplicitSessions(new(Provider, Symbol, h1, []), shadow.DeclaredDevelopmentDate, decision);
         var boundaries = request.Boundaries.Concat(windows.SelectMany(session => new[] { session.StartUtc, session.EndUtc }))
-            .Append(preparation).ToArray();
+            .Append(preparation).Concat(downstream ? [window.Candidate!.StartUtc, window.Candidate.EndUtc] : []).ToArray();
         var discoveries = shadow.DiscoveryPrefix.ToDictionary(row => row.Sequence);
         var rows = cut.Samples.Where(sample => sample.Timeframe is "H4" or "H1").Select(Project).OfType<Candle>().ToArray();
         if (rows.GroupBy(row => row.Timeframe).Any(group =>
@@ -100,6 +111,15 @@ internal static class NasdaqCausalPreparationReplay
         var h1Complete = actualSessions.All(session => session.IsComplete);
         if (!h4Complete && !h1Complete)
             return Result("Abstained", "RequiredWarmupOrBoundaryEvidenceUnavailable", []);
+
+        if (downstream)
+        {
+            var evaluation = NasdaqProspectiveDecisionConsumer.Evaluate(decision, shadow.DeclaredDevelopmentDate,
+                window.Candidate!, windows.Single(session => session.Session == "London").StartUtc,
+                request.DecisionConsumer!, series, h4Complete ? h4Start : null, h1Complete, cut, discoveries, Project,
+                offset, uncertainty, request.HostDeviationBudgetMs);
+            return Result(evaluation.Status, evaluation.Reason, []) with { DecisionConsumer = evaluation };
+        }
 
         // There are no trading-window decisions in this invocation. This is the frozen
         // preparation research on the receipt-visible synchronized sources.
@@ -121,7 +141,7 @@ internal static class NasdaqCausalPreparationReplay
             var close = open + NasdaqEvidenceCoverage.Duration(frame);
             var radius = (double)uncertainty;
             var availableBy = discovery.ObservedAtHostUtcCandidate.AddMilliseconds(request.HostDeviationBudgetMs);
-            var cutoff = frame == NasdaqEvidenceCoverage.Timeframes["H4"] ? preparation : decision;
+            var cutoff = frame == NasdaqEvidenceCoverage.Timeframes["H4"] || (downstream && frame == h1) ? preparation : decision;
             if (open.AddMilliseconds(-radius) < supportStart || close.AddMilliseconds(radius) > cutoff ||
                 availableBy > cutoff || close.AddMilliseconds(radius) > discovery.ObservedAtHostUtcCandidate.AddMilliseconds(-request.HostDeviationBudgetMs) ||
                 (uncertainty > 0 && boundaries.Any(boundary => Math.Abs((boundary - open).TotalMilliseconds) <= radius ||

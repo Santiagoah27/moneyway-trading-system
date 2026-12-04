@@ -4,6 +4,9 @@ namespace MoneyWay.Application.Research.Nasdaq;
 
 public sealed record NasdaqReservationExecutionEvidence(NasdaqProtectionQuote Quote, NasdaqProtectionSpecification Specification);
 
+public sealed record NasdaqProspectiveProtectionReview(string Profile, string Status, M5StructuralPivot? Pivot = null,
+    NasdaqProtectionFeasibilityAssessment? Execution = null);
+
 public sealed record NasdaqReservationEvent(NasdaqResearchSimulationOutcome Outcome, bool EligibleAtModeledEntry,
     string EligibilityReason, bool RejectedBeforeReservation, NasdaqProtectionFeasibilityAssessment? ExecutionFeasibility);
 
@@ -36,6 +39,30 @@ public static class NasdaqSessionAttemptReservationV2
     public const string CandidateId = "EXP-NQ-SESSION-ATTEMPT-RESERVATION-V2";
     private static readonly Timeframe M1 = new(1, TimeframeUnit.Minute);
     private static readonly Timeframe M5 = new(5, TimeframeUnit.Minute);
+
+    public static IReadOnlyList<NasdaqProspectiveProtectionReview> ReviewProspective(NasdaqDownstreamGeometry geometry,
+        CandleSeries m5, DateTimeOffset asOfUtc, bool fvgPassed, Mt5CorrelatedExecutionInput? correlated)
+    {
+        return geometry.Stops.Select(Review).ToArray();
+
+        NasdaqProspectiveProtectionReview Review(M5StructuralStopObservation stop)
+        {
+            var profile = stop.Profile.Id;
+            if (!fvgPassed) return new(profile, "RequiredContinuationFvgUnavailableAtRealignment");
+            if (stop.AsOfUtc > asOfUtc) return new(profile, "SetupNotYetObservable");
+            if (NasdaqActiveStructuralStop.Select(stop, m5) is not { } pivot)
+                return new(profile, "ActiveProtectiveStopUnavailable");
+            var buy = stop.Direction == M5FvgDirection.Bullish;
+            var rejection = CheckStop(pivot, buy, stop.AsOfUtc, m5, asOfUtc);
+            if (rejection is not null) return new(profile, rejection, pivot);
+            var evidence = correlated?.Evidence.At(asOfUtc, m5.ProviderId, m5.Symbol, correlated.Qualification);
+            var assessment = evidence?.Input is { } input
+                ? NasdaqExecutableStructuralProtection.AssessExecution(asOfUtc, buy, pivot.Price,
+                    buy ? input.Quote.Ask : input.Quote.Bid, input.Quote, input.Specification)
+                : new(NasdaqProtectionFeasibilityStatus.EvidenceUnavailable, evidence?.Reason ?? "DecisionQuoteUnavailable");
+            return new(profile, "ActiveProtectionObserved", pivot, assessment);
+        }
+    }
 
     private sealed record EntryAssessment(NasdaqResearchSimulationOutcome Setup, NasdaqResearchSimulationOutcome Assessed,
         NasdaqProtectionFeasibilityAssessment? Feasibility)
@@ -116,13 +143,16 @@ public static class NasdaqSessionAttemptReservationV2
     }
 
     private static string? CheckStop(NasdaqResearchTradeSimulation.Setup candidate, CandleSeries m5, DateTimeOffset entryAt)
+        => CheckStop(candidate.SelectedStop, candidate.Outcome.Direction == M5FvgDirection.Bullish,
+            candidate.Outcome.AvailableAtUtc, m5, entryAt);
+
+    private static string? CheckStop(M5StructuralPivot? pivot, bool buy, DateTimeOffset signal, CandleSeries m5,
+        DateTimeOffset entryAt)
     {
-        var signal = candidate.Outcome.AvailableAtUtc;
-        if (candidate.SelectedStop is not { } pivot || pivot.ConfirmedAtUtc > signal)
+        if (pivot is null || pivot.ConfirmedAtUtc > signal)
             return "ConfirmedProtectiveStopUnavailable";
         var closed = m5.Candles.TakeWhile(candle => candle.CloseTimeUtc <= entryAt).ToArray();
-        if (NasdaqActiveStructuralStop.FirstAdverseClose(closed, pivot,
-                candidate.Outcome.Direction == M5FvgDirection.Bullish) is not null)
+        if (NasdaqActiveStructuralStop.FirstAdverseClose(closed, pivot, buy) is not null)
             return "SelectedProtectiveStopInvalidated";
         if (!closed.Any(candle => candle.OpenTimeUtc == pivot.ExtremeOpenUtc && candle.CloseTimeUtc == pivot.ExtremeCloseUtc &&
             (pivot.Kind == M5StructuralPivotKind.Low ? candle.Low : candle.High) == pivot.Price) ||

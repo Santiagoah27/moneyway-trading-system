@@ -218,6 +218,59 @@ Supply a previously declared basis or retain the abstention. Plan
 decision. The current-day capture alone cannot supply causally mapped
 history from D-2 16:00 (H4) or D-1 17:00 (Asia/London H1). The consumer
 returns independent results per arm when that arm's full warm-up and
-decision boundaries are supported. Its current strategy integration is
-preparation only. M5/M1 trading decisions and simulated fills stay
-unevaluated.
+decision boundaries are supported.
+
+## Causal prospective decision consumer V1
+
+With an owner-approved ADR 0032 basis declared before calibration, opt in
+to in-window research decisions by adding this field to the clock request
+and rehashing the exact request bytes:
+
+```powershell
+$body.decision_consumer = @{
+    version = 'nasdaq-causal-receipt-decision-v1'
+    require_continuation_fvg = $false
+}
+# Add to the Shadow command:
+# --clock-request $request --clock-request-sha256 $requestHash --replay-decision-utc $decisionUtc
+```
+
+Set `require_continuation_fvg` explicitly. Set it to `true` only for the
+existing required-continuation comparison. The report keeps the H1 control,
+the H4 directional profiles and the existing H4 scenario comparison
+separate. It identifies the visible M5/M1 progression and branch-specific
+FVG evidence, and links it to the first verified usable receipt and probe
+per admitted candle. A nominal signal time and the actual evaluation cut
+are reported separately. A later receipt can only affect a later cut.
+
+Before the next prospective session, qualify the clock interval from the
+start of the required warm-up and preserve a continuous anchored receipt
+journal. Within that same verified scope, acquire two separately authorized
+preparation calibration captures with distinct nonces before 08:00 Bogotá.
+Each needs its verified, already observed first usable M1 receipt and a
+declared validity, drift and host deviation basis. Start earlier if those
+two captures alone cannot cover the warm-up. The existing exact H4
+preparation close and required Asia/London boundary memberships still
+apply. An uncertainty interval that straddles a required boundary or a
+missing lower-timeframe candle causes abstention. Clock and receipt
+continuity are checked again at each actual cut.
+
+Evaluate at a cut inside the existing trading window against the receipt
+prefix observable then. To verify the first authentic positive case,
+preserve preparation, the first in-window cut containing the candidate,
+and a later independent cut. Repeat the first in-window command on the
+same pins and confirm report hash equality. Confirm that the later cut
+cannot add evidence to the first evaluation.
+
+An optional `quote` inside `decision_consumer` takes `realignment_id`,
+`evidence`, `response`, `review_basis` and the existing `qualification`
+record. Each file is pinned by path and SHA-256. Use a previously reviewed
+basis supporting availability, source, and applicability at the exact
+later decision cut, if a quote arrives after the nominal signal. The
+reader uses existing temporal qualification and structural protection
+checks. Capturing a quote or supplying a hash alone does not establish its
+applicability. Review uses the quote's executable side as a reference
+price. It does not model a fill or reserve the session slot. The existing
+V2 reservation requires a causally eligible entry, and this version
+declares no prospective entry-timing model. Simulated entry and verified
+NetR remain unevaluated. Canonical and operational flags stay false.

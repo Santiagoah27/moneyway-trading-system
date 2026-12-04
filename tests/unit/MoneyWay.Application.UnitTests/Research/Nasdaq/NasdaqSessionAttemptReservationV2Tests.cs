@@ -208,6 +208,25 @@ public sealed class NasdaqSessionAttemptReservationV2Tests
 
         var expected = Assert.Single(NasdaqResearchTradeSimulation.ExecuteNextBarOpen(comparison, m1));
         var report = NasdaqSessionAttemptReservationV2.Compare(comparison, m1, m5, nextBarOpen: true);
+        var observed = NasdaqSessionAttemptReservationV2.ReviewProspective(geometry, m5, Start, true,
+            Mt5CorrelatedExecutionEvidenceTests.Fixture(Start));
+        Assert.All(observed, row =>
+        {
+            Assert.Equal("ActiveProtectionObserved", row.Status);
+            Assert.Equal("pivot-first", row.Pivot!.Id);
+            Assert.Equal(NasdaqProtectionFeasibilityStatus.FeasibleUnderObservedConstraints, row.Execution!.Status);
+        });
+        Assert.All(NasdaqSessionAttemptReservationV2.ReviewProspective(geometry, m5, Start, true, null), row =>
+            Assert.Equal(NasdaqProtectionFeasibilityStatus.EvidenceUnavailable, row.Execution!.Status));
+        Assert.All(NasdaqSessionAttemptReservationV2.ReviewProspective(geometry, m5, Start, false, null), row =>
+            Assert.Equal("RequiredContinuationFvgUnavailableAtRealignment", row.Status));
+        Assert.All(NasdaqSessionAttemptReservationV2.ReviewProspective(geometry, m5, Start, true,
+            Mt5CorrelatedExecutionEvidenceTests.Fixture(Start.AddMinutes(1))), row =>
+            Assert.Equal("ExecutionQualificationNotYetObservable", row.Execution!.Reason));
+        var visibleM5 = new CandleSeries(Source.Provider, Source.Symbol, M5, m5.Candles.TakeWhile(bar => bar.CloseTimeUtc <= Start));
+        Assert.Equal(JsonSerializer.Serialize(observed), JsonSerializer.Serialize(
+            NasdaqSessionAttemptReservationV2.ReviewProspective(geometry, visibleM5, Start, true,
+                Mt5CorrelatedExecutionEvidenceTests.Fixture(Start))));
         var actual = Assert.Single(report.Arms);
         Assert.False(report.IndependentDatasetQualified);
         Assert.False(report.CanonicalAdmissionPermitted);

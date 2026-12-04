@@ -87,6 +87,67 @@ public sealed class NasdaqProspectiveClockResearchTests
         Assert.Equal("RequiredWarmupOrBoundaryEvidenceUnavailable", NasdaqCausalPreparationReplay.Evaluate(prep,
             request with { CausalPolicy = policy with { MaximumDriftPpm = 1 } }, shadow, journal, points).Reason);
 
+        var decision = prep.AddMinutes(36);
+        var decisionReceipt = new Mt5LocalReceiptLabel(cutoff.Sequence + 1, new string('a', 64), decision);
+        journal = [.. journal, new(decisionReceipt, (decision - begin.AddMinutes(-1)).Ticks * 100)];
+        var decisionBoundary = new Mt5ReceiptPrefixBoundary(decisionReceipt.Sequence, decisionReceipt.Sha256);
+        var london = result.H1Sessions.Single(session => session.Session == "London").StartUtc;
+        var lower = new[] { 1, 5 }.SelectMany(period =>
+            Enumerable.Range(0, (int)(decision - london).TotalMinutes / period)
+                .Select(index => Sample($"M{period}", london.AddMinutes(index * period), decision, 100))).ToArray();
+        var postPreparation = shadow with
+        {
+            Boundary = decisionBoundary,
+            DiscoveryPrefix = journal.Select(row => row.Receipt).ToArray(),
+            Evidence = shadow.Evidence with
+            {
+                Boundary = decisionBoundary, CutLocalReceiptClockLabel = decision,
+                Samples = [.. shadow.Evidence.Samples, .. lower]
+            }
+        };
+        var downstream = request with
+        {
+            Through = decision.AddMinutes(10),
+            DecisionConsumer = new(NasdaqProspectiveDecisionConsumer.Version, false)
+        };
+        var evaluated = NasdaqCausalPreparationReplay.Evaluate(decision, downstream, postPreparation, journal, points);
+        Assert.Equal("ResearchDecisionEvaluated", evaluated.Status);
+        var diagnostic = Assert.IsType<NasdaqProspectiveDecisionResearch>(evaluated.DecisionConsumer);
+        Assert.Equal(decision, diagnostic.AsOfUtc);
+        Assert.Equal(7, diagnostic.Arms.Count);
+        Assert.Contains(diagnostic.Prefix, row => row.Timeframe == "M1" && row.NominalClose == decision &&
+            row.AvailableBy == decision && row.ReceiptSha256 == decisionReceipt.Sha256);
+        Assert.Equal("NotEvaluated_NoApprovedProspectiveEntryTiming", diagnostic.SimulatedEntry);
+        Assert.Null(diagnostic.NetR);
+        Assert.False(diagnostic.CanonicalAdmissionPermitted);
+        Assert.False(diagnostic.OperationalSignal);
+        Assert.Equal("ReceiptCutNotObservableAtDecision", NasdaqCausalPreparationReplay.Evaluate(
+            decision.AddSeconds(-1), downstream, postPreparation, journal, points).Reason);
+        Assert.Equal("LowerTimeframeAvailabilityGapOrAmbiguousBoundary", NasdaqCausalPreparationReplay.Evaluate(
+            decision, downstream, postPreparation with
+            {
+                Evidence = postPreparation.Evidence with { Samples = postPreparation.Evidence.Samples.Except([lower[1]]).ToArray() }
+            }, journal, points).Reason);
+        Assert.Equal("DecisionReceiptOrderInvalid", NasdaqCausalPreparationReplay.Evaluate(decision, downstream, postPreparation with
+        {
+            DiscoveryPrefix = postPreparation.DiscoveryPrefix.Reverse().ToArray()
+        }, journal, points).Reason);
+        Assert.Equal("DecisionReceiptOrderInvalid", NasdaqCausalPreparationReplay.Evaluate(decision, downstream, postPreparation with
+        {
+            DiscoveryPrefix = [.. postPreparation.DiscoveryPrefix, decisionReceipt]
+        }, journal, points).Reason);
+        var future = decision.AddMinutes(1);
+        var futureReceipt = new Mt5LocalReceiptLabel(decisionReceipt.Sequence + 1, new string('b', 64), future);
+        journal = [.. journal, new(futureReceipt, (future - begin.AddMinutes(-1)).Ticks * 100)];
+        Assert.Equal(JsonSerializer.Serialize(evaluated), JsonSerializer.Serialize(NasdaqCausalPreparationReplay.Evaluate(
+            decision, downstream, postPreparation with
+            {
+                Evidence = postPreparation.Evidence with
+                {
+                    Samples = [.. postPreparation.Evidence.Samples, Sample("M1", decision, future, 999)]
+                }
+            }, journal, [.. points, futurePoint])));
+
         Mt5ReceiptCutSample Sample(string frame, DateTimeOffset open, DateTimeOffset received, int high)
         {
             var label = Label(received);

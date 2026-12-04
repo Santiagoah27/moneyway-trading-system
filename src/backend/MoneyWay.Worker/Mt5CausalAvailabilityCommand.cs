@@ -241,6 +241,8 @@ public sealed class Mt5CausalAvailabilityCommand
         IReadOnlyList<NasdaqResearchClockLabel> journal, string source, string path, TextWriter output, DateTimeOffset? replayDecision,
         DateOnly? earliestPointDate)
     {
+        if (request.DecisionConsumer is not null && (request.CausalPolicy is null || replayDecision is null))
+            throw new ArgumentException("The prospective decision consumer requires a causal policy and a replay decision cutoff.");
         if (request.CausalPolicy is not null && replayDecision is { } at)
         {
             var points = new List<NasdaqResearchClockPoint>();
@@ -264,7 +266,7 @@ public sealed class Mt5CausalAvailabilityCommand
             var causalHash = WriteShadowReport(path, new { SourceDirectory = source, ClockRequestSha256 = requestHash,
                 shadow.Anchor, shadow.Boundary, ClockRequest = request, Decision = result });
             output.WriteLine(JsonSerializer.Serialize(new { Report = path, ReportSha256 = causalHash, result.Status, result.Reason }, Json));
-            return result.Status == "ResearchPreparationEvaluated" ? 0 : 3;
+            return result.Status is "ResearchPreparationEvaluated" or "ResearchDecisionEvaluated" ? 0 : 3;
         }
         NasdaqResearchClockAssessment assessment = new("Abstained", "InvalidOrUnboundClockEvidence", null, null, [], 0, []);
         try

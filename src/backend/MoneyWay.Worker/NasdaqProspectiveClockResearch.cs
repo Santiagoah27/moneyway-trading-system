@@ -11,7 +11,9 @@ namespace MoneyWay.Worker;
 internal sealed record NasdaqResearchClockRequest(DateTimeOffset From, DateTimeOffset Through,
     int HostDeviationBudgetMs, NasdaqEvidenceFile[] Sidecars, DateTimeOffset[] Boundaries,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    NasdaqCausalClockPolicy? CausalPolicy = null);
+    NasdaqCausalClockPolicy? CausalPolicy = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    NasdaqProspectiveDecisionPolicy? DecisionConsumer = null);
 internal sealed record NasdaqCausalClockPolicy(long MaximumValidityMs, decimal MaximumDriftPpm,
     DateTimeOffset DeclaredAtHostUtcCandidate, NasdaqEvidenceFile Basis);
 internal sealed record NasdaqResearchClockLabel(Mt5LocalReceiptLabel Receipt, long? MonotonicNs);
