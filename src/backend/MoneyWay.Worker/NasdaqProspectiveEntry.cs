@@ -14,10 +14,11 @@ internal sealed record NasdaqProspectiveEntryAttempt(NasdaqProspectiveEntryCut D
     NasdaqProspectiveQuoteBinding Quote, NasdaqProspectiveEntryRisk? Risk = null);
 
 internal sealed record NasdaqProspectiveEntryRequest(string Version, string Arm, string StopProfile, string TargetProfile,
-    DateTimeOffset DeclaredAtUtc, NasdaqEvidenceFile PolicyBasis, NasdaqProspectiveEntryAttempt[] Attempts);
+    DateTimeOffset DeclaredAtUtc, NasdaqEvidenceFile PolicyBasis, NasdaqProspectiveEntryAttempt[] Attempts,
+    NasdaqProspectiveExitRequest? Exit = null);
 
 internal sealed record NasdaqProspectiveEntryBasis(string Version, string Arm, string StopProfile, string TargetProfile,
-    DateTimeOffset DeclaredAtUtc, DateOnly DevelopmentDate, bool RequireContinuationFvg);
+    DateTimeOffset DeclaredAtUtc, DateOnly DevelopmentDate, bool RequireContinuationFvg, string? ExitVersion = null);
 
 internal sealed record NasdaqProspectiveEntryTrace(string EventId, NasdaqProspectiveEntryCut Decision,
     NasdaqProspectiveEntryCut Entry, string Status)
@@ -37,6 +38,10 @@ internal sealed record NasdaqProspectiveEntryTrace(string EventId, NasdaqProspec
     public NasdaqResearchSimulationOutcome? ModeledPosition { get; init; }
     public NasdaqDemoRiskSizingResult? Risk { get; init; }
     public NasdaqDemoCostResult? Cost { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public NasdaqDemoCostEvidence? Accounting { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int? ClockOffsetSeconds { get; init; }
 }
 
 internal sealed record NasdaqProspectiveEntryResult(string Version, string Arm, string StopProfile, string TargetProfile,
@@ -105,7 +110,11 @@ internal static class NasdaqProspectiveEntry
                 traces.Add(trace with
                 {
                     Status = "QuoteBasedModeledEntry", Risk = risk,
-                    Cost = NasdaqDemoExecutionCosts.Evaluate(position, cut.Key, evidence: null)
+                    Cost = NasdaqDemoExecutionCosts.Evaluate(position, cut.Key, evidence: null),
+                    Accounting = risk.AdmissibleLots is { } lots && attempt.Risk is { } limits &&
+                        NasdaqDemoContract.FromCorrelated(quote!, cut.Key, limits.Allowance.Source, limits.Allowance.AccountScope,
+                            limits.RemainingDirectionalLots, limits.Capacity) is { } contract
+                        ? new(contract, lots, EntryQuote: quote, EntryConversion: limits.Conversion) : null
                 });
             }
         }
@@ -183,7 +192,7 @@ internal static class NasdaqProspectiveEntry
             return (trace with
             {
                 EntryId = Hash(FormattableString.Invariant($"{decisionId}|{attempt.Entry.AsOfUtc:O}|{qualified.EvidenceSha256}|{qualified.BasisSha256}")),
-                ModeledPosition = position
+                ModeledPosition = position, ClockOffsetSeconds = offset
             }, quote);
         }
 

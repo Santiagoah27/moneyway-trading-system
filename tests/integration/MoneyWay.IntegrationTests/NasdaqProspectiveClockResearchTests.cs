@@ -136,6 +136,12 @@ public sealed class NasdaqProspectiveClockResearchTests
         {
             DiscoveryPrefix = [.. postPreparation.DiscoveryPrefix, decisionReceipt]
         }, journal, points).Reason);
+        var afterTradingWindow = prep.AddHours(4);
+        var exitScope = downstream with { Through = afterTradingWindow };
+        Assert.Equal("OutsideTradingWindow", NasdaqCausalPreparationReplay.Evaluate(afterTradingWindow, exitScope,
+            postPreparation, journal, points).Reason);
+        Assert.Equal("CausalClockAvailable", NasdaqCausalPreparationReplay.Evaluate(afterTradingWindow, exitScope,
+            postPreparation, journal, points, clockOnly: true).Status);
         var future = decision.AddMinutes(1);
         var futureReceipt = new Mt5LocalReceiptLabel(decisionReceipt.Sequence + 1, new string('b', 64), future);
         journal = [.. journal, new(futureReceipt, (future - begin.AddMinutes(-1)).Ticks * 100)];

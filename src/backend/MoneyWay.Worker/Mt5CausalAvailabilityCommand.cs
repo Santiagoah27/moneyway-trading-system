@@ -261,18 +261,46 @@ public sealed class Mt5CausalAvailabilityCommand
                     NasdaqEvidenceSources.ReadPinned(entry.PolicyBasis.Path, entry.PolicyBasis.Sha256),
                     new JsonSerializerOptions(Json) { RespectRequiredConstructorParameters = true });
                 if (basis != new NasdaqProspectiveEntryBasis(entry.Version, entry.Arm, entry.StopProfile, entry.TargetProfile,
-                    entry.DeclaredAtUtc, shadow.DeclaredDevelopmentDate, request.DecisionConsumer.RequireContinuationFvg))
+                    entry.DeclaredAtUtc, shadow.DeclaredDevelopmentDate, request.DecisionConsumer.RequireContinuationFvg, entry.Exit?.Version))
                     throw new ArgumentException("Entry policy basis does not match the research configuration.");
                 var frontier = new NasdaqProspectiveEntryCut(at, shadow.Boundary);
-                var result = NasdaqProspectiveEntry.Evaluate(entry, frontier, request.HostDeviationBudgetMs, Replay,
-                    (binding, cutoff) => NasdaqProspectiveDecisionConsumer.ReadQuote(binding, binding.RealignmentId, cutoff,
-                        request.HostDeviationBudgetMs));
-                var entryHash = WriteShadowReport(path, new { SourceDirectory = source, ClockRequestSha256 = requestHash,
-                    shadow.Anchor, Frontier = frontier, Entry = result });
-                output.WriteLine(JsonSerializer.Serialize(new { Report = path, ReportSha256 = entryHash, result.Status }, Json));
+                var result = NasdaqProspectiveEntry.Evaluate(entry, frontier, request.HostDeviationBudgetMs,
+                    (cut, quote) => Replay(cut, quote, clockOnly: false), ReadQuote);
+                object report;
+                var status = result.Status;
+                if (entry.Exit is { } exit)
+                {
+                    if (exit.Version != NasdaqProspectiveExit.Version || exit.Observations is null ||
+                        exit.Observations.Any(item => item is null || item.Cut?.Boundary is null ||
+                            item.Quote?.Evidence is null || item.Quote.Response is null))
+                        throw new ArgumentException("A versioned prospective exit request with pinned cuts and quote evidence is required.");
+                    var exitResult = NasdaqProspectiveExit.Evaluate(exit, result, frontier, request.HostDeviationBudgetMs,
+                        cut => Replay(cut, null, clockOnly: true), ReadQuote, ReadCoverage, ReadEvidence<NasdaqProspectiveExitCashEvidence>);
+                    report = new { SourceDirectory = source, ClockRequestSha256 = requestHash,
+                        shadow.Anchor, Frontier = frontier, Entry = result, Exit = exitResult };
+                    status = exitResult.Status;
+                }
+                else
+                {
+                    report = new { SourceDirectory = source, ClockRequestSha256 = requestHash,
+                        shadow.Anchor, Frontier = frontier, Entry = result };
+                }
+                var entryHash = WriteShadowReport(path, report);
+                output.WriteLine(JsonSerializer.Serialize(new { Report = path, ReportSha256 = entryHash, Status = status }, Json));
                 return result.ReservedAtUtc.HasValue ? 0 : 3;
 
-                NasdaqCausalPreparationResult? Replay(NasdaqProspectiveEntryCut cut, NasdaqProspectiveQuoteBinding? quote)
+                (Mt5CorrelatedExecutionInput? Input, string Status) ReadQuote(NasdaqProspectiveQuoteBinding binding, DateTimeOffset cutoff) =>
+                    NasdaqProspectiveDecisionConsumer.ReadQuote(binding, binding.RealignmentId, cutoff, request.HostDeviationBudgetMs);
+
+                NasdaqProspectiveExecutableRange? ReadCoverage(NasdaqEvidenceFile pin)
+                {
+                    var coverage = ReadEvidence<NasdaqProspectiveExecutableRange>(pin);
+                    return coverage?.SourceEvidence is { } sourceEvidence && ReadEvidence<NasdaqExecutableSidePrefixEvidence>(sourceEvidence) ==
+                        new NasdaqExecutableSidePrefixEvidence(coverage.Source, coverage.PriceSide, coverage.FromEntryUtc,
+                            coverage.ThroughNativeQuoteTimeMs, coverage.Low, coverage.High, Gaps: 0) ? coverage : null;
+                }
+
+                NasdaqCausalPreparationResult? Replay(NasdaqProspectiveEntryCut cut, NasdaqProspectiveQuoteBinding? quote, bool clockOnly)
                 {
                     if (!shadow.DiscoveryPrefix.Any(row => row.Sequence == cut.Boundary.Sequence &&
                         row.Sha256 == cut.Boundary.RecordSha256) || cut.AsOfUtc > at)
@@ -285,7 +313,7 @@ public sealed class Mt5CausalAvailabilityCommand
                     var cutShadow = NasdaqProspectiveShadowResearch.Evaluate(evidence, discoveries, shadow.DeclaredDevelopmentDate,
                         earliestPointDate);
                     return EvaluateCausal(request with { DecisionConsumer = request.DecisionConsumer with { Quote = quote, Entry = null } },
-                        cutShadow, labels, cut.AsOfUtc, earliestPointDate);
+                        cutShadow, labels, cut.AsOfUtc, earliestPointDate, clockOnly);
                 }
             }
             var resultAtCut = EvaluateCausal(request, shadow, journal, at, earliestPointDate);
@@ -324,7 +352,7 @@ public sealed class Mt5CausalAvailabilityCommand
     }
 
     private static NasdaqCausalPreparationResult EvaluateCausal(NasdaqResearchClockRequest request, NasdaqProspectiveShadowReport shadow,
-        IReadOnlyList<NasdaqResearchClockLabel> journal, DateTimeOffset at, DateOnly? earliestPointDate)
+        IReadOnlyList<NasdaqResearchClockLabel> journal, DateTimeOffset at, DateOnly? earliestPointDate, bool clockOnly = false)
     {
         var points = new List<NasdaqResearchClockPoint>();
         if (request.HostDeviationBudgetMs is >= 0 and <= 60_000 &&
@@ -343,7 +371,20 @@ public sealed class Mt5CausalAvailabilityCommand
                 points.Clear();
             }
         }
-        return NasdaqCausalPreparationReplay.Evaluate(at, request, shadow, journal, points);
+        return NasdaqCausalPreparationReplay.Evaluate(at, request, shadow, journal, points, clockOnly);
+    }
+
+    private static T? ReadEvidence<T>(NasdaqEvidenceFile pin)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<T>(NasdaqEvidenceSources.ReadPinned(pin.Path, pin.Sha256),
+                new JsonSerializerOptions(Json) { RespectRequiredConstructorParameters = true });
+        }
+        catch (Exception error) when (error is IOException or ArgumentException or InvalidOperationException or UnauthorizedAccessException or JsonException)
+        {
+            return default;
+        }
     }
 
     private static NasdaqResearchClockLabel[] ReadLabels(string path, string expectedHash, bool includeMonotonic)

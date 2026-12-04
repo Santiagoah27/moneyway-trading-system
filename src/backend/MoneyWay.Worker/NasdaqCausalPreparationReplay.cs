@@ -29,7 +29,7 @@ internal static class NasdaqCausalPreparationReplay
 
     internal static NasdaqCausalPreparationResult Evaluate(DateTimeOffset decision, NasdaqResearchClockRequest request,
         NasdaqProspectiveShadowReport shadow, IReadOnlyList<NasdaqResearchClockLabel> journal,
-        IReadOnlyList<NasdaqResearchClockPoint> points)
+        IReadOnlyList<NasdaqResearchClockPoint> points, bool clockOnly = false)
     {
         var window = NasdaqTradingWindowAlignment.Evaluate(decision, decision);
         if (window.PreparationUtc is not { } preparation || window.EventBogota is not { } local ||
@@ -38,8 +38,8 @@ internal static class NasdaqCausalPreparationReplay
         var downstream = request.DecisionConsumer is not null;
         if (downstream && request.DecisionConsumer!.Version != NasdaqProspectiveDecisionConsumer.Version)
             return Block("UnsupportedProspectiveDecisionPolicy");
-        if (decision < preparation || (!downstream && decision >= window.Candidate!.StartUtc) ||
-            (downstream && (decision < window.Candidate!.StartUtc || decision >= window.Candidate.EndUtc)))
+        if (decision < preparation || (!clockOnly && ((!downstream && decision >= window.Candidate!.StartUtc) ||
+            (downstream && (decision < window.Candidate!.StartUtc || decision >= window.Candidate.EndUtc)))))
             return Block(downstream ? "OutsideTradingWindow" : "OnlyPreparationDecisionsSupported");
         if (request.CausalPolicy is not { MaximumValidityMs: > 0, MaximumDriftPpm: >= 0 and <= 1_000_000 } policy ||
             request.HostDeviationBudgetMs is < 0 or > 60_000 ||
@@ -86,6 +86,9 @@ internal static class NasdaqCausalPreparationReplay
             return Block(fit.Reason ?? "ClockEstimateUnavailable");
         var uncertainty = error + decimal.Ceiling((decimal)(decision - available[0].After).TotalMilliseconds *
             policy.MaximumDriftPpm / 1_000_000m);
+        if (clockOnly)
+            return new("CausalClockAvailable", null, decision, offset, uncertainty, expiry,
+                available.Select(point => point.BindingReceipt!).DistinctBy(receipt => receipt.Sequence).ToArray(), [], [], []);
         var supportStart = request.From > available[0].After ? request.From : available[0].After;
         var h4Start = preparation.AddHours(-40);
         var h1 = NasdaqEvidenceCoverage.Timeframes["H1"];

@@ -310,9 +310,50 @@ directional capacity, and qualified monetary specifications. If the
 quote's reviewed basis also supports the monetary snapshot, its digest
 must match `monetary_specification_basis_sha256` in the qualification.
 Sizing and costs report their own evidence status and preserve the
-existing reservation policy. V1 leaves the simulated position incomplete.
-The frozen OHLC resolver starts at an M1 open and cannot reconstruct the
-portion of a minute after an arbitrary quote entry or the executable
-price side at exit. A future separately approved causal exit model and
-applicable cost evidence are required for simulated financial outcomes.
-Actual fill evidence remains separate.
+existing reservation policy. An entry-only replay leaves the simulated
+position incomplete.
+
+## Causal prospective exit V1
+
+For an approved research session, include
+`exit_version: "EXP-NQ-CAUSAL-PROSPECTIVE-EXIT-V1"` in the reviewed,
+hash-pinned entry policy basis. Add an `exit` object to the existing
+`entry` request with the same `version` and `observations`. Each
+observation has a `cut` and the existing `quote` binding for the reserved
+event. The cut and all availability times are explicit UTC. Reuse the
+same observer journal and anchor. Exit cuts may follow the trading window
+while covered by the same session and causal clock estimate.
+
+The research policy models a qualifying contact at the observed executable
+side price, using Bid for a BUY position and Ask for a SELL position. An
+adverse jump beyond SL uses the observed price. A favorable quote can
+also differ from the original TP. This price assumption needs approval
+for real prospective simulation. A quote is neither a fill nor evidence
+of the exact first crossing time.
+
+A sparse quotation can demonstrate a contact. Resolving the first
+threshold requires an independently reviewed executable-side range covering
+the entire prefix from modeled entry through the quote. Supply its pinned
+`coverage` file and `coverage_available_by_utc` only when supported by
+source evidence observable at the cut. The coverage JSON binds
+`entry_id`, `quote_evidence_sha256`, `through_native_quote_time_ms`,
+`from_entry_utc`, `available_by_utc`, `source`, `price_side`, `low`,
+`high`, `method: "ReviewedCompleteExecutableSideEnvelope"` and
+`source_evidence` (path and SHA-256). The source JSON must match
+`source`, `price_side`, `from_entry_utc`, `through_native_quote_time_ms`,
+`low`, `high` and have `gaps: 0`. It must substantiate those bounds
+with independently reviewable provenance. A digest checks integrity.
+Isolated CorrelatedTick records and candle receipts currently provide no
+complete executable-side range.
+
+With both thresholds possible, the result is ambiguous. With insufficient
+coverage or no qualifying contact, the position remains incomplete.
+The modeled exit leaves the initial risk and session reservation intact.
+The frozen OHLC outcome, quote R, quote monetary P&L and actual-fill
+P&L are separate. Optional `accounting` takes `available_by_utc` and
+an `evidence` pin for an independently reviewed accounting JSON with the
+same availability, `entry_id` and `exit_evidence_sha256`. It may contain
+existing `exit_conversion`, `entry_fill`, `exit_fill` and `cash_flows`
+contracts. Verified NetR requires the applicable monetary specifications,
+qualified fills, complete charges and conversion where required.
+The policy leaves all canonical and operational flags false.

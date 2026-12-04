@@ -64,7 +64,13 @@ public static class NasdaqDemoExecutionCosts
     };
 
     public static NasdaqDemoCostResult Evaluate(NasdaqResearchSimulationOutcome row, DateTimeOffset asOfUtc,
-        NasdaqDemoCostEvidence? evidence)
+        NasdaqDemoCostEvidence? evidence) => Evaluate(row, asOfUtc, evidence, prospectiveQuote: false);
+
+    public static NasdaqDemoCostResult EvaluateProspectiveQuote(NasdaqResearchSimulationOutcome row, DateTimeOffset asOfUtc,
+        NasdaqDemoCostEvidence? evidence) => Evaluate(row, asOfUtc, evidence, prospectiveQuote: true);
+
+    private static NasdaqDemoCostResult Evaluate(NasdaqResearchSimulationOutcome row, DateTimeOffset asOfUtc,
+        NasdaqDemoCostEvidence? evidence, bool prospectiveQuote)
     {
         var baseline = Baseline(row);
         if (row.ExitEvidenceCloseUtc is { } futureExit && futureExit > asOfUtc)
@@ -95,8 +101,9 @@ public static class NasdaqDemoExecutionCosts
                 (sign > 0 ? exitQuote.Bid - entryQuote.Ask : exitQuote.Ask - entryQuote.Bid), evidence.ExitConversion, exit);
             var opening = evidence.EntryFill;
             var closing = evidence.ExitFill;
+            var firstClosingTime = prospectiveQuote ? entry : exit - NasdaqResearchTradeSimulation.Minute;
             decimal? fill = ValidFill(opening, row.RealignmentId, evidence, entry, entry, asOfUtc) &&
-                ValidFill(closing, row.RealignmentId, evidence, exit - NasdaqResearchTradeSimulation.Minute, exit, asOfUtc) &&
+                ValidFill(closing, row.RealignmentId, evidence, firstClosingTime, exit, asOfUtc) &&
                 closing!.Window.ObservedAtUtc > opening!.Window.ObservedAtUtc
                 ? Account(sign * (closing.Price - opening.Price) * units, evidence.ExitConversion, closing.Window.ObservedAtUtc) : null;
 
