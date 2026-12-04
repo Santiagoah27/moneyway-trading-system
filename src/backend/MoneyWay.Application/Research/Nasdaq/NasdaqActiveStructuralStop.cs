@@ -19,8 +19,7 @@ public static class NasdaqActiveStructuralStop
         var visible = m5.Candles.TakeWhile(bar => bar.CloseTimeUtc <= observation.AsOfUtc).ToArray();
         var survivors = observation.ConfirmedSwings.Where(swing =>
             swing.Pivot.Kind == kind && swing.Pivot.ConfirmedAtUtc <= observation.AsOfUtc &&
-            !visible.Any(bar => bar.OpenTimeUtc >= swing.Pivot.ConfirmedAtUtc &&
-                (buy ? bar.Close < swing.Pivot.Price : bar.Close > swing.Pivot.Price)));
+            FirstAdverseClose(visible, swing.Pivot, buy) is null);
         var latest = EvaluateM5StructuralStopLossCandidateUseCase.Latest(survivors, relation);
         if (latest.Count != 1 || latest[0].Relation != relation)
             return null;
@@ -29,4 +28,8 @@ public static class NasdaqActiveStructuralStop
         return (buy ? pivot.Price < observation.CloseReference.Price : pivot.Price > observation.CloseReference.Price)
             ? pivot : null;
     }
+
+    internal static Candle? FirstAdverseClose(IEnumerable<Candle> closed, M5StructuralPivot pivot, bool buy) =>
+        closed.FirstOrDefault(bar => bar.OpenTimeUtc >= pivot.ConfirmedAtUtc &&
+            (buy ? bar.Close < pivot.Price : bar.Close > pivot.Price));
 }

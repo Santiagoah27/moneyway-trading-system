@@ -60,7 +60,7 @@ public static class NasdaqHistoricalTradeDecisionTrace
             return new(pivot, classification.Relation, stop.AsOfUtc,
                 observed.FirstOrDefault(c => PriceLevelTouchCalculator.ReachesCandle(c, pivot.Price,
                     buy ? PriceLevelDirection.Lower : PriceLevelDirection.Upper)),
-                observed.FirstOrDefault(c => buy ? c.Close < pivot.Price : c.Close > pivot.Price));
+                NasdaqActiveStructuralStop.FirstAdverseClose(observed, pivot, buy));
         }
     }
 }
