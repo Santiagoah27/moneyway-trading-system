@@ -219,6 +219,7 @@ try {
     }
     [pscustomobject]@{ Result = $result; Nonce = $nonce; RetainedDirectory = $target; EvidenceSHA256 = $ExpectedEvidenceSHA256
         ResponseSHA256 = $ExpectedResponseSHA256; RetentionManifestSHA256 = $manifestHash
+        ObservedRetainedAtHostUtcCandidate = [datetimeoffset]::UtcNow.ToString('o')
         NativeProgressionMilliseconds = $response.tick.time_msc - $response.baseline.time_msc
         Assessment = $assessment; ToolProvenance = $tools; CanonicalUtcConversionAuthorized = $false }
 } finally {

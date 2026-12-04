@@ -102,6 +102,16 @@ public sealed class Mt5CorrelatedExecutionEvidenceTests
     }
 
     [Fact]
+    public void AggregateBoundAdmitsExpandedReportAndKeepsStandaloneResponseBound()
+    {
+        Assert.Equal(Mt5ExecutionEvidenceStatus.TemporallyUnqualified, Fixture(At, evidenceLength: 41950).Evidence.CaptureDiagnostic.Status);
+        Assert.Equal(Mt5ExecutionEvidenceStatus.TemporallyUnqualified,
+            Fixture(At, evidenceLength: 65536, responseLength: 32768).Evidence.CaptureDiagnostic.Status);
+        Assert.Equal("CaptureHashOrSizeMismatch", Fixture(At, evidenceLength: 65537).Evidence.CaptureDiagnostic.Reason);
+        Assert.Equal("CaptureHashOrSizeMismatch", Fixture(At, responseLength: 32769).Evidence.CaptureDiagnostic.Reason);
+    }
+
+    [Fact]
     public void DelayedFutureExpiredAndWrongDecisionQualificationsProduceNoInputs()
     {
         var input = Fixture(At);
@@ -142,7 +152,8 @@ public sealed class Mt5CorrelatedExecutionEvidenceTests
     }
 
     internal static Mt5CorrelatedExecutionInput Fixture(DateTimeOffset decision, decimal bid = 99m, decimal ask = 100m,
-        decimal tick = .25m, decimal point = .5m, int stops = 2, Action<JsonObject>? change = null)
+        decimal tick = .25m, decimal point = .5m, int stops = 2, Action<JsonObject>? change = null,
+        int responseLength = 0, int evidenceLength = 0)
     {
         var nonce = new string('a', 64);
         var nativeMs = decision.AddHours(2).AddSeconds(-4).ToUnixTimeMilliseconds();
@@ -162,7 +173,7 @@ public sealed class Mt5CorrelatedExecutionEvidenceTests
                 ["spec_before"] = Specification(1000), ["spec_after"] = Specification(1007) }
         };
         change?.Invoke(response);
-        var responseBytes = Encoding.UTF8.GetBytes(response.ToJsonString());
+        var responseBytes = Serialize(response, responseLength);
         var responseHash = Hash(responseBytes);
         var evidence = new JsonObject
         {
@@ -172,8 +183,14 @@ public sealed class Mt5CorrelatedExecutionEvidenceTests
             ["response"] = response, ["bounds"] = new JsonObject { ["monotonic_frequency"] = 1000,
                 ["request_publish_before"] = Boundary(-5, 500), ["receipt_after"] = Boundary(-2, 3500) }
         };
-        var evidenceBytes = Encoding.UTF8.GetBytes(evidence.ToJsonString());
+        var evidenceBytes = Serialize(evidence, evidenceLength);
         var evidenceHash = Hash(evidenceBytes);
+
+        static byte[] Serialize(JsonObject json, int length)
+        {
+            var body = json.ToJsonString();
+            return Encoding.UTF8.GetBytes(length == 0 ? body : body.PadRight(length));
+        }
         return new(Mt5CorrelatedExecutionEvidence.Read(evidenceBytes, evidenceHash, responseBytes, responseHash),
             new(evidenceHash, responseHash, nonce, nativeMs, new string('c', 64), decision, decision.AddSeconds(-3),
                 decision.AddSeconds(-2), decision.AddSeconds(-1), decision.AddSeconds(10), decision.AddSeconds(10)));

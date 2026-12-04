@@ -25,9 +25,12 @@ function Assert-Mt5TickLocalPath([string]$Path) {
 
 function Read-Mt5TickFile([string]$Path, [switch]$Json, [switch]$Raw) {
     Assert-Mt5TickLocalPath $Path
+    $name = [IO.Path]::GetFileName($Path)
+    # The aggregate report embeds the expanded response and host diagnostics. Standalone artifacts retain their original limit.
+    $maximumBytes = if ($name -ceq 'evidence.json') { 64KB } else { 32KB }
     $stream = New-Object IO.FileStream($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
     try {
-        if ((-not $Raw -and $stream.Length -lt 1) -or $stream.Length -gt 32768) { throw 'invalid_diagnostic_file_size' }
+        if ((-not $Raw -and $stream.Length -lt 1) -or $stream.Length -gt $maximumBytes) { throw 'invalid_diagnostic_file_size' }
         $bytes = New-Object byte[] ([int]$stream.Length)
         $read = 0
         while ($read -lt $bytes.Length) {
@@ -37,7 +40,7 @@ function Read-Mt5TickFile([string]$Path, [switch]$Json, [switch]$Raw) {
         }
         $text = if ($Raw) { $null } else { (New-Object Text.UTF8Encoding($false, $true)).GetString($bytes) }
         $data = if ($Json) { $text | ConvertFrom-Json -ErrorAction Stop } else { $null }
-        [pscustomobject]@{ file_name = [IO.Path]::GetFileName($Path); sha256 = Get-Mt5TickHash $bytes; text = $text; data = $data }
+        [pscustomobject]@{ file_name = $name; sha256 = Get-Mt5TickHash $bytes; text = $text; data = $data }
     } finally { $stream.Dispose() }
 }
 

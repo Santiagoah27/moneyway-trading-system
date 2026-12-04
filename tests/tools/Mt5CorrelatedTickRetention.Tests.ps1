@@ -143,6 +143,44 @@ try {
         $s = NewFixture; $first = Import $s; $second = Import $s
         Check ($second.Result -eq 'already_retained' -and $first.RetentionManifestSHA256 -ceq $second.RetentionManifestSHA256)
     }
+    Case 'Expanded monetary report retains bytes above 32 KiB through the 64 KiB inclusive boundary' {
+        $s = NewFixture
+        $r = $s.Evidence.response
+        $reading = [pscustomobject]@{ before_ms = 210; after_ms = 210; ok = $true; error = 0; value = '0.1' }
+        $monetary = [ordered]@{ version = 1 }
+        $values = [ordered]@{ calculation_mode = 'SYMBOL_CALC_MODE_CFDLEVERAGE'; contract_size = '1'
+            tick_value_profit = '0.1'; tick_value_loss = '0.1'; profit_currency = 'USD'; account_currency = 'USD'
+            volume_min = '0.01'; volume_max = '300'; volume_step = '0.01'; volume_limit = '1000' }
+        foreach ($field in $values.GetEnumerator()) {
+            $monetary[$field.Key] = [pscustomobject]@{ before_ms = 210; after_ms = 210; ok = $true; error = 0; value = $field.Value }
+        }
+        $spec = [pscustomobject]@{ tick_size = $reading; point = $reading; stops_level = $reading; monetary = [pscustomobject]$monetary }
+        $r | Add-Member -NotePropertyName execution_evidence -NotePropertyValue ([pscustomobject]@{
+            version = 1; read_method = 'sequential_brackets'; quote_before_ms = 210; quote_after_ms = 210; spec_before = $spec; spec_after = $spec })
+        SaveJson (Join-Path $s.Source 'response.json') $r; Rebind $s
+        $path = Join-Path $s.Source 'evidence.json'
+        [IO.File]::AppendAllText($path, (' ' * (64KB - (Get-Item -LiteralPath $path).Length)))
+        $s.EvidenceHash = (Read-Mt5TickFile $path).sha256
+        $result = Import $s
+        Check ($result.Result -ceq 'retained')
+        Check ((Read-Mt5TickFile (Join-Path $result.RetainedDirectory 'evidence.json') -Raw).sha256 -ceq $s.EvidenceHash)
+        Check ((Import $s).Result -ceq 'already_retained')
+        $manifest = (Read-Mt5TickFile (Join-Path $result.RetainedDirectory 'retention.json') -Json).data
+        Check ((($manifest.original_host_observation_bounds | ConvertTo-Json -Depth 8 -Compress) -ceq ($s.Evidence.bounds | ConvertTo-Json -Depth 8 -Compress)))
+        Check ([datetimeoffset]::Parse($result.ObservedRetainedAtHostUtcCandidate) -ge [datetimeoffset]::Parse($manifest.reviewed_at_host_utc_candidate))
+        [IO.File]::AppendAllText($path, ' ')
+        $s.EvidenceHash = (Get-FileHash -LiteralPath $path).Hash.ToLowerInvariant()
+        Reject { Import $s }
+        Check ((Read-Mt5TickFile (Join-Path $result.RetainedDirectory 'evidence.json') -Raw).sha256 -ceq $result.EvidenceSHA256)
+    }
+    Case 'Standalone artifacts reject 32 KiB plus one byte before reading' {
+        $s = NewFixture
+        $path = Join-Path $s.Source 'response.json'
+        [IO.File]::AppendAllText($path, (' ' * (32KB - (Get-Item -LiteralPath $path).Length)))
+        Check ((Read-Mt5TickFile $path -Json).data.outcome -ceq 'captured')
+        [IO.File]::AppendAllText($path, ' ')
+        Reject { Read-Mt5TickFile $path -Raw }
+    }
     Case 'Optional execution extension is retained byte-for-byte and copied diagnostically to the sidecar' {
         $s = NewFixture; $r = $s.Evidence.response
         $reading = [pscustomobject]@{ before_ms = 210; after_ms = 210; ok = $true; error = 0; value = '0.25' }

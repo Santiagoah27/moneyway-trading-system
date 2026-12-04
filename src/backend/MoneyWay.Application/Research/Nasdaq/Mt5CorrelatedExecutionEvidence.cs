@@ -57,6 +57,8 @@ public sealed record Mt5CorrelatedExecutionInput(Mt5CorrelatedExecutionEvidence 
 /// <summary>Consumes the hash-pinned evidence and original response retained by the existing CorrelatedTick workflow.</summary>
 public sealed class Mt5CorrelatedExecutionEvidence
 {
+    private const int MaxEvidenceBytes = 64 * 1024;
+    private const int MaxResponseBytes = 32 * 1024;
     private static readonly NasdaqProtectionSource Source = new(new("oanda-global-markets-mt5-demo"), new("US100"), "OANDA_Global-Demo-1");
     private readonly Mt5ExecutionEvidenceResult captured;
 
@@ -70,7 +72,7 @@ public sealed class Mt5CorrelatedExecutionEvidence
     {
         if (evidenceBytes.IsEmpty || responseBytes.IsEmpty)
             return new(new(Mt5ExecutionEvidenceStatus.Unavailable, "CaptureArtifactMissing"));
-        if (evidenceBytes.Length > 32768 || responseBytes.Length > 32768 || !Matches(evidenceBytes, evidenceSha256) ||
+        if (evidenceBytes.Length > MaxEvidenceBytes || responseBytes.Length > MaxResponseBytes || !Matches(evidenceBytes, evidenceSha256) ||
             !Matches(responseBytes, responseSha256))
             return Invalid("CaptureHashOrSizeMismatch");
 
