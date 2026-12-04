@@ -81,14 +81,7 @@ internal sealed class NasdaqControlledRetrospectiveReplay(string root, Controlle
         return new(offset, cutoff, lanes);
     }
 
-    internal static ResearchOutcome Outcome(NasdaqResearchSimulationOutcome outcome) => outcome.Status switch
-    {
-        NasdaqResearchTradeStatus.TakeProfit or NasdaqResearchTradeStatus.StopLoss =>
-            new(outcome.RealignmentId, ResearchOutcomeState.Resolved, outcome.ExitEvidenceCloseUtc, outcome.GrossR),
-        NasdaqResearchTradeStatus.Incomplete => new(outcome.RealignmentId, ResearchOutcomeState.Incomplete),
-        NasdaqResearchTradeStatus.Unresolved => new(outcome.RealignmentId, ResearchOutcomeState.Ambiguous),
-        _ => new(outcome.RealignmentId, ResearchOutcomeState.Rejected)
-    };
+    internal static ResearchOutcome Outcome(NasdaqResearchSimulationOutcome outcome) => NasdaqDemoExecutionCosts.Baseline(outcome);
 
     private static ControlledLane[] EmptyLanes(DateOnly date, string reason) =>
         (from variant in NasdaqConsolidatedResearch.Variants
