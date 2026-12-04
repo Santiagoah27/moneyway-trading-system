@@ -130,23 +130,54 @@ string ReadDoubleProperty(ENUM_SYMBOL_INFO_DOUBLE property)
     return PropertyReading(before, after, ok, error, DoubleToString(value, -16));
 }
 
-string ReadStopLevel()
+string ReadIntegerProperty(ENUM_SYMBOL_INFO_INTEGER property)
 {
     long value = 0;
     ulong before = GetTickCount64();
     ResetLastError();
-    bool ok = SymbolInfoInteger(_Symbol, SYMBOL_TRADE_STOPS_LEVEL, value);
+    bool ok = SymbolInfoInteger(_Symbol, property, value);
     int error = GetLastError();
     ulong after = GetTickCount64();
-    return PropertyReading(before, after, ok, error, (string)value);
+    string raw = property == SYMBOL_TRADE_CALC_MODE ? EnumToString((ENUM_SYMBOL_CALC_MODE)value) : (string)value;
+    return PropertyReading(before, after, ok, error, raw);
+}
+
+string ReadCurrency(bool account)
+{
+    string value = "";
+    ulong before = GetTickCount64();
+    ResetLastError();
+    bool ok;
+    if(account) { value = AccountInfoString(ACCOUNT_CURRENCY); ok = StringLen(value) > 0; }
+    else ok = SymbolInfoString(_Symbol, SYMBOL_CURRENCY_PROFIT, value);
+    int error = GetLastError();
+    ulong after = GetTickCount64();
+    return PropertyReading(before, after, ok, error, value);
+}
+
+string ReadMonetaryProperties()
+{
+    string data = "{\"version\":1";
+    data += ",\"calculation_mode\":" + ReadIntegerProperty(SYMBOL_TRADE_CALC_MODE);
+    data += ",\"contract_size\":" + ReadDoubleProperty(SYMBOL_TRADE_CONTRACT_SIZE);
+    data += ",\"tick_value_profit\":" + ReadDoubleProperty(SYMBOL_TRADE_TICK_VALUE_PROFIT);
+    data += ",\"tick_value_loss\":" + ReadDoubleProperty(SYMBOL_TRADE_TICK_VALUE_LOSS);
+    data += ",\"profit_currency\":" + ReadCurrency(false);
+    data += ",\"account_currency\":" + ReadCurrency(true);
+    data += ",\"volume_min\":" + ReadDoubleProperty(SYMBOL_VOLUME_MIN);
+    data += ",\"volume_max\":" + ReadDoubleProperty(SYMBOL_VOLUME_MAX);
+    data += ",\"volume_step\":" + ReadDoubleProperty(SYMBOL_VOLUME_STEP);
+    data += ",\"volume_limit\":" + ReadDoubleProperty(SYMBOL_VOLUME_LIMIT) + "}";
+    return data;
 }
 
 string ReadExecutionProperties()
 {
     string tick_size = ReadDoubleProperty(SYMBOL_TRADE_TICK_SIZE);
     string point = ReadDoubleProperty(SYMBOL_POINT);
-    string stops_level = ReadStopLevel();
-    return "{\"tick_size\":" + tick_size + ",\"point\":" + point + ",\"stops_level\":" + stops_level + "}";
+    string stops_level = ReadIntegerProperty(SYMBOL_TRADE_STOPS_LEVEL);
+    return "{\"tick_size\":" + tick_size + ",\"point\":" + point + ",\"stops_level\":" + stops_level +
+        ",\"monetary\":" + ReadMonetaryProperties() + "}";
 }
 
 void Finish(string reason, bool success)
@@ -253,6 +284,7 @@ void OnTick()
     callback_count++;
     if(!CheckSession() || !armed) return;
     handler_ms = GetTickCount64();
+    long account_at_start = AccountInfoInteger(ACCOUNT_LOGIN);
     string before = ReadExecutionProperties();
     ulong quote_before = GetTickCount64();
     ResetLastError();
@@ -265,6 +297,8 @@ void OnTick()
     { cached_callbacks++; return; }
     string after = ReadExecutionProperties();
     if(!CheckSession()) return;
+    if(account_at_start <= 0 || AccountInfoInteger(ACCOUNT_LOGIN) != account_at_start)
+    { Finish("account_changed_or_unavailable", false); return; }
     execution_evidence = "{\"version\":1,\"read_method\":\"sequential_brackets\",\"quote_before_ms\":" +
         (string)quote_before + ",\"quote_after_ms\":" + (string)quote_after +
         ",\"spec_before\":" + before + ",\"spec_after\":" + after + "}";

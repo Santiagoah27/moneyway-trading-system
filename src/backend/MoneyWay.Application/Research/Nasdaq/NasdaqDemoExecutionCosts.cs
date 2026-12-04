@@ -6,7 +6,24 @@ namespace MoneyWay.Application.Research.Nasdaq;
 public sealed record NasdaqDemoContract(NasdaqProtectionSource Source, string AccountScope, string CalculationMode,
     string ProfitCurrency, string AccountCurrency, decimal ContractSize, decimal TickSize, decimal TickValueProfit,
     decimal TickValueLoss, decimal MinimumLots, decimal MaximumLots, decimal LotStep, decimal RemainingDirectionalLots,
-    NasdaqProtectionEvidenceWindow Window);
+    NasdaqProtectionEvidenceWindow Window)
+{
+    public static NasdaqDemoContract? FromCorrelated(Mt5CorrelatedExecutionInput input, DateTimeOffset at,
+        NasdaqProtectionSource source, string accountScope, decimal remainingDirectionalLots, NasdaqProtectionEvidenceWindow capacity)
+    {
+        var observed = input.Evidence.At(at, source.Provider, source.Symbol, input.Qualification);
+        var basis = input.Qualification?.MonetarySpecificationBasisSha256;
+        if (observed.Input?.Specification is not { } spec || spec.Source != source ||
+            observed.Capture?.Monetary.Instrument is not { CalculationMode: "SYMBOL_CALC_MODE_CFDINDEX" } instrument ||
+            basis is not { Length: 64 } || basis.Any(c => c is not (>= '0' and <= '9' or >= 'a' and <= 'f')) ||
+            string.IsNullOrWhiteSpace(accountScope) || !capacity.IsUsableAt(at) || remainingDirectionalLots < 0 ||
+            (instrument.VolumeLimit > 0 && remainingDirectionalLots > instrument.VolumeLimit)) return null;
+        return new(source, accountScope, instrument.CalculationMode, instrument.ProfitCurrency, instrument.AccountCurrency,
+            instrument.ContractSize, spec.TickSize, instrument.TickValueProfit, instrument.TickValueLoss, instrument.VolumeMin,
+            instrument.VolumeMax, instrument.VolumeStep, remainingDirectionalLots,
+            spec.Window with { EvidenceId = $"{spec.Window.EvidenceId}/{basis}/{capacity.EvidenceId}" });
+    }
+}
 
 public sealed record NasdaqDemoConversion(string AccountScope, string FromCurrency, string ToCurrency,
     decimal CreditRate, decimal DebitRate, NasdaqProtectionEvidenceWindow Window);

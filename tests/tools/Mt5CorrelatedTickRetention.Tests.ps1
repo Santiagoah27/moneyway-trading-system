@@ -147,6 +147,7 @@ try {
         $s = NewFixture; $r = $s.Evidence.response
         $reading = [pscustomobject]@{ before_ms = 210; after_ms = 210; ok = $true; error = 0; value = '0.25' }
         $spec = [pscustomobject]@{ tick_size = $reading; point = $reading; stops_level = [pscustomobject]@{ before_ms = 210; after_ms = 210; ok = $true; error = 0; value = '0' } }
+        $spec | Add-Member -NotePropertyName monetary -NotePropertyValue ([pscustomobject]@{ version = 1; contract_size = $reading })
         $r | Add-Member -NotePropertyName execution_evidence -NotePropertyValue ([pscustomobject]@{
             version = 1; read_method = 'sequential_brackets'; quote_before_ms = 210; quote_after_ms = 210; spec_before = $spec; spec_after = $spec })
         SaveJson (Join-Path $s.Source 'response.json') $r; Rebind $s
@@ -157,6 +158,7 @@ try {
         NewSidecar $s $cut (Read-Mt5TickFile $cut).sha256 $output | Out-Null
         $artifact = Get-Content -LiteralPath $output -Raw | ConvertFrom-Json
         Check ($artifact.correlated_tick.execution_evidence.spec_after.stops_level.value -ceq '0')
+        Check ($artifact.correlated_tick.execution_evidence.spec_before.monetary.contract_size.value -ceq '0.25')
         Check (-not $artifact.UtcMappingVerified -and -not $artifact.CanonicalAdmissionPermitted)
     }
     Case 'Native progression remains exactly 58 milliseconds with full decimal prices' {

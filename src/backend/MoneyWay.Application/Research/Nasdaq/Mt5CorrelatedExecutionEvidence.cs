@@ -12,6 +12,12 @@ public sealed record Mt5ExecutionPropertyRead(long BeforeMs, long AfterMs, bool 
 public sealed record Mt5ExecutionSpecificationReads(Mt5ExecutionPropertyRead TickSize, Mt5ExecutionPropertyRead Point,
     Mt5ExecutionPropertyRead StopsLevel);
 
+public sealed record Mt5MonetaryInstrument(string CalculationMode, decimal ContractSize, decimal TickValueProfit,
+    decimal TickValueLoss, string ProfitCurrency, string AccountCurrency, decimal VolumeMin, decimal VolumeMax,
+    decimal VolumeStep, decimal VolumeLimit);
+
+public sealed record Mt5MonetaryInstrumentAssessment(string Reason, Mt5MonetaryInstrument? Instrument = null);
+
 public sealed record Mt5ExecutionCapture(string Nonce, string EvidenceSha256, string ResponseSha256, string RequestSha256,
     string ReadyToken, NasdaqProtectionSource Source, long NativeQuoteTimeMs, string RawBid, string RawAsk,
     decimal Bid, decimal Ask, long QuoteBeforeMs, long QuoteAfterMs, Mt5ExecutionSpecificationReads Before,
@@ -21,13 +27,17 @@ public sealed record Mt5ExecutionCapture(string Nonce, string EvidenceSha256, st
     public decimal ObservedSpread => Ask - Bid;
     public string ObservationMethod => "SequentialBrackets";
     public bool AtomicSnapshot => false;
+    public Mt5MonetaryInstrumentAssessment Monetary { get; init; } = new("MonetaryPropertiesMissing");
 }
 
 /// <summary>Separately reviewed causal support. The CorrelatedTick reader never derives it from local clock labels.</summary>
 public sealed record Mt5ExecutionReplayQualification(string EvidenceSha256, string ResponseSha256, string Nonce,
     long NativeQuoteTimeMs, string BasisSha256, DateTimeOffset DecisionAtUtc, DateTimeOffset ObservationUpperUtc,
     DateTimeOffset CaptureAvailableByUtc, DateTimeOffset QualificationAvailableByUtc,
-    DateTimeOffset QuoteValidUntilUtc, DateTimeOffset SpecificationValidUntilUtc);
+    DateTimeOffset QuoteValidUntilUtc, DateTimeOffset SpecificationValidUntilUtc)
+{
+    public string? MonetarySpecificationBasisSha256 { get; init; }
+}
 
 public sealed record Mt5ExecutionEvidenceResult(Mt5ExecutionEvidenceStatus Status, string Reason,
     Mt5ExecutionCapture? Capture = null, NasdaqReservationExecutionEvidence? Input = null);
@@ -128,7 +138,10 @@ public sealed class Mt5CorrelatedExecutionEvidence
                 return Invalid("CaptureQuoteInvalid");
 
             var capture = new Mt5ExecutionCapture(nonce!, evidenceSha256, responseSha256, requestSha!, readyToken, Source, tickMs,
-                bid!, ask!, bidValue, askValue, quoteBefore, quoteAfter, before, after, requestUtc, receiptUtc, requestMono, receiptMono, frequency);
+                bid!, ask!, bidValue, askValue, quoteBefore, quoteAfter, before, after, requestUtc, receiptUtc, requestMono, receiptMono, frequency)
+            {
+                Monetary = ReadMonetary(extension, before.StopsLevel.AfterMs, quoteBefore, after.StopsLevel.AfterMs, order[^1])
+            };
             var properties = Reads(before).Concat(Reads(after)).ToArray();
             if (properties.Any(read => !read.Ok || read.Error != 0))
                 return new(new(Mt5ExecutionEvidenceStatus.Unavailable, "ExecutionPropertyReadUnavailable", capture));
@@ -199,6 +212,55 @@ public sealed class Mt5CorrelatedExecutionEvidence
     private static Mt5ExecutionPropertyRead Read(JsonElement item) =>
         new(Long(item, "before_ms"), Long(item, "after_ms"), item.GetProperty("ok").GetBoolean(),
             item.GetProperty("error").GetInt32(), String(item, "value"));
+
+    private static readonly string[] MonetaryFields = ["calculation_mode", "contract_size", "tick_value_profit",
+        "tick_value_loss", "profit_currency", "account_currency", "volume_min", "volume_max", "volume_step", "volume_limit"];
+
+    private static Mt5MonetaryInstrumentAssessment ReadMonetary(JsonElement extension, long beforeStart, long beforeEnd,
+        long afterStart, long afterEnd)
+    {
+        try
+        {
+            if (!extension.GetProperty("spec_before").TryGetProperty("monetary", out var before) ||
+                !extension.GetProperty("spec_after").TryGetProperty("monetary", out var after)) return new("MonetaryPropertiesMissing");
+            var first = Phase(before, beforeStart, beforeEnd);
+            var second = Phase(after, afterStart, afterEnd);
+            if (first != second) return new("MonetaryPropertiesChangedAcrossQuote");
+            return new("MonetaryPropertiesObserved", first);
+        }
+        catch (Exception error) when (error is InvalidOperationException or KeyNotFoundException or FormatException or OverflowException)
+        {
+            return new("MonetaryPropertyInvalidOrUnavailable");
+        }
+
+        static Mt5MonetaryInstrument Phase(JsonElement item, long start, long end)
+        {
+            if (Long(item, "version") != 1) throw new FormatException();
+            var values = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var name in MonetaryFields)
+            {
+                var read = Read(item.GetProperty(name));
+                if (!read.Ok || read.Error != 0 || read.BeforeMs < start || read.AfterMs < read.BeforeMs ||
+                    read.AfterMs > end || string.IsNullOrWhiteSpace(read.Value)) throw new FormatException();
+                values.Add(name, read.Value);
+                start = read.AfterMs;
+            }
+            var mode = values["calculation_mode"];
+            var profit = values["profit_currency"];
+            var account = values["account_currency"];
+            if (!mode.StartsWith("SYMBOL_CALC_MODE_", StringComparison.Ordinal) || mode.Length <= 17 ||
+                !Currency(profit) || !Currency(account)) throw new FormatException();
+            var min = Number("volume_min");
+            var max = Number("volume_max");
+            if (max < min) throw new FormatException();
+            return new(mode, Number("contract_size"), Number("tick_value_profit"), Number("tick_value_loss"),
+                profit, account, min, max, Number("volume_step"), Number("volume_limit", allowZero: true));
+
+            decimal Number(string name, bool allowZero = false) => TryPrice(values[name], out var value) &&
+                (value > 0 || allowZero && value == 0) ? value : throw new FormatException();
+            static bool Currency(string value) => value.Length == 3 && value.All(c => c is >= 'A' and <= 'Z');
+        }
+    }
 
     private static IEnumerable<Mt5ExecutionPropertyRead> Reads(Mt5ExecutionSpecificationReads reads) => [reads.TickSize, reads.Point, reads.StopsLevel];
     private static IEnumerable<long> Times(Mt5ExecutionSpecificationReads reads) => Reads(reads).SelectMany(read => new[] { read.BeforeMs, read.AfterMs });
