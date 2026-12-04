@@ -79,13 +79,7 @@ public static class NasdaqDemoExecutionCosts
 
         var spec = evidence.Contract;
         var sign = row.Direction == M5FvgDirection.Bullish ? 1 : -1;
-        decimal? Account(decimal amount, NasdaqDemoConversion? fx, DateTimeOffset at)
-        {
-            if (spec.ProfitCurrency == spec.AccountCurrency) return amount;
-            if (fx is null || fx.AccountScope != spec.AccountScope || fx.FromCurrency != spec.ProfitCurrency ||
-                fx.ToCurrency != spec.AccountCurrency || fx.CreditRate <= 0 || fx.DebitRate <= 0 || !fx.Window.IsUsableAt(at)) return null;
-            return amount * (amount >= 0 ? fx.CreditRate : fx.DebitRate);
-        }
+        decimal? Account(decimal amount, NasdaqDemoConversion? fx, DateTimeOffset at) => ConvertToAccount(spec, amount, fx, at);
 
         try
         {
@@ -138,13 +132,25 @@ public static class NasdaqDemoExecutionCosts
     private static bool ValidContract(NasdaqDemoCostEvidence input, DateTimeOffset entry, DateTimeOffset exit)
     {
         var c = input.Contract;
-        return c.Source.Provider.Value == "oanda-global-markets-mt5-demo" && c.Source.Symbol.Value == "US100" &&
+        return ValidContractAt(c, entry) && c.Window.IsUsableAt(exit) && FitsVolume(c, input.Lots);
+    }
+
+    internal static bool ValidContractAt(NasdaqDemoContract c, DateTimeOffset at) =>
+        c.Source.Provider.Value == "oanda-global-markets-mt5-demo" && c.Source.Symbol.Value == "US100" &&
             c.Source.Server == "OANDA_Global-Demo-1" && !string.IsNullOrWhiteSpace(c.AccountScope) &&
             c.CalculationMode == "SYMBOL_CALC_MODE_CFDINDEX" && Currency(c.AccountCurrency) && Currency(c.ProfitCurrency) &&
             c.ContractSize > 0 && c.TickSize > 0 && c.TickValueProfit > 0 && c.TickValueLoss > 0 &&
-            c.MinimumLots > 0 && c.LotStep > 0 && input.Lots >= c.MinimumLots && input.Lots <= c.MaximumLots &&
-            input.Lots <= c.RemainingDirectionalLots && (input.Lots - c.MinimumLots) % c.LotStep == 0 &&
-            c.Window.IsUsableAt(entry) && c.Window.IsUsableAt(exit);
+            c.MinimumLots > 0 && c.LotStep > 0 && c.Window.IsUsableAt(at);
+
+    internal static bool FitsVolume(NasdaqDemoContract c, decimal lots) => lots >= c.MinimumLots && lots <= c.MaximumLots &&
+        lots <= c.RemainingDirectionalLots && (lots - c.MinimumLots) % c.LotStep == 0;
+
+    internal static decimal? ConvertToAccount(NasdaqDemoContract spec, decimal amount, NasdaqDemoConversion? fx, DateTimeOffset at)
+    {
+        if (spec.ProfitCurrency == spec.AccountCurrency) return amount;
+        if (fx is null || fx.AccountScope != spec.AccountScope || fx.FromCurrency != spec.ProfitCurrency ||
+            fx.ToCurrency != spec.AccountCurrency || fx.CreditRate <= 0 || fx.DebitRate <= 0 || !fx.Window.IsUsableAt(at)) return null;
+        return amount * (amount >= 0 ? fx.CreditRate : fx.DebitRate);
     }
 
     private static bool Currency(string value) => value.Length == 3 && value.All(c => c is >= 'A' and <= 'Z');

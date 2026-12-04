@@ -82,10 +82,10 @@ public sealed class Mt5MonetaryInstrumentTests
     private static NasdaqDemoContract? Contract(Mt5CorrelatedExecutionInput input, decimal remaining = 1m) =>
         NasdaqDemoContract.FromCorrelated(input, Entry, Source, "test", remaining, Capacity);
 
-    private static Mt5CorrelatedExecutionInput Sample(DateTimeOffset at, Action<JsonObject>? after = null,
-        Action<JsonObject>? beforeAndAfter = null)
+    internal static Mt5CorrelatedExecutionInput Sample(DateTimeOffset at, Action<JsonObject>? after = null,
+        Action<JsonObject>? beforeAndAfter = null, decimal bid = 100m, decimal ask = 101m)
     {
-        var input = Mt5CorrelatedExecutionEvidenceTests.Fixture(at, 100m, 101m, change: response =>
+        var input = Mt5CorrelatedExecutionEvidenceTests.Fixture(at, bid, ask, change: response =>
         {
             var extension = response["execution_evidence"]!;
             var first = Phase(1005);
