@@ -274,6 +274,124 @@ public sealed class NasdaqProspectiveClockResearchTests
     }
 
     [Fact]
+    public void QualifiedSnapshotUsesHistoricalContextAtTheEffectiveCutAndPreservesDownstreamGuards()
+    {
+        using var fixture = new Mt5ReceiptSyntheticFixture();
+        var (seed, _) = Setup(fixture);
+        var nominal = Start;
+        var first = nominal.AddHours(-7);
+        var second = nominal.AddMinutes(-10);
+        var effective = nominal.AddSeconds(5);
+        var downstream = nominal.AddMinutes(31).AddSeconds(2);
+        var times = new[] { first.AddSeconds(-30), first.AddSeconds(30), second.AddSeconds(30), nominal.AddSeconds(2),
+            nominal.AddSeconds(3), downstream.AddMilliseconds(-1) };
+        var journal = times.Select((at, i) => new NasdaqResearchClockLabel(new(i + 2, $"{i + 2:x64}", at),
+            (at - first.AddMinutes(-1)).Ticks * 100)).ToArray();
+        var points = new[] { first, second }.Select((at, i) =>
+        {
+            var mono = (at - first.AddMinutes(-1)).Ticks;
+            return new NasdaqResearchClockPoint($"point-{i}", "synthetic", "fixture", Native(at) * 1000,
+                at, at, mono, mono, TimeSpan.TicksPerSecond, 0) { BindingReceipt = journal[i + 1].Receipt };
+        }).ToArray();
+        var capture = journal[3].Receipt;
+        var snapshotPin = new Mt5ReceiptPrefixBoundary(capture.Sequence, capture.Sha256);
+        var gridCut = journal[4].Receipt;
+        var gridPin = new Mt5ReceiptPrefixBoundary(gridCut.Sequence, gridCut.Sha256);
+        var file = new NasdaqEvidenceFile("synthetic-grid", new string('c', 64));
+        var policy = new NasdaqEffectivePreparationPolicy(NasdaqEffectivePreparation.Version, effective, file,
+            new(NasdaqQualifiedWarmup.Version, snapshotPin));
+        var request = new NasdaqResearchClockRequest(first, downstream, 1, [], [],
+            new((long)TimeSpan.FromHours(8).TotalMilliseconds, 0, first.AddMinutes(-2), file), EffectivePreparation: policy);
+        var evidence = seed.Evidence!;
+        var source = evidence.ExpectedSource;
+        var grid = new NasdaqPreparationNativeGrid(seed.DeclaredDevelopmentDate, nominal, source.Company, source.Server,
+            source.NativeSymbol, true, seed.Anchor!, gridPin, nominal.AddSeconds(4), Native(nominal.AddHours(-40)),
+            Native(nominal.AddHours(-15)), Native(nominal.AddHours(-6)), Native(nominal), file, snapshotPin);
+        var h1 = Frame("H1", 1, 16);
+        var h4 = Frame("H4", 4, 11);
+        var metadata = new Mt5CollectorMetadata(capture.Sequence, "run-000000000001", capture.Sequence, "m1_head_advanced",
+            0, 60, 1, 17, null, null, null, true, true, true, null, null, "probe.json", new string('d', 64), null);
+        var acquisition = new Mt5NativeAcquisition(evidence.DirectoryScope, "record.json", capture.Sha256, metadata,
+            1, "passed", true, true, null, null, null, [h1, h4]) { EvidenceKind = Mt5ReceiptEvidenceKind.AcquisitionSnapshot };
+        var record = new Mt5ReceiptRecord(acquisition.RecordFile, acquisition.RecordSha256, true, Mt5ReceiptStatus.Validated,
+            Mt5ReceiptDisposition.New, acquisition, []);
+
+        var preparation = Evaluate();
+        Assert.Equal("ResearchPreparationEvaluated", preparation.Status);
+        Assert.Equal(1m, preparation.EstimatedUncertaintyMs);
+        Assert.All(preparation.H1Sessions, session => Assert.True(session.IsComplete));
+        Assert.Equal(3, preparation.H4Decisions.Count);
+        var trace = Assert.IsType<NasdaqQualifiedWarmupTrace>(preparation.QualifiedWarmup);
+        Assert.Equal(capture.ObservedAtHostUtcCandidate.AddMilliseconds(1), trace.FirstVerifiedSnapshotAvailabilityUpperUtc);
+        Assert.Equal(grid.AvailableByUtc.AddMilliseconds(1), trace.QualificationAvailabilityUpperUtc);
+        Assert.Equal(effective, trace.EffectiveAsOfUtc);
+        Assert.Equal(25, trace.Bars.Count);
+        Assert.Contains(trace.Bars, bar => bar.NominalOpenUtc < first);
+        Assert.All(trace.Bars, bar =>
+        {
+            Assert.True(bar.NominalCloseUtc <= nominal);
+            Assert.True(bar.HistoricalSourcePosition > 0);
+            Assert.Equal(10UL, bar.CopyStartedElapsedUs);
+        });
+        Assert.False(preparation.CanonicalAdmissionPermitted);
+        Assert.False(preparation.OperationalSignal);
+
+        Assert.Equal("PreparationNativeGridNotObservable", Evaluate(witness: grid with { AvailableByUtc = effective }).Reason);
+        Assert.Equal("PreparationNativeGridAmbiguousOrMismatched", Evaluate(witness: grid with { AsiaStartNative = grid.AsiaStartNative + 1 }).Reason);
+        Assert.Equal("QualifiedWarmupPolicyOrBindingMismatch", Evaluate(witness: grid with { QualifiedSnapshot = gridPin }).Reason);
+        Assert.Equal("QualifiedWarmupSnapshotNotObservable", Evaluate(at: nominal.AddSeconds(1),
+            configuration: request with { EffectivePreparation = policy with { EffectiveAsOfUtc = nominal.AddSeconds(1) } },
+            witness: grid with { BindingReceipt = new(journal[2].Receipt.Sequence, journal[2].Receipt.Sha256),
+                AvailableByUtc = nominal }).Reason);
+        Assert.Equal("QualifiedWarmupSnapshotIntegrityOrOrderInvalid", Evaluate(snapshot: record with { Status = Mt5ReceiptStatus.Conflict }).Reason);
+        Assert.Equal("QualifiedWarmupFrameUnusable", Evaluate(snapshot: Replace(h1 with { SynchronizedBefore = new(0, 0) })).Reason);
+        Assert.Equal("QualifiedWarmupPriceEvidenceConflict", Evaluate(samples: [Sample("H1", nominal.AddHours(-1), capture, "150")]).Reason);
+        var withoutLastH1 = Replace(h1 with { Bars = h1.Bars.Where(bar => bar.SeriesPosition != 2).ToArray() });
+        Assert.Contains(Evaluate(snapshot: withoutLastH1).Arms, arm => arm.Arm == "CompleteH1Inventory" && arm.Decision == "Abstained");
+        var formingRequired = Replace(h1 with { Bars = h1.Bars.Where(bar => bar.SeriesPosition != 0)
+            .Select(bar => bar.SeriesPosition == 2 ? bar with { SeriesPosition = 0 } : bar).ToArray() });
+        Assert.Contains(Evaluate(snapshot: formingRequired).Arms, arm => arm.Arm == "CompleteH1Inventory" && arm.Decision == "Abstained");
+        Assert.Equal("RequiredWarmupOrBoundaryEvidenceUnavailable", Evaluate(configuration: request with
+            { EffectivePreparation = policy with { QualifiedWarmup = null } }).Reason);
+        Assert.Equal(JsonSerializer.Serialize(preparation), JsonSerializer.Serialize(Evaluate(samples:
+            [Sample("H1", nominal.AddHours(-1), journal[^1].Receipt, "150")])));
+
+        var lower = new[] { 1, 5 }.SelectMany(period => Enumerable.Range(0, (int)(downstream - nominal.AddHours(-6)).TotalMinutes / period)
+            .Select(i => Sample($"M{period}", nominal.AddHours(-6).AddMinutes(period * i), journal[^1].Receipt))).ToArray();
+        var live = request with { DecisionConsumer = new(NasdaqProspectiveDecisionConsumer.Version, false) };
+        var guarded = Evaluate(at: downstream, configuration: live, samples: lower);
+        Assert.Equal("LowerTimeframeAvailabilityGapOrAmbiguousBoundary", guarded.Reason);
+        Assert.Equal(JsonSerializer.Serialize(trace), JsonSerializer.Serialize(guarded.QualifiedWarmup));
+        Assert.Contains(guarded.Arms, arm => arm.Arm == "CompleteH1Inventory" && arm.Decision == "Evaluated");
+        Assert.Equal("ResearchDecisionEvaluated", Evaluate(at: downstream, configuration: live with { HostDeviationBudgetMs = 0 }, samples: lower).Status);
+
+        NasdaqCausalPreparationResult Evaluate(DateTimeOffset? at = null, NasdaqResearchClockRequest? configuration = null,
+            NasdaqPreparationNativeGrid? witness = null, Mt5ReceiptRecord? snapshot = null, Mt5ReceiptCutSample[]? samples = null)
+        {
+            var decision = at ?? effective;
+            var observed = journal.Where(label => label.Receipt.ObservedAtHostUtcCandidate <= decision).ToArray();
+            var last = observed[^1].Receipt;
+            var cut = new Mt5ReceiptPrefixBoundary(last.Sequence, last.Sha256);
+            return NasdaqCausalPreparationReplay.Evaluate(decision, configuration ?? request, seed with
+            {
+                Boundary = cut, DiscoveryPrefix = observed.Select(label => label.Receipt).ToArray(),
+                Evidence = evidence with { Boundary = cut, CutLocalReceiptClockLabel = last.ObservedAtHostUtcCandidate, Samples = samples ?? [] }
+            }, journal, points, nativeGrid: witness ?? grid, warmupSnapshot: snapshot ?? record);
+        }
+        Mt5ReceiptRecord Replace(Mt5NativeFrame frame) => record with { Observation = acquisition with { Timeframes = [frame, h4] } };
+        Mt5NativeFrame Frame(string name, int hours, int historical) => new(name, hours * 3600, historical + 1,
+            "sample_returned", historical + 1, 0, true, new(1, 0), new(1, 0), null, null, null, null, null, 10, 20,
+            Enumerable.Range(0, historical + 1).Select(position => new Mt5NativeBar(position,
+                new(Native(nominal.AddHours(hours * (1 - position))), "synthetic"), position == 0 ? "current" : "historical",
+                "90", "100", "80", "95", true, null)).ToArray());
+        Mt5ReceiptCutSample Sample(string frame, DateTimeOffset open, Mt5LocalReceiptLabel label, string high = "100") =>
+            new(frame, new(Native(open), "synthetic"), new(new("record.json", label.Sha256, label.Sequence, metadata.RunId,
+                label.Sequence, metadata.Event, "probe.json", metadata.ProbeSha256), 1, new("90", high, "80", "95"),
+                Mt5ReceiptStatus.Validated, true, true, true), null, label.ObservedAtHostUtcCandidate, false, 0);
+        static long Native(DateTimeOffset at) => at.ToUnixTimeSeconds() + 7200;
+    }
+
+    [Fact]
     public void BracketedSnapshotUsesOnlyFirstUsableReceiptsAndExcludesBoundaryUncertainty()
     {
         using var fixture = new Mt5ReceiptSyntheticFixture();

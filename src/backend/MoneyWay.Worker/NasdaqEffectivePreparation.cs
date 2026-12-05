@@ -2,12 +2,15 @@ using MoneyWay.Application.MarketData.Receipt;
 
 namespace MoneyWay.Worker;
 
-internal sealed record NasdaqEffectivePreparationPolicy(string Version, DateTimeOffset EffectiveAsOfUtc, NasdaqEvidenceFile GridEvidence);
+internal sealed record NasdaqEffectivePreparationPolicy(string Version, DateTimeOffset EffectiveAsOfUtc, NasdaqEvidenceFile GridEvidence,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    NasdaqQualifiedWarmupPolicy? QualifiedWarmup = null);
 
 internal sealed record NasdaqPreparationNativeGrid(DateOnly DevelopmentDate, DateTimeOffset NominalPreparationUtc,
     string Company, string Server, string Symbol, bool Demo, Mt5ReceiptPrefixBoundary Anchor,
     Mt5ReceiptPrefixBoundary BindingReceipt, DateTimeOffset AvailableByUtc,
-    long H4StartNative, long AsiaStartNative, long LondonStartNative, long PreparationNative, NasdaqEvidenceFile Provenance);
+    long H4StartNative, long AsiaStartNative, long LondonStartNative, long PreparationNative, NasdaqEvidenceFile Provenance,
+    Mt5ReceiptPrefixBoundary? QualifiedSnapshot = null);
 
 internal sealed record NasdaqEffectivePreparationTrace(string Version, DateTimeOffset NominalPreparationUtc,
     DateTimeOffset EffectiveAsOfUtc, string GridEvidenceSha256, DateTimeOffset? GridAvailableByUtc,

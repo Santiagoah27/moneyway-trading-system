@@ -14,7 +14,7 @@ internal sealed record NasdaqProspectiveDecisionPolicy(string Version, bool Requ
     NasdaqProspectiveEntryRequest? Entry = null);
 
 internal sealed record NasdaqProspectiveDecisionCandle(string Timeframe, Mt5NativeTimestamp NativeOpen,
-    DateTimeOffset NominalClose, DateTimeOffset EarliestOpen, DateTimeOffset LatestClose, DateTimeOffset AvailableBy,
+    DateTimeOffset NominalClose, DateTimeOffset? EarliestOpen, DateTimeOffset? LatestClose, DateTimeOffset AvailableBy,
     long Sequence, string ReceiptSha256, string ProbeSha256);
 
 internal sealed record NasdaqProspectiveDecisionEvent(string RealignmentId, DateTimeOffset SignalUtc,
@@ -47,7 +47,8 @@ internal static class NasdaqProspectiveDecisionConsumer
     internal static NasdaqProspectiveDecisionResearch Evaluate(DateTimeOffset at, DateOnly date, NasdaqWindowTiming window,
         DateTimeOffset londonStart, NasdaqProspectiveDecisionPolicy policy, IReadOnlyList<CandleSeries> preparation,
         DateTimeOffset? h4Start, bool h1Complete, Mt5ReceiptCutReport cut, IReadOnlyDictionary<long, Mt5LocalReceiptLabel> discoveries,
-        Func<Mt5ReceiptCutSample, Candle?> project, int offset, decimal uncertainty, int hostBudget)
+        Func<Mt5ReceiptCutSample, Candle?> project, int offset, decimal uncertainty, int hostBudget,
+        NasdaqQualifiedWarmupTrace? warmup)
     {
         var prefix = new List<NasdaqProspectiveDecisionCandle>();
         var radius = (double)uncertainty;
@@ -72,8 +73,12 @@ internal static class NasdaqProspectiveDecisionConsumer
                 if (reference.ProbeSha256 is not { } probeHash) continue;
                 if (!lower && !stream.Candles.Any(prepared => prepared.OpenTimeUtc == candle.OpenTimeUtc)) continue;
                 rows.Add(candle);
-                prefix.Add(new(sample.Timeframe, sample.OpenTimeNative, candle.CloseTimeUtc, candle.OpenTimeUtc.AddMilliseconds(-radius),
-                    candle.CloseTimeUtc.AddMilliseconds(radius), discoveries[reference.Sequence].ObservedAtHostUtcCandidate.AddMilliseconds(hostBudget),
+                // Qualified preparation rows carry their grid membership in the warmup trace; the live clock radius is not projected backwards.
+                var qualified = !lower && warmup is not null;
+                prefix.Add(new(sample.Timeframe, sample.OpenTimeNative, candle.CloseTimeUtc,
+                    qualified ? null : candle.OpenTimeUtc.AddMilliseconds(-radius),
+                    qualified ? null : candle.CloseTimeUtc.AddMilliseconds(radius),
+                    qualified ? warmup!.QualificationAvailabilityUpperUtc : discoveries[reference.Sequence].ObservedAtHostUtcCandidate.AddMilliseconds(hostBudget),
                     reference.Sequence, reference.RecordSha256, probeHash));
             }
             if (lower && !Continuous(rows, londonStart, at.AddMilliseconds(-radius), period))

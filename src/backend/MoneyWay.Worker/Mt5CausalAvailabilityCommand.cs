@@ -109,7 +109,7 @@ public sealed class Mt5CausalAvailabilityCommand
                     var earliest = clockRequest?.CausalPolicy is not null ? researchDate!.Value.AddDays(-2) : (DateOnly?)null;
                     var shadow = NasdaqProspectiveShadowResearch.Evaluate(diagnostic, labels, researchDate!.Value, earliest);
                     if (clockRequest is not null)
-                        return WriteClockSnapshot(clockRequest, clockHash!, shadow, journal, source, path, output, replayDecision, earliest);
+                        return WriteClockSnapshot(clockRequest, clockHash!, shadow, batch, journal, source, path, output, replayDecision, earliest);
                     var shadowHash = WriteShadowReport(path, new { SourceDirectory = source, Shadow = shadow });
                     output.WriteLine(JsonSerializer.Serialize(new { Report = path, ReportSha256 = shadowHash,
                         shadow.Blockers, shadow.SessionAlignment, shadow.CanonicalReady }, Json));
@@ -238,6 +238,7 @@ public sealed class Mt5CausalAvailabilityCommand
     }
 
     private static int WriteClockSnapshot(NasdaqResearchClockRequest request, string requestHash, NasdaqProspectiveShadowReport shadow,
+        Mt5ReceiptBatch batch,
         IReadOnlyList<NasdaqResearchClockLabel> journal, string source, string path, TextWriter output, DateTimeOffset? replayDecision,
         DateOnly? earliestPointDate)
     {
@@ -263,7 +264,7 @@ public sealed class Mt5CausalAvailabilityCommand
                     new JsonSerializerOptions(Json) { RespectRequiredConstructorParameters = true });
                 if (basis != new NasdaqProspectiveEntryBasis(entry.Version, entry.Arm, entry.StopProfile, entry.TargetProfile,
                     entry.DeclaredAtUtc, shadow.DeclaredDevelopmentDate, request.DecisionConsumer.RequireContinuationFvg, entry.Exit?.Version,
-                    request.EffectivePreparation?.Version))
+                    request.EffectivePreparation?.Version, request.EffectivePreparation?.QualifiedWarmup?.Version))
                     throw new ArgumentException("Entry policy basis does not match the research configuration.");
                 var frontier = new NasdaqProspectiveEntryCut(at, shadow.Boundary);
                 var result = NasdaqProspectiveEntry.Evaluate(entry, frontier, request.HostDeviationBudgetMs,
@@ -309,16 +310,16 @@ public sealed class Mt5CausalAvailabilityCommand
                         return null;
                     var labels = journal.Where(row => row.Receipt.Sequence <= cut.Boundary.Sequence).ToArray();
                     var discoveries = labels.Select(row => row.Receipt).ToArray();
-                    var batch = new LocalMt5CollectorReceiptReader().ReadDiagnosticRange(source, anchor, cut.Boundary);
-                    var evidence = new Mt5ReceiptCutDiagnostic().Inspect(batch, Mt5ReceiptCutDiagnostic.SupportedSource,
+                    var cutBatch = new LocalMt5CollectorReceiptReader().ReadDiagnosticRange(source, anchor, cut.Boundary);
+                    var evidence = new Mt5ReceiptCutDiagnostic().Inspect(cutBatch, Mt5ReceiptCutDiagnostic.SupportedSource,
                         cut.Boundary, anchor, discoveries);
                     var cutShadow = NasdaqProspectiveShadowResearch.Evaluate(evidence, discoveries, shadow.DeclaredDevelopmentDate,
                         earliestPointDate);
                     return EvaluateCausal(request with { DecisionConsumer = request.DecisionConsumer with { Quote = quote, Entry = null } },
-                        cutShadow, labels, cut.AsOfUtc, earliestPointDate, clockOnly);
+                        cutShadow, cutBatch, labels, cut.AsOfUtc, earliestPointDate, clockOnly);
                 }
             }
-            var resultAtCut = EvaluateCausal(request, shadow, journal, at, earliestPointDate);
+            var resultAtCut = EvaluateCausal(request, shadow, batch, journal, at, earliestPointDate);
             var causalHash = WriteShadowReport(path, new { SourceDirectory = source, ClockRequestSha256 = requestHash,
                 shadow.Anchor, shadow.Boundary, ClockRequest = request, Decision = resultAtCut });
             output.WriteLine(JsonSerializer.Serialize(new { Report = path, ReportSha256 = causalHash, resultAtCut.Status, resultAtCut.Reason }, Json));
@@ -354,7 +355,8 @@ public sealed class Mt5CausalAvailabilityCommand
     }
 
     private static NasdaqCausalPreparationResult EvaluateCausal(NasdaqResearchClockRequest request, NasdaqProspectiveShadowReport shadow,
-        IReadOnlyList<NasdaqResearchClockLabel> journal, DateTimeOffset at, DateOnly? earliestPointDate, bool clockOnly = false)
+        Mt5ReceiptBatch batch, IReadOnlyList<NasdaqResearchClockLabel> journal, DateTimeOffset at, DateOnly? earliestPointDate,
+        bool clockOnly = false)
     {
         var points = new List<NasdaqResearchClockPoint>();
         if (request.HostDeviationBudgetMs is >= 0 and <= 60_000 &&
@@ -388,7 +390,11 @@ public sealed class Mt5CausalAvailabilityCommand
                 // A missing or modified basis cannot disambiguate a native preparation slot.
             }
         }
-        return NasdaqCausalPreparationReplay.Evaluate(at, request, shadow, journal, points, clockOnly, grid);
+        var snapshot = grid is not null && request.EffectivePreparation?.QualifiedWarmup?.Snapshot is { } snapshotPin
+            ? batch.Records.SingleOrDefault(record => record.Observation?.Metadata.Sequence == snapshotPin.Sequence &&
+                record.ActualSha256 == snapshotPin.RecordSha256)
+            : null;
+        return NasdaqCausalPreparationReplay.Evaluate(at, request, shadow, journal, points, clockOnly, grid, snapshot);
     }
 
     private static T? ReadEvidence<T>(NasdaqEvidenceFile pin)

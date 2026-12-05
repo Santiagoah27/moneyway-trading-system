@@ -66,3 +66,44 @@ signals or provider finality are inferred. The independently bounded
 reader still limits a single receipt prefix. Longer high-rate history
 may need previously retained, scoped warm-up prefixes before authentic
 full preparation can be demonstrated.
+
+## Research extension — EXP-NQ-QUALIFIED-WARMUP-SNAPSHOT-V1
+
+The opt-in `effective_preparation` request accepts `qualified_warmup` with
+`version` set to `EXP-NQ-QUALIFIED-WARMUP-SNAPSHOT-V1` and a `snapshot`
+receipt boundary (sequence and record SHA-256). The pinned native-grid review
+must name the same receipt under `qualified_snapshot`. Its separately pinned
+provenance must support the discrete native grid over the required historical
+slots of that snapshot, including the Asia, London and preparation boundaries.
+The contemporaneous calibration checks agreement with that grid hypothesis.
+Matching the live offset alone does not establish historical grid membership.
+With entry research enabled, the entry policy basis also names this version
+as `qualified_warmup_version`.
+
+The existing receipt reader resolves the exact snapshot and probe inside the
+validated prefix. Both H1 and H4 retain their original native coordinates,
+historical series positions, and probe-relative `CopyRates` intervals. The
+probe counters describe the individual reads and are not converted into UTC.
+Only synchronized closed-position bars belonging to the nominal 08:00
+context are eligible. A disagreement with the first usable prices already
+visible at the snapshot receipt blocks the snapshot. Subsequent revisions
+cannot replace the selected snapshot. Missing required slots still cause
+the affected arm to abstain under its existing coverage checks.
+
+The first verified snapshot availability is the observer discovery upper
+bound for that receipt. The separately recorded grid review, its evidence
+hash, receipt binding and availability upper bound must be visible before
+the effective decision consumes it. An older candle may precede the live
+calibration support start because its historical slot is qualified separately.
+Receipt and decision checks still use the live clock bounds. The report
+distinguishes nominal candle boundaries, the capture intervals, snapshot
+availability, review availability and the effective cutoff. It does not
+backdate availability or authenticate market UTC or provider finality.
+
+The downstream consumer uses the same admitted H1/H4 preparation rows.
+The M5/M1 continuity and clock-boundary guards still apply. With positive
+uncertainty an exact London opening can be excluded by those guards, which
+prevents downstream evaluation even with complete H1 preparation. The reader
+bound applies to the live receipt prefix. This mode adds neither pagination
+nor closure-aware coverage and does not change the current session inventory,
+market-data admission, or operational authorization.

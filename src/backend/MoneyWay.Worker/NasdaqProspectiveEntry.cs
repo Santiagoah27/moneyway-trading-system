@@ -19,7 +19,7 @@ internal sealed record NasdaqProspectiveEntryRequest(string Version, string Arm,
 
 internal sealed record NasdaqProspectiveEntryBasis(string Version, string Arm, string StopProfile, string TargetProfile,
     DateTimeOffset DeclaredAtUtc, DateOnly DevelopmentDate, bool RequireContinuationFvg, string? ExitVersion = null,
-    string? PreparationVersion = null);
+    string? PreparationVersion = null, string? QualifiedWarmupVersion = null);
 
 internal sealed record NasdaqProspectiveEntryTrace(string EventId, NasdaqProspectiveEntryCut Decision,
     NasdaqProspectiveEntryCut Entry, string Status)
