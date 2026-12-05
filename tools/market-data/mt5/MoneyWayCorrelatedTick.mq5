@@ -69,6 +69,7 @@ bool ReadText(string name, string &text, string &hash)
     return true;
 }
 
+// Payloads omit the final newline. Publish adds the single wire terminator.
 bool Publish(string name, string text)
 {
     string target = root + name;
@@ -279,7 +280,7 @@ int OnInit()
     window_started_ms = GetTickCount64();
     // TimeGMT exposes whole seconds. Use the upper edge of its initial second for the lease.
     window_lease_ms = (window_until - current - 1) * 1000;
-    if(!EventSetMillisecondTimer(100) || !Publish("window-ready.txt", hash + "\n")) return INIT_FAILED;
+    if(!EventSetMillisecondTimer(100) || !Publish("window-ready.txt", hash)) return INIT_FAILED;
     finished = true;
     return INIT_SUCCEEDED;
 }
@@ -290,7 +291,7 @@ void EndWindow(string reason, bool remove_ea)
     window_closed = true;
     if(!finished && started_ms > 0) Finish(reason, false);
     root = window_root;
-    if(!Publish("terminal-end.txt", reason + "\n" + (string)(long)TimeGMT() + "\n" + (string)GetTickCount64() + "\n"))
+    if(!Publish("terminal-end.txt", reason + "\n" + (string)(long)TimeGMT() + "\n" + (string)GetTickCount64()))
         Print("Unattended diagnostic termination publication failed ", GetLastError());
     if(remove_ea) ExpertRemove();
 }

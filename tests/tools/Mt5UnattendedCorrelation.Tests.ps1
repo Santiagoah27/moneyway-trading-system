@@ -2,6 +2,7 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../../tools/market-data/mt5/Mt5UnattendedCorrelation.ps1')
+$eaSource = [IO.File]::ReadAllText((Join-Path $PSScriptRoot '../../tools/market-data/mt5/MoneyWayCorrelatedTick.mq5'))
 
 function Get-Mt5TickReference { throw 'external_reference_access_in_synthetic_test' }
 function Invoke-Mt5BoundedTimeQuery { throw 'external_time_query_in_synthetic_test' }
@@ -52,7 +53,20 @@ function Fixture([string]$Scenario, [switch]$Diagnostic) {
         Reject { Initialize-Mt5UnattendedWindow $root $plan } 'duplicate_window_directory'
         $windowFile = Join-Path $prepared.Directory 'window.txt'
         $endFile = Join-Path $prepared.Directory 'terminal-end.txt'
-        Publish-Mt5TickFile (Join-Path $prepared.Directory 'window-ready.txt') ((Read-Mt5TickFile $windowFile).sha256 + "`n")
+        $readyFile = Join-Path $prepared.Directory 'window-ready.txt'
+        $readyHash = (Read-Mt5TickFile $windowFile).sha256
+        $suffix = if ($Scenario -ceq 'duplicate-ready-newline') { "`n`n" } else { "`n" }
+        $markerHash = switch ($Scenario) {
+            'malformed-ready-hash' { 'g' + $readyHash.Substring(1) }
+            'wrong-ready-hash' { '0' * 64 }
+            default { $readyHash }
+        }
+        Publish-Mt5TickFile $readyFile ($markerHash + $suffix)
+        if ($Scenario -ceq 'success') {
+            $bytes = [IO.File]::ReadAllBytes($readyFile)
+            Check ($bytes.Length -eq 65 -and $bytes[64] -eq 10 -and
+                [Text.Encoding]::ASCII.GetString($bytes, 0, 64) -ceq $readyHash)
+        }
         $fake = @{ wall = $beforeLondon; seconds = 0L; dispatched = 0; nonce = $null }
         $frequency = [Diagnostics.Stopwatch]::Frequency
         $read = { [pscustomobject]@{ utc = $fake.wall; ticks = $fake.seconds * $frequency } }
@@ -105,6 +119,7 @@ function Fixture([string]$Scenario, [switch]$Diagnostic) {
             'clock-step' { if ($Diagnostic) { 'window_deadline' } else { 'window_host_clock_discontinuity' } }
             'backward' { 'diagnostic_clock_regression' } 'forward-skip' { 'window_attempt_slot_expired' }
             'wrong-schema' { 'window_attempt_evidence_integrity_failed' }
+            { $_ -in @('duplicate-ready-newline','malformed-ready-hash','wrong-ready-hash') } { 'window_ea_readiness_not_verified' }
             'disconnect' { 'window_terminal_ended' } 'tampered' { 'window_attempt_evidence_integrity_failed' }
             'conflict' { if ($Diagnostic) { 'window_deadline' } else { 'window_conflicting_clock_hypotheses' } }
             'support-expired' { 'window_calibration_support_expired' }
@@ -130,6 +145,7 @@ function Fixture([string]$Scenario, [switch]$Diagnostic) {
         }
         if ($Scenario -ceq 'stale') { Check ($report.attempts[0].status -ceq 'cached_tick_only') }
         if ($Scenario -ceq 'disconnect') { Check ($report.terminal_end.text -match '^window_disconnected') }
+        if ($expected -ceq 'window_ea_readiness_not_verified') { Check ($fake.dispatched -eq 0 -and $report.attempts.Count -eq 0) }
         $fake.wall = $beforeLondon
         Reject { Invoke-Mt5UnattendedWindow $root $plan $read $pause $run } 'diagnostic_path_already_exists'
     } finally {
@@ -139,11 +155,15 @@ function Fixture([string]$Scenario, [switch]$Diagnostic) {
     }
 }
 
+Check ($eaSource.Contains('StringToCharArray(text + "\n", bytes, 0, WHOLE_ARRAY, CP_UTF8) - 1'))
+Check ($eaSource.Contains('Publish("window-ready.txt", hash)'))
+Check ($eaSource.Contains('Publish("terminal-end.txt", reason + "\n" + (string)(long)TimeGMT() + "\n" + (string)GetTickCount64())'))
+Write-Output 'PASS: EA producer supplies unterminated payloads to the single-LF UTF-8 publisher'
 foreach ($case in @('success','stale','clock-step','disconnect','duplicate','expired','overlap','tampered','conflict','support-expired')) {
     Fixture $case
     Write-Output "PASS: $case"
 }
-foreach ($case in @('success','stale','clock-step','backward','forward-skip','disconnect','duplicate','expired','overlap','tampered','wrong-schema','conflict','query-scope','policy-in-diagnostic')) {
+foreach ($case in @('success','stale','clock-step','backward','forward-skip','disconnect','duplicate','expired','overlap','tampered','wrong-schema','conflict','query-scope','policy-in-diagnostic','duplicate-ready-newline','malformed-ready-hash','wrong-ready-hash')) {
     Fixture $case -Diagnostic
     Write-Output "PASS: diagnostic $case"
 }
