@@ -30,6 +30,20 @@ def future_plan(seconds=15):
     return plan
 
 
+class ObservationPlanTests(unittest.TestCase):
+    def test_observation_may_begin_before_london_on_the_same_bogota_date(self):
+        local = timezone(timedelta(hours=-5))
+        instants = [datetime(2026, 12, 8, hour, minute, tzinfo=local) for hour, minute in
+                    ((1, 30), (1, 40), (8, 0), (8, 30), (11, 30))]
+        plan = {"zone": "America/Bogota", "operatingDate": "2026-12-08"}
+        plan.update((key, at.isoformat()) for key, at in zip(
+            ("preflight", "begin", "preparation", "evaluationCheckpoint", "cutoff"), instants, strict=True))
+        self.assertEqual(datetime(2026, 12, 8, 16, 30, tzinfo=timezone.utc), lifecycle.session_deadline(plan))
+        plan["begin"] = (instants[1] - timedelta(days=1)).isoformat()
+        with self.assertRaisesRegex(ValueError, "dates or ordering"):
+            lifecycle.session_deadline(plan)
+
+
 def wait_until(check, timeout=15):
     end = time.monotonic() + timeout
     while not check():

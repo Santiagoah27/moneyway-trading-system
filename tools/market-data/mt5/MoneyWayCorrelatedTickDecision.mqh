@@ -20,3 +20,10 @@ bool TickProgressed(bool capture_armed, long callbacks, long callbacks_when_arme
 {
     return capture_armed && callbacks > callbacks_when_armed && baseline_msc > 0 && latest_msc > baseline_msc;
 }
+
+// Window times are exclusive at the end. The monotonic lease remains binding if UTC steps back.
+int TickWindowState(long now_utc, long starts_utc, long ends_utc, long elapsed_ms, long lease_ms)
+{
+    if(now_utc >= ends_utc || elapsed_ms >= lease_ms) return 2;
+    return now_utc < starts_utc ? 0 : 1;
+}

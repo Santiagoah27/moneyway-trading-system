@@ -2,10 +2,17 @@
 #property description "Bounded demo US100 tick diagnostic. Keep Algo Trading disabled."
 
 input string SessionNonce = ""; // Copy the coordinator's 64-character nonce.
+input string UnattendedWindowNonce = ""; // Use only with an approved unattended window; leave SessionNonce blank.
 
 #include "MoneyWayCorrelatedTickDecision.mqh"
 
 string root = "";
+string active_nonce = "", window_root = "", window_plan_hash = "";
+int window_lock = INVALID_HANDLE, window_index = 0, window_max = 0;
+long window_from = 0, window_until = 0, window_lease_ms = 0, window_login = 0;
+long slot_until = 0, slot_lease_ms = 0;
+ulong window_started_ms = 0, slot_started_ms = 0;
+bool unattended = false, window_closed = false, window_run_verified = false;
 string ready_token = "";
 string request_hash = "";
 string context_hash = "";
@@ -184,9 +191,9 @@ void Finish(string reason, bool success)
 {
     if(finished) return;
     finished = true;
-    EventKillTimer();
+    if(!unattended) EventKillTimer();
     string response = "{\"schema\":\"moneyway.mt5-correlated-tick-response\",\"version\":1," +
-        "\"nonce\":" + Q(SessionNonce) + ",\"ready_token\":" + Q(ready_token) +
+        "\"nonce\":" + Q(active_nonce) + ",\"ready_token\":" + Q(ready_token) +
         ",\"request_sha256\":" + Q(request_hash) + ",\"source\":" + Identity() +
         ",\"context_sha256\":" + Q(context_hash) +
         ",\"outcome\":" + Q(success ? "captured" : "data_unavailable") + ",\"reason\":" + Q(reason) +
@@ -202,13 +209,15 @@ void Finish(string reason, bool success)
         "\"canonical_utc_conversion_authorized\":false" +
         (success ? ",\"execution_evidence\":" + execution_evidence : "") + "}";
     if(!Publish("response.json", response)) Print("Diagnostic response publication failed ", GetLastError());
-    ExpertRemove();
+    if(!unattended) ExpertRemove();
+    if(unattended && session_lock != INVALID_HANDLE) { FileClose(session_lock); session_lock = INVALID_HANDLE; }
 }
 
-int OnInit()
+int BeginAttempt(string nonce)
 {
-    if(!HexNonce(SessionNonce)) return INIT_PARAMETERS_INCORRECT;
-    root = "MoneyWayCorrelatedTick\\" + SessionNonce + "\\";
+    if(!HexNonce(nonce)) return INIT_PARAMETERS_INCORRECT;
+    active_nonce = nonce;
+    root = "MoneyWayCorrelatedTick\\" + nonce + "\\";
     // A previously published ready/request/response makes this nonce permanently ineligible for a restart.
     if(!TickNonceEligible(FileIsExist(root + "ready.json", FILE_COMMON), FileIsExist(root + "request.txt", FILE_COMMON),
         FileIsExist(root + "response.json", FILE_COMMON), FileIsExist(root + "cancel.txt", FILE_COMMON)))
@@ -222,24 +231,116 @@ int OnInit()
     offer = StringSubstr(offer, 0, end);
     string lines[];
     if(StringSplit(offer, '\n', lines) != 4 || lines[0] != "moneyway.mt5-correlated-tick-offer/v1" ||
-        lines[1] != SessionNonce || lines[3] != "US100") return INIT_FAILED;
+        lines[1] != nonce || lines[3] != "US100") return INIT_FAILED;
     long seconds = StringToInteger(lines[2]);
     if(seconds < 1 || seconds > 900 || (string)seconds != lines[2]) return INIT_PARAMETERS_INCORRECT;
     limit_ms = seconds * 1000;
+    armed = false; finished = false; armed_ms = 0; handler_ms = 0;
+    armed_callback_count = 0; cached_callbacks = 0; capture_limit_ms = 0; tick_error = 0;
+    request_hash = ""; context_hash = ""; execution_evidence = "";
     started_ms = GetTickCount64();
     ready_token = (string)started_ms + "-" + (string)GetMicrosecondCount() + "-" + (string)ChartID();
     if(!SourceSafe()) { Finish("invalid_source_or_execution_enabled", false); return INIT_FAILED; }
     if(!TerminalInfoInteger(TERMINAL_CONNECTED)) { Finish("disconnected", false); return INIT_FAILED; }
     string ready = "{\"schema\":\"moneyway.mt5-correlated-tick-ready\",\"version\":1,\"nonce\":" +
-        Q(SessionNonce) + ",\"ready_token\":" + Q(ready_token) + ",\"offer_sha256\":" + Q(hash) +
+        Q(nonce) + ",\"ready_token\":" + Q(ready_token) + ",\"offer_sha256\":" + Q(hash) +
         ",\"source\":" + Identity() + "}";
-    if(!Publish("ready.json", ready) || !EventSetMillisecondTimer(100)) return INIT_FAILED;
+    if(!Publish("ready.json", ready)) return INIT_FAILED;
     return INIT_SUCCEEDED;
+}
+
+int OnInit()
+{
+    unattended = UnattendedWindowNonce != "";
+    if(!unattended)
+    {
+        int status = BeginAttempt(SessionNonce);
+        return status == INIT_SUCCEEDED && !EventSetMillisecondTimer(100) ? INIT_FAILED : status;
+    }
+    if(SessionNonce != "" || !HexNonce(UnattendedWindowNonce) || !SourceSafe()) return INIT_PARAMETERS_INCORRECT;
+    window_root = "MoneyWayCorrelatedTick\\windows\\" + UnattendedWindowNonce + "\\";
+    root = window_root;
+    window_lock = FileOpen(root + "ea.lock", FILE_READ | FILE_WRITE | FILE_BIN | FILE_COMMON);
+    if(window_lock == INVALID_HANDLE || FileIsExist(root + "window-ready.txt", FILE_COMMON) ||
+        FileIsExist(root + "terminal-end.txt", FILE_COMMON) || FileIsExist(root + "stop.txt", FILE_COMMON)) return INIT_FAILED;
+    string text, hash, lines[];
+    if(!ReadText("window.txt", text, hash) || StringLen(text) < 2 || StringGetCharacter(text, StringLen(text) - 1) != '\n' ||
+        StringSplit(StringSubstr(text, 0, StringLen(text) - 1), '\n', lines) != 7 ||
+        lines[0] != "moneyway.mt5-correlated-tick-window/v1" || lines[1] != UnattendedWindowNonce ||
+        !HexNonce(lines[2]) || lines[6] != "US100") return INIT_FAILED;
+    window_from = StringToInteger(lines[3]); window_until = StringToInteger(lines[4]);
+    long count = StringToInteger(lines[5]), current = (long)TimeGMT();
+    window_login = AccountInfoInteger(ACCOUNT_LOGIN);
+    if((string)window_from != lines[3] || (string)window_until != lines[4] || (string)count != lines[5] ||
+        current >= window_until - 1 || current <= 0 || window_from <= 0 || window_until <= window_from ||
+        window_until - window_from > 86400 || count < 1 || count > 32 || window_login <= 0) return INIT_FAILED;
+    window_max = (int)count;
+    window_plan_hash = lines[2];
+    window_started_ms = GetTickCount64();
+    // TimeGMT exposes whole seconds. Use the upper edge of its initial second for the lease.
+    window_lease_ms = (window_until - current - 1) * 1000;
+    if(!EventSetMillisecondTimer(100) || !Publish("window-ready.txt", hash + "\n")) return INIT_FAILED;
+    finished = true;
+    return INIT_SUCCEEDED;
+}
+
+void EndWindow(string reason, bool remove_ea)
+{
+    if(window_closed) return;
+    window_closed = true;
+    if(!finished && started_ms > 0) Finish(reason, false);
+    root = window_root;
+    if(!Publish("terminal-end.txt", reason + "\n" + (string)(long)TimeGMT() + "\n" + (string)GetTickCount64() + "\n"))
+        Print("Unattended diagnostic termination publication failed ", GetLastError());
+    if(remove_ea) ExpertRemove();
+}
+
+bool WindowAllowsCapture()
+{
+    if(window_closed) return false;
+    int state = TickWindowState((long)TimeGMT(), window_from, window_until,
+        (long)(GetTickCount64() - window_started_ms), window_lease_ms);
+    if(state == 2) { EndWindow("window_deadline", true); return false; }
+    if(FileIsExist(window_root + "stop.txt", FILE_COMMON) || !SourceSafe() || AccountInfoInteger(ACCOUNT_LOGIN) != window_login)
+    { EndWindow("window_cancelled_or_source_changed", true); return false; }
+    if(state == 0) return false;
+    if(!TerminalInfoInteger(TERMINAL_CONNECTED)) { EndWindow("window_disconnected", true); return false; }
+    return true;
+}
+
+void PollWindow()
+{
+    if(window_index >= window_max) return;
+    root = window_root;
+    string name = StringFormat("attempt-%02d.txt", window_index + 1), text, hash, lines[];
+    if(!window_run_verified)
+    {
+        if(!FileIsExist(root + "run.lock", FILE_COMMON)) return;
+        if(!ReadText("run.lock", text, hash) || text != window_plan_hash + "\n")
+        { EndWindow("window_run_claim_invalid", true); return; }
+        window_run_verified = true;
+    }
+    if(!FileIsExist(root + name, FILE_COMMON)) return;
+    if(!ReadText(name, text, hash) || StringLen(text) < 2 || StringGetCharacter(text, StringLen(text) - 1) != '\n' ||
+        StringSplit(StringSubstr(text, 0, StringLen(text) - 1), '\n', lines) != 3)
+    { EndWindow("window_invalid_or_replayed_attempt", true); return; }
+    long from = StringToInteger(lines[1]), until = StringToInteger(lines[2]), now = (long)TimeGMT();
+    if((string)from != lines[1] || (string)until != lines[2] || from < window_from || from < slot_until ||
+        until > window_until || until <= from || until - from > 900 || now < from || now >= until - 1)
+    { EndWindow("window_attempt_scope_invalid_or_expired", true); return; }
+    slot_until = until;
+    slot_started_ms = GetTickCount64();
+    slot_lease_ms = (until - now - 1) * 1000;
+    if(BeginAttempt(lines[0]) != INIT_SUCCEEDED)
+    { EndWindow("window_invalid_or_replayed_attempt", true); return; }
+    window_index++;
 }
 
 bool CheckSession()
 {
     if(finished) return false;
+    if(unattended && ((long)TimeGMT() >= slot_until || (long)(GetTickCount64() - slot_started_ms) >= slot_lease_ms))
+    { Finish("authorized_attempt_deadline", false); return false; }
     int stop = TickStopReason(FileIsExist(root + "cancel.txt", FILE_COMMON), SourceSafe(),
         (bool)TerminalInfoInteger(TERMINAL_CONNECTED), (long)(GetTickCount64() - started_ms),
         limit_ms, armed, (long)(GetTickCount64() - armed_ms), capture_limit_ms);
@@ -257,6 +358,11 @@ bool CheckSession()
 
 void OnTimer()
 {
+    if(unattended)
+    {
+        if(!WindowAllowsCapture()) return;
+        if(finished) { PollWindow(); return; }
+    }
     if(!CheckSession() || armed || !FileIsExist(root + "request.txt", FILE_COMMON)) return;
     string request;
     if(!ReadText("request.txt", request, request_hash)) { Finish("partial_request", false); return; }
@@ -265,7 +371,7 @@ void OnTimer()
     request = StringSubstr(request, 0, end);
     string lines[];
     if(StringSplit(request, '\n', lines) != 5 || lines[0] != "moneyway.mt5-correlated-tick-request/v1" ||
-        lines[1] != SessionNonce || lines[2] != ready_token || lines[4] != "US100")
+        lines[1] != active_nonce || lines[2] != ready_token || lines[4] != "US100")
     { Finish("invalid_or_stale_request", false); return; }
     capture_limit_ms = StringToInteger(lines[3]);
     if(capture_limit_ms < 1 || capture_limit_ms > limit_ms || (string)capture_limit_ms != lines[3])
@@ -282,6 +388,7 @@ void OnTimer()
 void OnTick()
 {
     callback_count++;
+    if(unattended && (finished || !WindowAllowsCapture())) return;
     if(!CheckSession() || !armed) return;
     handler_ms = GetTickCount64();
     long account_at_start = AccountInfoInteger(ACCOUNT_LOGIN);
@@ -296,7 +403,7 @@ void OnTick()
     if(!TickProgressed(armed, callback_count, armed_callback_count, captured.time_msc, baseline.time_msc))
     { cached_callbacks++; return; }
     string after = ReadExecutionProperties();
-    if(!CheckSession()) return;
+    if((unattended && !WindowAllowsCapture()) || !CheckSession()) return;
     if(account_at_start <= 0 || AccountInfoInteger(ACCOUNT_LOGIN) != account_at_start)
     { Finish("account_changed_or_unavailable", false); return; }
     execution_evidence = "{\"version\":1,\"read_method\":\"sequential_brackets\",\"quote_before_ms\":" +
@@ -314,12 +421,15 @@ void OnTick()
     if(!Publish("context.json", context)) { Finish("context_publication_failed", false); return; }
     string retained_context;
     if(!ReadText("context.json", retained_context, context_hash)) { Finish("context_hash_failed", false); return; }
+    if(unattended && (!WindowAllowsCapture() || !CheckSession())) return;
     Finish("subsequent_ontick_timestamp_progressed", true);
 }
 
 void OnDeinit(const int reason)
 {
     EventKillTimer();
-    if(!finished && started_ms > 0) Finish("ea_removed", false);
+    if(unattended && window_started_ms > 0) EndWindow("ea_removed", false);
+    else if(!unattended && !finished && started_ms > 0) Finish("ea_removed", false);
     if(session_lock != INVALID_HANDLE) FileClose(session_lock);
+    if(window_lock != INVALID_HANDLE) FileClose(window_lock);
 }

@@ -43,6 +43,13 @@ function Response {
         baseline = Tick '2026.11.13 19:00:00' 100; tick = Tick '2026.11.13 19:00:01' 125
         canonical_utc_conversion_authorized = $false }
 }
+
+Case 'persistent window admits at start, stops at exclusive end and refuses a renewed UTC lease' {
+    Check ([MoneyWayTickKernel]::TickWindowState(10, 11, 20, 100, 10000) -eq 0)
+    Check ([MoneyWayTickKernel]::TickWindowState(11, 11, 20, 100, 10000) -eq 1)
+    Check ([MoneyWayTickKernel]::TickWindowState(20, 11, 20, 100, 10000) -eq 2)
+    Check ([MoneyWayTickKernel]::TickWindowState(12, 11, 20, 10000, 10000) -eq 2)
+}
 function Bounds {
     [pscustomobject]@{ request_publish_before = [pscustomobject]@{ utc_candidate = '2026-11-13T17:00:00Z'; monotonic = 10 }
         receipt_after = [pscustomobject]@{ utc_candidate = '2026-11-13T17:00:02Z'; monotonic = 20 } }
@@ -224,7 +231,9 @@ try {
     Case 'Execution and canonical ingestion APIs stay absent from actual diagnostic sources' {
         $ea = [IO.File]::ReadAllText((Join-Path $tools 'MoneyWayCorrelatedTick.mq5'))
         $coordinator = [IO.File]::ReadAllText((Join-Path $tools 'Invoke-Mt5CorrelatedTickCapture.ps1')) +
-            [IO.File]::ReadAllText((Join-Path $tools 'Mt5CorrelatedTickEvidence.ps1'))
+            [IO.File]::ReadAllText((Join-Path $tools 'Mt5CorrelatedTickEvidence.ps1')) +
+            [IO.File]::ReadAllText((Join-Path $tools 'Mt5UnattendedCorrelation.ps1')) +
+            [IO.File]::ReadAllText((Join-Path $tools 'Invoke-Mt5UnattendedCorrelation.ps1'))
         Check ($ea -notmatch 'OrderSend|CTrade|Buy\(|Sell\(|WebRequest|FILE_REWRITE')
         Check ($coordinator -notmatch 'StrategyReplayContext|MoneyWayAutomaticReadOnly|checkpoint|/resync|/config')
         Check ($ea -match 'void OnTick\(' -and $ea -match 'SymbolInfoTick\(_Symbol, captured\)' -and $ea -match 'TERMINAL_TRADE_ALLOWED')
@@ -235,6 +244,7 @@ try {
     # These fixtures never call MT5, W32Time or the network.
     $realTimeQuery = (Get-Item Function:Invoke-Mt5BoundedTimeQuery).ScriptBlock
     function Invoke-Mt5BoundedTimeQuery([string]$Arguments, [int]$TimeoutMilliseconds) {
+        $script:fakeQueryCount++
         $stamp = [datetimeoffset]::UtcNow.ToString('o')
         $ft = [datetime]::UtcNow.ToFileTimeUtc()
         [pscustomobject]@{ raw = "synthetic unsynchronized reference`n1, 2, $ft, +00.1234567, -00.7654321"
@@ -268,25 +278,34 @@ try {
             Publish-Mt5TickFile (Join-Path $session 'response.json') ($r | ConvertTo-Json -Depth 12)
         }
     }
-    foreach ($mode in @('success','wrong_nonce','wrong_context','no_tick','cancel')) {
+    foreach ($mode in @('success','wrong_nonce','wrong_context','no_tick','cancel','unattended','unattended_no_budget')) {
         Case "Real coordinator synthetic session $mode preserves ordering and evidence" {
             $script:fakeMode = $mode
             $script:fakeRoot = Join-Path $directory $mode
-            $result = Invoke-Mt5TickSession -Root $script:fakeRoot -SessionSeconds 5 -ReferenceHost synthetic.test -QueryTimeoutMilliseconds 1000
+            $script:fakeQueryCount = 0
+            $script:fakeDispatchNonce = $null
+            $hooks = @{}
+            if ($mode -like 'unattended*') {
+                $hooks.UnattendedBudget = { if ($script:fakeMode -ceq 'unattended_no_budget') { 0L } else { 5000L } }
+                $hooks.PublishUnattendedAttempt = { param($Nonce) $script:fakeDispatchNonce = $Nonce }
+            }
+            $result = Invoke-Mt5TickSession -Root $script:fakeRoot -SessionSeconds 5 -ReferenceHost synthetic.test -QueryTimeoutMilliseconds 1000 @hooks
             $file = Read-Mt5TickFile $result.ReportPath -Json
             Check ($file.data.nonce -ceq $result.Nonce -and $result.SHA256 -ceq $file.sha256)
             Check (-not $file.data.canonical_utc_conversion_authorized)
             foreach ($inputFile in $file.data.files) {
                 Check ($inputFile.sha256 -ceq (Read-Mt5TickFile (Join-Path ([IO.Path]::GetDirectoryName($result.ReportPath)) $inputFile.file_name) -Raw).sha256)
             }
-            if ($mode -eq 'success') {
+            if ($mode -in @('success', 'unattended')) {
                 Check ($result.Outcome -eq 'captured' -and $file.data.assessment.handler_observation_bounded)
                 Check ($file.data.bounds.request_publish_before.monotonic -le $file.data.bounds.receipt_after.monotonic)
                 Check ($file.data.reference_before.parsed.status -eq 'context_specific' -and $file.data.reference_after.parsed.status -eq 'context_specific')
+                if ($mode -eq 'unattended') { Check ($script:fakeDispatchNonce -ceq $result.Nonce -and $script:fakeQueryCount -eq 4) }
             } else {
                 Check ($result.Outcome -eq 'data_unavailable')
                 if ($mode -eq 'no_tick') { Check ($result.Reason -eq 'no_tick') }
                 if ($mode -eq 'cancel') { Check ($result.Reason -eq 'cancelled') }
+                if ($mode -eq 'unattended_no_budget') { Check ($null -eq $script:fakeDispatchNonce -and $script:fakeQueryCount -eq 0) }
             }
         }
     }

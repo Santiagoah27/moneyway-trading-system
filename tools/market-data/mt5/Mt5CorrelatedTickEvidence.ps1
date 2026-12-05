@@ -158,8 +158,11 @@ function Invoke-Mt5TickSession {
         [Parameter(Mandatory = $true)][string]$Root,
         [Parameter(Mandatory = $true)][ValidateRange(1, 900)][int]$SessionSeconds,
         [Parameter(Mandatory = $true)][ValidatePattern('^[A-Za-z0-9][A-Za-z0-9.-]{0,252}$')][string]$ReferenceHost,
-        [Parameter(Mandatory = $true)][ValidateRange(1000, 30000)][int]$QueryTimeoutMilliseconds
+        [Parameter(Mandatory = $true)][ValidateRange(1000, 30000)][int]$QueryTimeoutMilliseconds,
+        [scriptblock]$UnattendedBudget,
+        [scriptblock]$PublishUnattendedAttempt
     )
+    if (($null -eq $UnattendedBudget) -ne ($null -eq $PublishUnattendedAttempt)) { throw 'incomplete_unattended_session_hooks' }
     $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..')).TrimEnd('\') + '\'
     if ([IO.Path]::GetFullPath($root).StartsWith($repo, [StringComparison]::OrdinalIgnoreCase)) { throw 'diagnostic_output_must_be_external' }
     $parent = [IO.Path]::GetDirectoryName($root)
@@ -174,8 +177,20 @@ function Invoke-Mt5TickSession {
     function Boundary {
         [pscustomobject]@{ utc_candidate = [datetimeoffset]::UtcNow.ToString('o'); monotonic = [Diagnostics.Stopwatch]::GetTimestamp() }
     }
+    function Remaining {
+        $local = [long][math]::Floor($SessionSeconds * 1000 - $watch.Elapsed.TotalMilliseconds)
+        if ($null -eq $UnattendedBudget) { return $local }
+        [math]::Min($local, [long](& $UnattendedBudget))
+    }
+    function QueryBudget {
+        if ($null -eq $UnattendedBudget) { return $QueryTimeoutMilliseconds }
+        $remaining = Remaining
+        if ($remaining -lt 1000) { throw 'unattended_reference_budget_expired' }
+        [int][math]::Min($QueryTimeoutMilliseconds, $remaining)
+    }
     function WaitForFile([string]$Name) {
-        while ($watch.Elapsed.TotalSeconds -lt $SessionSeconds) {
+        while (($null -eq $UnattendedBudget -and $watch.Elapsed.TotalSeconds -lt $SessionSeconds) -or
+            ($null -ne $UnattendedBudget -and (Remaining) -gt 0)) {
             if (Test-Path -LiteralPath (Join-Path $directory 'cancel.txt')) { return $false }
             if (Test-Path -LiteralPath (Join-Path $directory $Name)) { return $true }
             if ($Name -ceq 'ready.json' -and (Test-Path -LiteralPath (Join-Path $directory 'response.json'))) { return $false }
@@ -194,17 +209,23 @@ function Invoke-Mt5TickSession {
         Publish-Mt5TickFile (Join-Path $directory 'offer.txt') "moneyway.mt5-correlated-tick-offer/v1`n$nonce`n$SessionSeconds`nUS100`n"
         $offerAfter = Boundary
         $files += Read-Mt5TickFile (Join-Path $directory 'offer.txt')
-        Write-Host "SessionNonce = $nonce"
-        Write-Host "Session directory = $directory"
-        Write-Host "Attach MoneyWayCorrelatedTick to a separate US100 chart with this nonce. Keep Algo Trading disabled."
+        if ($null -eq $PublishUnattendedAttempt) {
+            Write-Host "SessionNonce = $nonce"
+            Write-Host "Session directory = $directory"
+            Write-Host "Attach MoneyWayCorrelatedTick to a separate US100 chart with this nonce. Keep Algo Trading disabled."
+        } else {
+            if ((Remaining) -le 0) { throw 'unattended_attempt_expired_before_offer' }
+            & $PublishUnattendedAttempt $nonce | Out-Null
+        }
         if (WaitForFile 'ready.json') {
             $ready = Read-Mt5TickFile (Join-Path $directory 'ready.json') -Json
             $files += $ready
             Assert-Mt5TickReady $ready.data $nonce $files[0].sha256
-            $source = Invoke-Mt5BoundedTimeQuery '/query /source' $QueryTimeoutMilliseconds
-            $status = Invoke-Mt5BoundedTimeQuery '/query /status /verbose' $QueryTimeoutMilliseconds
-            $before = Get-Mt5TickReference $ReferenceHost $QueryTimeoutMilliseconds
-            $remaining = [long][math]::Floor($SessionSeconds * 1000 - $watch.Elapsed.TotalMilliseconds)
+            $source = Invoke-Mt5BoundedTimeQuery '/query /source' (QueryBudget)
+            $status = Invoke-Mt5BoundedTimeQuery '/query /status /verbose' (QueryBudget)
+            $before = Get-Mt5TickReference $ReferenceHost (QueryBudget)
+            $remaining = Remaining
+            if ($null -ne $UnattendedBudget) { $remaining -= $QueryTimeoutMilliseconds }
             if ($remaining -le 0 -or (Test-Path -LiteralPath (Join-Path $directory 'cancel.txt'))) { $failure = 'session_expired_or_cancelled_before_request' }
             else {
                 $requestBefore = Boundary
@@ -253,7 +274,20 @@ function Invoke-Mt5TickSession {
     }
 
     $sessionEnded = Boundary
-    $after = Get-Mt5TickReference $ReferenceHost $QueryTimeoutMilliseconds
+    if ($null -eq $UnattendedBudget) {
+        $after = Get-Mt5TickReference $ReferenceHost $QueryTimeoutMilliseconds
+    } elseif ($null -ne $request) {
+        try {
+            $after = Get-Mt5TickReference $ReferenceHost (QueryBudget)
+            if ((Remaining) -lt 0) { throw 'unattended_reference_completed_after_deadline' }
+        } catch {
+            $response = $null; $context = $null; $outcome = 'data_unavailable'
+            $failure = $_.Exception.Message
+        }
+    }
+    if ($null -eq $after) {
+        $after = [pscustomobject]@{ query = $null; parsed = Get-Mt5StripchartEvidence '' -1 $false $ReferenceHost }
+    }
     if ($null -eq $before) {
         $before = [pscustomobject]@{ query = $null; parsed = Get-Mt5StripchartEvidence '' -1 $false $ReferenceHost }
     }
