@@ -469,6 +469,81 @@ public sealed class NasdaqProspectiveClockResearchTests
         Assert.Equal(JsonSerializer.Serialize(closure), JsonSerializer.Serialize(Closure(samples:
             [.. lower, Sample("M1", asia, journal[^1].Receipt)])));
 
+        var morningFirst = nominal.AddMinutes(-15);
+        var morningSecond = nominal.AddMinutes(-10);
+        var morningJournal = journal.Select((row, index) =>
+        {
+            var at = index switch { 0 => morningFirst.AddSeconds(-30), 1 => morningFirst.AddSeconds(30),
+                2 => morningSecond.AddSeconds(30), _ => row.Receipt.ObservedAtHostUtcCandidate };
+            return new NasdaqResearchClockLabel(row.Receipt with { ObservedAtHostUtcCandidate = at }, (at - morningFirst.AddMinutes(-1)).Ticks * 100);
+        }).ToArray();
+        var morningPoints = new[] { morningFirst, morningSecond }.Select((at, index) =>
+        {
+            var mono = (at - morningFirst.AddMinutes(-1)).Ticks;
+            return new NasdaqResearchClockPoint($"point-{index}", "synthetic", "fixture", Native(at) * 1000,
+                at, at, mono, mono, TimeSpan.TicksPerSecond, 0) { BindingReceipt = morningJournal[index + 1].Receipt };
+        }).ToArray();
+        var seam = lower.Where(sample => sample.OpenTimeNative.Raw >= Native(nominal.AddMinutes(-5)))
+            .Select(sample => sample.OpenTimeNative.Raw < Native(nominal)
+                ? Sample(sample.Timeframe, DateTimeOffset.FromUnixTimeSeconds(sample.OpenTimeNative.Raw - 7200), capture) : sample).ToArray();
+        var historicalRows = new[] { 1, 5 }.SelectMany(period => Enumerable.Range(0, 360 / period).Select(i =>
+        {
+            var at = london.AddMinutes(i * period);
+            return new NasdaqLowerWarmupRow($"M{period}", new(Native(at), "synthetic"), 90,
+                at == london.AddMinutes(10) ? 125 : 100, 80, 95);
+        })).ToArray();
+        var lowerManifest = new NasdaqLowerWarmupManifest(NasdaqLowerWarmup.Version, seed.DeclaredDevelopmentDate,
+            source.Company, source.Server, source.NativeSymbol, true, file.Sha256, file, scheduleFile,
+            Native(london), Native(london), Native(nominal), true, true, nominal.AddMilliseconds(100), nominal.AddSeconds(1),
+            snapshotPin, gridPin, nominal.AddSeconds(4), file, scheduleFile);
+        var historicalGrid = new NasdaqLowerWarmupHistoricalGrid(seed.DeclaredDevelopmentDate, source.Company, source.Server,
+            source.NativeSymbol, true, london, nominal, Native(london), Native(nominal), "DatedProviderMapping", file);
+        var morningConfig = closureRequest with { From = morningFirst,
+            CausalPolicy = closureRequest.CausalPolicy! with { DeclaredAtHostUtcCandidate = morningFirst.AddMinutes(-2) },
+            EffectivePreparation = closurePolicy with { LowerTimeframeWarmup = new(NasdaqLowerWarmup.Version, scheduleFile) } };
+        var modern = Morning();
+        Assert.Equal("ResearchDecisionEvaluated", modern.Status);
+        Assert.Equal(1m, modern.EstimatedUncertaintyMs);
+        Assert.Equal(downstream, modern.DecisionUtc);
+        Assert.All(modern.CalibrationReceipts, label => Assert.True(label.ObservedAtHostUtcCandidate >= morningFirst));
+        Assert.Single(modern.LowerTimeframeWarmup!.OverlapReceipts);
+        var modernPrefix = modern.DecisionConsumer!.Prefix;
+        Assert.Equal(432, modernPrefix.Count(bar => bar.HistoricalWarmup));
+        Assert.Equal(modernPrefix.Count, modernPrefix.Select(bar => (bar.Timeframe, bar.NominalClose)).Distinct().Count());
+        Assert.All(modernPrefix.Where(bar => bar.HistoricalWarmup), bar =>
+        {
+            Assert.True(bar.NominalClose <= nominal);
+            Assert.Equal(nominal.AddSeconds(4).AddMilliseconds(1), bar.AvailableBy);
+        });
+        Assert.NotEmpty(modern.DecisionConsumer.HistoricalConsumedLiquidity!);
+        Assert.All(modern.DecisionConsumer.Arms, arm => Assert.Empty(arm.Events));
+        Assert.False(modern.CanonicalReady);
+        Assert.False(modern.CanonicalAdmissionPermitted);
+        Assert.False(modern.OperationalSignal);
+        Assert.Equal("ResearchPreparationEvaluated", Morning(at: effective).Status);
+        Assert.Equal("LowerWarmupQualificationNotObservable", Morning(lowerManifest with { QualificationAvailableByUtc = effective }).Reason);
+        Assert.Equal("LowerWarmupHistoricalGridAmbiguousOrMismatched", Morning(lowerManifest with
+            { M5LondonOpenNative = Native(london) + 1 }).Reason);
+        Assert.Equal("LowerWarmupHistoricalGridAmbiguousOrMismatched", Morning(gridEvidence: historicalGrid with
+            { LondonUtc = morningFirst, EvidenceKind = "MorningCalibration" }).Reason);
+        Assert.Equal("LowerWarmupAcquisitionOrClosureUnproven", Morning(lowerManifest with { CaptureStartedUtc = nominal }).Reason);
+        Assert.Equal("LowerWarmupCoverageIncomplete", Morning(rows: historicalRows[..^1]).Reason);
+        Assert.Equal("LowerWarmupCoverageIncompleteOrOffGrid", Morning(rows: [.. historicalRows[..^1],
+            historicalRows[^1] with { Open = new(Native(nominal), "forming") }]).Reason);
+        Assert.Equal("LowerWarmupOverlapUnavailable", Morning(samples: seam.Skip(1).ToArray()).Reason);
+        Assert.Equal("LowerWarmupOverlapConflict", Morning(samples: [seam[0] with { FirstUsableHistorical = seam[0].FirstUsableHistorical with
+            { Values = new("90", "110", "80", "95") } }, .. seam[1..]]).Reason);
+        Assert.Equal(JsonSerializer.Serialize(modern), JsonSerializer.Serialize(Morning(samples:
+            [.. seam, Sample("M1", nominal.AddMinutes(31), futureReceipt)])));
+
+        NasdaqCausalPreparationResult Morning(NasdaqLowerWarmupManifest? input = null, NasdaqLowerWarmupRow[]? rows = null,
+            Mt5ReceiptCutSample[]? samples = null, DateTimeOffset? at = null, NasdaqLowerWarmupHistoricalGrid? gridEvidence = null) =>
+            Evaluate(at: at ?? downstream, configuration: at is null ? morningConfig : morningConfig with { DecisionConsumer = null },
+                witness: reviewed with { LowerTimeframe = lowerWitness with { AvailableByUtc = nominal.AddSeconds(4) } },
+                snapshot: noFirstHour, samples: samples ?? seam, closureManifest: manifest,
+                lowerInput: new(input ?? lowerManifest, rows ?? historicalRows, gridEvidence ?? historicalGrid),
+                clockJournal: morningJournal, clockPoints: morningPoints);
+
         NasdaqCausalPreparationResult Closure(NasdaqClosureAwareManifest? input = null,
             Mt5ReceiptRecord? snapshot = null, Mt5ReceiptCutSample[]? samples = null) =>
             Evaluate(at: downstream, configuration: closureRequest, witness: reviewed, snapshot: snapshot ?? noFirstHour,
@@ -482,17 +557,19 @@ public sealed class NasdaqProspectiveClockResearchTests
 
         NasdaqCausalPreparationResult Evaluate(DateTimeOffset? at = null, NasdaqResearchClockRequest? configuration = null,
             NasdaqPreparationNativeGrid? witness = null, Mt5ReceiptRecord? snapshot = null, Mt5ReceiptCutSample[]? samples = null,
-            NasdaqClosureAwareManifest? closureManifest = null)
+            NasdaqClosureAwareManifest? closureManifest = null, NasdaqLowerWarmupInput? lowerInput = null,
+            NasdaqResearchClockLabel[]? clockJournal = null, NasdaqResearchClockPoint[]? clockPoints = null)
         {
             var decision = at ?? effective;
-            var observed = journal.Where(label => label.Receipt.ObservedAtHostUtcCandidate <= decision).ToArray();
+            var observed = (clockJournal ?? journal).Where(label => label.Receipt.ObservedAtHostUtcCandidate <= decision).ToArray();
             var last = observed[^1].Receipt;
             var cut = new Mt5ReceiptPrefixBoundary(last.Sequence, last.Sha256);
             return NasdaqCausalPreparationReplay.Evaluate(decision, configuration ?? request, seed with
             {
                 Boundary = cut, DiscoveryPrefix = observed.Select(label => label.Receipt).ToArray(),
                 Evidence = evidence with { Boundary = cut, CutLocalReceiptClockLabel = last.ObservedAtHostUtcCandidate, Samples = samples ?? [] }
-            }, journal, points, nativeGrid: witness ?? grid, warmupSnapshot: snapshot ?? record, closureManifest: closureManifest);
+            }, clockJournal ?? journal, clockPoints ?? points, nativeGrid: witness ?? grid, warmupSnapshot: snapshot ?? record,
+                closureManifest: closureManifest, lowerWarmupInput: lowerInput);
         }
         Mt5ReceiptRecord Replace(Mt5NativeFrame frame) => record with { Observation = acquisition with { Timeframes = [frame, h4] } };
         Mt5NativeFrame Frame(string name, int hours, int historical) => new(name, hours * 3600, historical + 1,
@@ -505,6 +582,41 @@ public sealed class NasdaqProspectiveClockResearchTests
                 label.Sequence, metadata.Event, "probe.json", metadata.ProbeSha256), 1, new("90", high, "80", "95"),
                 Mt5ReceiptStatus.Validated, true, true, true), null, label.ObservedAtHostUtcCandidate, false, 0);
         static long Native(DateTimeOffset at) => at.ToUnixTimeSeconds() + 7200;
+    }
+
+    [Fact]
+    public void LowerWarmupLoaderBindsNativeExportsToAcquisitionAndGridBytes()
+    {
+        using var fixture = new Mt5ReceiptSyntheticFixture();
+        var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
+        NasdaqEvidenceFile Seal(string name, string content)
+        {
+            var path = Path.Combine(fixture.DirectoryPath, name);
+            File.WriteAllText(path, content);
+            return new(path, Mt5ReceiptSyntheticFixture.Hash(path));
+        }
+
+        const string tsv = "<DATE>\t<TIME>\t<OPEN>\t<HIGH>\t<LOW>\t<CLOSE>\t<TICKVOL>\n2026.12.01\t09:00:00\t90\t100\t80\t95\t12\n";
+        var m1 = Seal("m1.tsv", tsv);
+        var m5 = Seal("m5.tsv", tsv);
+        var basis = Seal("provider-grid.txt", "synthetic independent grid evidence");
+        var grid = Seal("grid.json", JsonSerializer.Serialize(new NasdaqLowerWarmupHistoricalGrid(DateOnly.FromDateTime(Start.DateTime),
+            "synthetic", "synthetic", "US100", true, Start.AddHours(-6), Start, 1, 2, "DatedProviderMapping", basis), options));
+        var receipt = new Mt5ReceiptPrefixBoundary(2, new string('d', 64));
+        var acquisition = new NasdaqLowerWarmupAcquisition("synthetic", "synthetic", "US100", true, Start, Start.AddSeconds(1),
+            receipt, m1.Sha256, m5.Sha256, true, true);
+        var acquisitionPin = Seal("acquisition.json", JsonSerializer.Serialize(acquisition, options));
+        var manifest = new NasdaqLowerWarmupManifest(NasdaqLowerWarmup.Version, DateOnly.FromDateTime(Start.DateTime),
+            "synthetic", "synthetic", "US100", true, grid.Sha256, grid, acquisitionPin, 1, 1, 2, true, true,
+            Start, Start.AddSeconds(1), receipt, receipt, Start.AddSeconds(3), m1, m5);
+        NasdaqLowerWarmupInput? Load(NasdaqLowerWarmupManifest input) => Mt5CausalAvailabilityCommand.ReadLowerWarmup(
+            Seal("lower.json", JsonSerializer.Serialize(input, options)));
+        var parsed = Assert.IsType<NasdaqLowerWarmupInput>(Load(manifest));
+        Assert.Equal(new[] { "M1", "M5" }, parsed.Rows.Select(row => row.Frame));
+        Assert.Equal(new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero).ToUnixTimeSeconds(), parsed.Rows[0].Open.Raw);
+        Assert.Null(Load(manifest with { CaptureFinishedUtc = Start.AddSeconds(2) }));
+        File.AppendAllText(m1.Path, "tampered");
+        Assert.Null(Load(manifest));
     }
 
     [Fact]

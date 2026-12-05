@@ -140,3 +140,42 @@ Both streams must cover every required closed slot through the upper decision
 bound, with each admitted bar definitely closed before receipt and evaluation.
 The same frozen strategy consumes that single, invariant nominal prefix.
 The synthetic 1 ms case is a regression fixture.
+
+## Research extension — EXP-NQ-QUALIFIED-LOWER-TIMEFRAME-WARMUP-V1
+
+`effective_preparation.lower_timeframe_warmup` pins one bounded session
+manifest and the original MT5 M1/M5 TSV files. The manifest binds the exact
+server, symbol and date, a UTC-labelled acquisition bracket, snapshot and
+review receipts, and independently supported native edges for [London,
+08:00 Bogotá). The clock fit checks agreement at the handoff but never
+establishes those historical edges. The acquisition, snapshot, live overlap
+and reviews must be observable by effective preparation, before 08:30.
+The last nominal 08:00 bars can be included only after their closes.
+The separately pinned historical grid review binds the exact provider and
+London-through-preparation interval. It links original dated provider
+mapping evidence or independently UTC-labeled observations of the same
+feed across that interval. A morning-only fit cannot serve as that review.
+The separately pinned acquisition record repeats the source identity, observed bracket,
+snapshot receipt, both export hashes, and synchronization before and after
+the reads. The consumer compares all of these fields to the manifest.
+Files use the existing MT5 native TSV date, time, OHLC and tick-volume
+columns. M1 and M5 OHLC must agree over every five-minute group. The
+qualification does not infer tick order or turn the exports into live probes.
+
+Require all 360 M1 and 72 M5 slots, with synchronized source evidence and an
+exact OHLC match against the last five M1 bars and last M5 bar observed by
+the live collector. Compare every other observable overlap too. Deduplicate
+by native slot. Scope V1 to contiguous quoted London coverage. A closure or
+unexplained missing slot in that segment blocks this mode. Closure-aware H1
+classification remains separate and unchanged.
+
+Imported candles can supply descriptive market context and disqualifying
+prior interactions, but never a tracked setup transition or an entry signal.
+Reserve and enter only via the live decision and entry cuts. Require the
+take, trigger, pullback and realignment to be receipt-observable live events
+whose ordering is supported by the bounds and effective preparation. Do not
+infer an intrabar sequence or teach the live clock earlier availability.
+
+The owner's approval enables only the explicitly pinned Closure-Aware V2
+research entry policy. Approval does not grant canonical or operational
+authority. The existing H1 Control V1 and mentor reference are unaffected.

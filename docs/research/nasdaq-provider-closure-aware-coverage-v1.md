@@ -9,8 +9,9 @@ ActiveStop and executable structural protection, NearestAuditedSessionExtreme,
 Reservation V2 after execution feasibility, Causal Entry and Exit V1,
 the Bogotá [08:30, 11:30) research window, one simulated entry, the hypothetical
 USD 1 risk budget and 0.01 lot cap, and no forced liquidation. V2 is prepared
-for research comparison and pending separate owner selection for prospective
-simulation. Published versions, the mentor baseline and H1 Control V1 retain
+for research comparison. The owner separately approved it for supervised
+prospective research simulation on December 4, 2026, subject to the evidence
+gates. Published versions, the mentor baseline and H1 Control V1 retain
 their current definitions and defaults.
 
 ## Evidence and decision
@@ -35,8 +36,11 @@ preparation review in `native_grid_sha256`, binds `binding_receipt` and
 `available_by_utc`, and carries `quote_provenance`, `trade_provenance`,
 `scope`, `quote`, `trade` and `exceptions`. Intervals are half-open. An
 exception includes `local_date`, a scoped replacement, and its provenance
-pin. The current command accepts this option for preparation and shadow
-evaluation and blocks it when prospective entry simulation is requested.
+pin. Prospective entry simulation requires the approved V2 arm, optional FVG,
+M5 1/1 and the audited session extreme target, with qualified quote, monetary
+and directional capacity evidence and an explicit margin cap. Sizing must
+fit the USD 1 and 0.01 lot limits before any simulated reservation. The entry basis pins
+the closure manifest and any lower-timeframe warmup manifest used.
 
 Each nominal H1 slot is fully quoted, partially quoted, confirmed closed or
 unresolved. A verified full quote closure waives only that exact slot. All

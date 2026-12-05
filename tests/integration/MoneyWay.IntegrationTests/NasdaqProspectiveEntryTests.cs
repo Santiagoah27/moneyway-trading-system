@@ -21,6 +21,50 @@ public sealed class NasdaqProspectiveEntryTests
     private static readonly MarketSymbol Symbol = new("US100");
     private static readonly NasdaqProtectionSource Source = new(Provider, Symbol, "OANDA_Global-Demo-1");
 
+    [Fact]
+    public void ApprovedV2RequiresLiveSignalAndApprovedRiskBeforeSimulatedReservation()
+    {
+        var attempt = Attempt("first", Entry);
+        var frontier = Cut(27, 4);
+        var approved = Run(false, frontier, [attempt], size: true, closureAware: true);
+        Assert.Equal(Entry.AsOfUtc, approved.ReservedAtUtc);
+        Assert.Equal(0.01m, Assert.Single(approved.Attempts).Risk!.AdmissibleLots);
+        Assert.False(approved.CanonicalAdmissionPermitted);
+        Assert.False(approved.OperationalSignal);
+
+        var historical = Run(false, frontier, [attempt], "historical", size: true, closureAware: true);
+        Assert.Null(historical.ReservedAtUtc);
+        Assert.Equal("StrategyDecisionOrSignalReceiptUnavailable", Assert.Single(historical.Attempts).Status);
+        var margin = Run(false, frontier, [attempt], "missing-margin", size: true, closureAware: true);
+        Assert.Null(margin.ReservedAtUtc);
+        Assert.Equal("ClosureAwareResearchRiskUnavailable", Assert.Single(margin.Attempts).Status);
+    }
+
+    [Fact]
+    public void LowerWarmupCannotSupplyASetupTransitionAndLiveReceiptsMustSupportItsOrder()
+    {
+        var take = Signal.AddMinutes(-7);
+        var trigger = Signal.AddMinutes(-2);
+        var pullback = Signal.AddMinutes(-1);
+        var path = new NasdaqLiquidityResearchProgress("episode", "fixture", M1RealignmentProfile.BodyDirectionTurn,
+            "asia", "take", NasdaqLiquidityResearchStage.Realignment, "fixture", take, trigger, pullback, Signal,
+            [], [], "pullback", "entry", null, true, true, []);
+        var live = new[] { Candle("M5", take), Candle("M5", trigger), Candle("M1", pullback), Candle("M1", Signal) }
+            .ToDictionary(bar => (bar.Timeframe, bar.NominalClose));
+        var effective = Signal.AddMinutes(-20);
+        Assert.Equal(path, NasdaqProspectiveDecisionConsumer.RequireLiveProgress(path, live, effective, 1));
+        live[("M5", take)] = live[("M5", take)] with { HistoricalWarmup = true };
+        Assert.Equal("TrackedTransitionRequiresLiveEvidence", NasdaqProspectiveDecisionConsumer.RequireLiveProgress(path, live, effective, 1).FirstBlock);
+        live[("M5", take)] = Candle("M5", take) with { AvailableBy = trigger };
+        var ambiguous = NasdaqProspectiveDecisionConsumer.RequireLiveProgress(path, live, effective, 1);
+        Assert.Equal("TrackedTransitionOrderAmbiguous", ambiguous.FirstBlock);
+        Assert.Null(ambiguous.MarketRealignmentId);
+
+        static NasdaqProspectiveDecisionCandle Candle(string frame, DateTimeOffset at) =>
+            new(frame, new(at.ToUnixTimeSeconds(), "synthetic"), at, at.AddMinutes(-5), at.AddMilliseconds(1),
+                at.AddSeconds(1), 2, new string('a', 64), new string('b', 64));
+    }
+
     [Theory]
     [InlineData(false, 120, 121, NasdaqResearchTradeStatus.TakeProfit, 120)]
     [InlineData(false, 88, 89, NasdaqResearchTradeStatus.StopLoss, 88)]
@@ -211,7 +255,7 @@ public sealed class NasdaqProspectiveEntryTests
     }
 
     private static NasdaqProspectiveEntryResult Run(bool sell, NasdaqProspectiveEntryCut frontier,
-        NasdaqProspectiveEntryAttempt[] attempts, string? scenario = null, bool size = false)
+        NasdaqProspectiveEntryAttempt[] attempts, string? scenario = null, bool size = false, bool closureAware = false)
     {
         var direction = sell ? M5FvgDirection.Bearish : M5FvgDirection.Bullish;
         var pivot = new M5StructuralPivot("p", sell ? M5StructuralPivotKind.High : M5StructuralPivotKind.Low,
@@ -223,11 +267,13 @@ public sealed class NasdaqProspectiveEntryTests
         {
             var window = new NasdaqProtectionEvidenceWindow(Signal, Signal, frontier.AsOfUtc.AddSeconds(5), "synthetic-policy");
             attempts = attempts.Select(attempt => attempt with { Risk = new(new(Source, "fixture", "USD", direction,
-                sell ? 20 : 22, 2, null, window), 2, window) }).ToArray();
+                closureAware ? 1 : sell ? 20 : 22, closureAware ? 0.01m : 2,
+                closureAware && scenario != "missing-margin" ? 0.01m : null, window), 2, window) }).ToArray();
         }
         var bindings = attempts.Distinct().ToDictionary(attempt => attempt.Quote.RealignmentId,
-            attempt => Quote(attempt.Entry.AsOfUtc, scenario, monetary: size));
-        var request = new NasdaqProspectiveEntryRequest(NasdaqProspectiveEntry.Version, "H1", Profile.Id, TargetProfile.Id,
+            attempt => Quote(attempt.Entry.AsOfUtc, scenario, monetary: size, tinyLots: closureAware));
+        var arm = closureAware ? NasdaqClosureAwareInventory.ProfileId : "H1";
+        var request = new NasdaqProspectiveEntryRequest(NasdaqProspectiveEntry.Version, arm, Profile.Id, TargetProfile.Id,
             Signal.AddHours(-1), basis, attempts);
         return NasdaqProspectiveEntry.Evaluate(request, frontier, 0, Replay, (binding, _) =>
             scenario == "missing" ? (null, "DecisionQuoteUnavailable") : (bindings[binding.RealignmentId], "PinnedExecutionEvidenceLoaded"));
@@ -257,8 +303,8 @@ public sealed class NasdaqProspectiveEntryTests
             {
                 DecisionConsumer = new("ResearchDecisionEvaluated", null, cut.AsOfUtc, "synthetic", false, cut.Boundary,
                     [new("M1", new(Signal.ToUnixTimeSeconds() + 7200, "synthetic"), Signal, Signal.AddMinutes(-1), Signal,
-                        Signal.AddSeconds(5), 2, new string('a', 64), new string('b', 64))],
-                    [new("H1", "ResearchOnly", null, [], [], events)])
+                        Signal.AddSeconds(5), 2, new string('a', 64), new string('b', 64)) { HistoricalWarmup = scenario == "historical" }],
+                    [new(arm, "ResearchOnly", null, [], [], events)])
             };
         }
     }
@@ -275,7 +321,7 @@ public sealed class NasdaqProspectiveEntryTests
     }
 
     private static Mt5CorrelatedExecutionInput Quote(DateTimeOffset at, string? scenario, decimal bid = 100m, decimal ask = 101m,
-        bool monetary = false)
+        bool monetary = false, bool tinyLots = false)
     {
         var nonce = new string('a', 64);
         var native = at.AddHours(2).AddSeconds(scenario == "same-quote" ? -12 : -4).ToUnixTimeMilliseconds();
@@ -316,7 +362,7 @@ public sealed class NasdaqProspectiveEntryTests
             if (!monetary) return spec;
             var fields = new Dictionary<string, string> { ["calculation_mode"] = "SYMBOL_CALC_MODE_CFDINDEX", ["contract_size"] = "2",
                 ["tick_value_profit"] = "0.5", ["tick_value_loss"] = "0.6", ["profit_currency"] = "USD", ["account_currency"] = "USD",
-                ["volume_min"] = "0.1", ["volume_max"] = "2", ["volume_step"] = "0.1", ["volume_limit"] = "3" };
+                ["volume_min"] = tinyLots ? "0.01" : "0.1", ["volume_max"] = "2", ["volume_step"] = tinyLots ? "0.01" : "0.1", ["volume_limit"] = "3" };
             var phase = fields.ToDictionary(item => item.Key, item => (object)new { before_ms = start + 5, after_ms = start + 5,
                 ok = true, error = 0, value = item.Value });
             phase["version"] = 1;

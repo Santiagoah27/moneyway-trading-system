@@ -19,7 +19,8 @@ internal sealed record NasdaqProspectiveEntryRequest(string Version, string Arm,
 
 internal sealed record NasdaqProspectiveEntryBasis(string Version, string Arm, string StopProfile, string TargetProfile,
     DateTimeOffset DeclaredAtUtc, DateOnly DevelopmentDate, bool RequireContinuationFvg, string? ExitVersion = null,
-    string? PreparationVersion = null, string? QualifiedWarmupVersion = null, string? LowerTimeframeBoundaryVersion = null);
+    string? PreparationVersion = null, string? QualifiedWarmupVersion = null, string? LowerTimeframeBoundaryVersion = null,
+    string? LowerTimeframeWarmupManifestSha256 = null, string? ClosureAwareManifestSha256 = null);
 
 internal sealed record NasdaqProspectiveEntryTrace(string EventId, NasdaqProspectiveEntryCut Decision,
     NasdaqProspectiveEntryCut Entry, string Status)
@@ -61,6 +62,13 @@ internal static class NasdaqProspectiveEntry
 {
     internal const string Version = "EXP-NQ-CAUSAL-PROSPECTIVE-ENTRY-V1";
 
+    internal static bool AuthorizesProfile(NasdaqProspectiveEntryRequest entry, NasdaqEffectivePreparationPolicy? effective,
+        NasdaqProspectiveDecisionPolicy decision) => effective?.ClosureAwareCoverage is not null
+        ? entry.Arm == NasdaqClosureAwareInventory.ProfileId && !decision.RequireContinuationFvg &&
+            entry.StopProfile == new M5StructuralPivotProfile(1, 1).Id &&
+            entry.TargetProfile == StructuralTargetPolicy.NearestAuditedSessionExtreme.ToString()
+        : entry.Arm != NasdaqClosureAwareInventory.ProfileId;
+
     internal static NasdaqProspectiveEntryResult Evaluate(NasdaqProspectiveEntryRequest request,
         NasdaqProspectiveEntryCut frontier, int hostBudgetMs,
         Func<NasdaqProspectiveEntryCut, NasdaqProspectiveQuoteBinding?, NasdaqCausalPreparationResult?> replay,
@@ -81,6 +89,19 @@ internal static class NasdaqProspectiveEntry
         foreach (var cut in visible.GroupBy(item => item.Entry.AsOfUtc))
         {
             var assessed = cut.Select(attempt => (Attempt: attempt, Assessment: Assess(attempt))).ToArray();
+            if (request.Arm == NasdaqClosureAwareInventory.ProfileId)
+                for (var index = 0; index < assessed.Length; index++)
+                {
+                    var (attempt, (trace, quote)) = assessed[index];
+                    if (trace.ModeledPosition is not { } position) continue;
+                    var risk = AssessRisk(attempt, trace, quote, position, cut.Key);
+                    var approved = attempt.Risk?.Allowance is { Currency: "USD", Budget: 1m, MaximumExposureLots: > 0 and <= 0.01m } &&
+                        risk.AdmissibleLots is > 0 and <= 0.01m && risk.ModeledRisk is > 0 and <= 1m && risk.MarginCapApplied;
+                    assessed[index] = (attempt, (approved ? trace with { Risk = risk } : trace with
+                    {
+                        Status = "ClosureAwareResearchRiskUnavailable", Risk = risk, ModeledPosition = null, EntryId = null
+                    }, quote));
+                }
             var status = session.Consider(assessed.Count(item => item.Assessment.Trace.ModeledPosition is not null));
             foreach (var (attempt, assessment) in assessed)
             {
@@ -96,18 +117,7 @@ internal static class NasdaqProspectiveEntry
                     continue;
                 }
                 reservedAt = cut.Key;
-                var reservation = new NasdaqReservationEvaluation(
-                    [new(position, true, "QualifiedQuoteBasedModeledEntry", false, trace.Protection!.Execution)],
-                    position.RealignmentId, reservedAt, null, [], [], false);
-                var protection = trace.Protection;
-                var risk = attempt.Risk is { } sizing && quote?.Qualification is { } qualification &&
-                    qualification.MonetarySpecificationBasisSha256 == attempt.Quote.ReviewBasis.Sha256
-                    ? NasdaqDemoRiskSizing.EvaluateProspectiveQuoteEntry(new(cut.Key, NasdaqDemoSizingBasis.QualifiedQuote, reservation,
-                        new(cut.Key, new(NasdaqStructuralProtectionStatus.Valid, protection.Status, protection.Reference, protection.Pivot),
-                            protection.Execution!), sizing.Allowance, sizing.RemainingDirectionalLots, sizing.Capacity,
-                        Correlated: quote, Conversion: sizing.Conversion, Costs: sizing.Costs))
-                    : new NasdaqDemoRiskSizingResult(attempt.Risk is null ? "RiskPolicyUnavailable" :
-                        "QualifiedMonetarySpecificationUnavailable", NasdaqDemoSizingBasis.QualifiedQuote, position.RealignmentId);
+                var risk = trace.Risk ?? AssessRisk(attempt, trace, quote, position, cut.Key);
                 traces.Add(trace with
                 {
                     Status = "QuoteBasedModeledEntry", Risk = risk,
@@ -134,7 +144,7 @@ internal static class NasdaqProspectiveEntry
             var original = Event(decision, eventId);
             var signal = decision?.DecisionConsumer?.Prefix.SingleOrDefault(bar => bar.Timeframe == "M1" &&
                 bar.NominalClose == original?.SignalUtc);
-            if (original is null || signal is null || signal.AvailableBy > attempt.Decision.AsOfUtc)
+            if (original is null || signal is null || signal.HistoricalWarmup || signal.AvailableBy > attempt.Decision.AsOfUtc)
                 return (trace with { Status = "StrategyDecisionOrSignalReceiptUnavailable" }, null);
             var decisionId = Hash(FormattableString.Invariant(
                 $"{request.Arm}|{request.StopProfile}|{request.TargetProfile}|{eventId}|{attempt.Decision.AsOfUtc:O}|{attempt.Decision.Boundary.RecordSha256}"));
@@ -203,6 +213,23 @@ internal static class NasdaqProspectiveEntry
             item?.Protection.SingleOrDefault(row => row.Profile == request.StopProfile);
         StructuralTargetEvaluation? Target(NasdaqProspectiveDecisionEvent item) =>
             item.Targets.SingleOrDefault(row => row.Profile.Id == request.TargetProfile);
+    }
+
+    private static NasdaqDemoRiskSizingResult AssessRisk(NasdaqProspectiveEntryAttempt attempt, NasdaqProspectiveEntryTrace trace,
+        Mt5CorrelatedExecutionInput? quote, NasdaqResearchSimulationOutcome position, DateTimeOffset at)
+    {
+        if (attempt.Risk is not { } sizing || quote?.Qualification is not { } qualification ||
+            qualification.MonetarySpecificationBasisSha256 != attempt.Quote.ReviewBasis.Sha256)
+            return new(attempt.Risk is null ? "RiskPolicyUnavailable" : "QualifiedMonetarySpecificationUnavailable",
+                NasdaqDemoSizingBasis.QualifiedQuote, position.RealignmentId);
+        var protection = trace.Protection!;
+        var candidate = new NasdaqReservationEvaluation(
+            [new(position, true, "QualifiedQuoteBasedModeledEntry", false, protection.Execution)],
+            position.RealignmentId, at, null, [], [], false);
+        return NasdaqDemoRiskSizing.EvaluateProspectiveQuoteEntry(new(at, NasdaqDemoSizingBasis.QualifiedQuote, candidate,
+            new(at, new(NasdaqStructuralProtectionStatus.Valid, protection.Status, protection.Reference, protection.Pivot),
+                protection.Execution!), sizing.Allowance, sizing.RemainingDirectionalLots, sizing.Capacity,
+            Correlated: quote, Conversion: sizing.Conversion, Costs: sizing.Costs));
     }
 
     private static string Hash(string value) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(value)));

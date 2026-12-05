@@ -6,7 +6,9 @@ internal sealed record NasdaqEffectivePreparationPolicy(string Version, DateTime
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     NasdaqQualifiedWarmupPolicy? QualifiedWarmup = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    NasdaqClosureAwareCoveragePolicy? ClosureAwareCoverage = null);
+    NasdaqClosureAwareCoveragePolicy? ClosureAwareCoverage = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    NasdaqLowerWarmupPolicy? LowerTimeframeWarmup = null);
 
 internal sealed record NasdaqPreparationNativeGrid(DateOnly DevelopmentDate, DateTimeOffset NominalPreparationUtc,
     string Company, string Server, string Symbol, bool Demo, Mt5ReceiptPrefixBoundary Anchor,

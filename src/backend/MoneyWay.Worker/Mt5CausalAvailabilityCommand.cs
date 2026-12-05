@@ -249,8 +249,8 @@ public sealed class Mt5CausalAvailabilityCommand
         {
             if (request.DecisionConsumer?.Entry is { } entry)
             {
-                if (request.EffectivePreparation?.ClosureAwareCoverage is not null)
-                    throw new ArgumentException("The H1 Closure-Aware V2 profile is pending separate prospective simulation approval.");
+                if (!NasdaqProspectiveEntry.AuthorizesProfile(entry, request.EffectivePreparation, request.DecisionConsumer))
+                    throw new ArgumentException("The entry policy does not match the owner-approved Closure-Aware V2 research profile.");
                 if (shadow.Anchor is not { } anchor || request.DecisionConsumer.Quote is not null ||
                     entry.PolicyBasis is null || entry.Attempts is null || entry.Attempts.Any(item =>
                         item is null || item.Decision?.Boundary is null || item.Entry?.Boundary is null ||
@@ -267,7 +267,10 @@ public sealed class Mt5CausalAvailabilityCommand
                 if (basis != new NasdaqProspectiveEntryBasis(entry.Version, entry.Arm, entry.StopProfile, entry.TargetProfile,
                     entry.DeclaredAtUtc, shadow.DeclaredDevelopmentDate, request.DecisionConsumer.RequireContinuationFvg, entry.Exit?.Version,
                     request.EffectivePreparation?.Version, request.EffectivePreparation?.QualifiedWarmup?.Version,
-                    request.DecisionConsumer.LowerTimeframeBoundaryVersion))
+                    request.DecisionConsumer.LowerTimeframeBoundaryVersion ??
+                        (request.EffectivePreparation?.LowerTimeframeWarmup is not null ? NasdaqLowerTimeframeBoundary.Version : null),
+                    request.EffectivePreparation?.LowerTimeframeWarmup?.Manifest?.Sha256,
+                    request.EffectivePreparation?.ClosureAwareCoverage?.Manifest?.Sha256))
                     throw new ArgumentException("Entry policy basis does not match the research configuration.");
                 var frontier = new NasdaqProspectiveEntryCut(at, shadow.Boundary);
                 var result = NasdaqProspectiveEntry.Evaluate(entry, frontier, request.HostDeviationBudgetMs,
@@ -393,7 +396,8 @@ public sealed class Mt5CausalAvailabilityCommand
                 // A missing or modified basis cannot disambiguate a native preparation slot.
             }
         }
-        if (grid?.LowerTimeframe is { } lower && request.DecisionConsumer?.LowerTimeframeBoundaryVersion is not null)
+        if (grid?.LowerTimeframe is { } lower && (request.DecisionConsumer?.LowerTimeframeBoundaryVersion is not null ||
+            request.EffectivePreparation?.LowerTimeframeWarmup is not null))
         {
             try
             {
@@ -411,7 +415,37 @@ public sealed class Mt5CausalAvailabilityCommand
             : null;
         var closure = grid is not null && request.EffectivePreparation?.ClosureAwareCoverage?.Manifest is { } closurePin
             ? ReadClosureManifest(closurePin) : null;
-        return NasdaqCausalPreparationReplay.Evaluate(at, request, shadow, journal, points, clockOnly, grid, snapshot, closure);
+        var lowerWarmup = grid is not null && request.EffectivePreparation?.LowerTimeframeWarmup?.Manifest is { } lowerPin
+            ? ReadLowerWarmup(lowerPin) : null;
+        return NasdaqCausalPreparationReplay.Evaluate(at, request, shadow, journal, points, clockOnly, grid, snapshot, closure, lowerWarmup);
+    }
+
+    internal static NasdaqLowerWarmupInput? ReadLowerWarmup(NasdaqEvidenceFile pin)
+    {
+        if (ReadEvidence<NasdaqLowerWarmupManifest>(pin) is not { HistoricalGridBasis: { } grid, AcquisitionBasis: { } acquisition,
+            M1: { } m1, M5: { } m5 } manifest) return null;
+        try
+        {
+            if (ReadEvidence<NasdaqLowerWarmupHistoricalGrid>(grid) is not { SourceEvidence: { } originalGrid } gridReview)
+                return null;
+            _ = NasdaqEvidenceSources.ReadPinned(originalGrid.Path, originalGrid.Sha256);
+            if (ReadEvidence<NasdaqLowerWarmupAcquisition>(acquisition) != new NasdaqLowerWarmupAcquisition(
+                    manifest.Company, manifest.Server, manifest.Symbol, manifest.Demo,
+                    manifest.CaptureStartedUtc, manifest.CaptureFinishedUtc, manifest.SnapshotReceipt, m1.Sha256, m5.Sha256,
+                    manifest.SynchronizedBefore, manifest.SynchronizedAfter)) return null;
+            var rows = Read(m1, "M1", NasdaqLowerWarmup.M1Count).Concat(Read(m5, "M5", NasdaqLowerWarmup.M5Count)).ToArray();
+            return new(manifest, Array.AsReadOnly(rows), gridReview);
+        }
+        catch (Exception error) when (error is IOException or ArgumentException or InvalidOperationException or
+            UnauthorizedAccessException or FormatException or OverflowException or KeyNotFoundException)
+        {
+            return null;
+        }
+
+        static IEnumerable<NasdaqLowerWarmupRow> Read(NasdaqEvidenceFile file, string name, int count) =>
+            NasdaqEvidenceSources.ReadNativeRates(NasdaqEvidenceSources.ReadPinned(file.Path, file.Sha256)).Take(count + 1)
+                .Select(row => new NasdaqLowerWarmupRow(name, new(NasdaqEvidenceSources.NativeSeconds(row.NativeOpen), row.NativeOpen),
+                    row.Open, row.High, row.Low, row.Close));
     }
 
     internal static NasdaqClosureAwareManifest? ReadClosureManifest(NasdaqEvidenceFile pin)

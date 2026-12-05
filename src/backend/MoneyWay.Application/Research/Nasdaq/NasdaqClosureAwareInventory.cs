@@ -15,7 +15,7 @@ public sealed class NasdaqClosureAwareInventory
     public const string ProfileId = "EXP-NQ-SUPERVISED-SIM-H1-CLOSURE-AWARE-V2";
     public string Policy => PolicyId;
     public string CandidateProfile => ProfileId;
-    public string ProfileSelection => "PendingSeparateOwnerApproval";
+    public string ProfileSelection => "OwnerApprovedSupervisedProspectiveResearchOnly";
     public DateTimeOffset EffectiveAsOfUtc { get; }
     public IReadOnlyList<NasdaqSessionReference> Sessions { get; }
     public IReadOnlyList<NasdaqClosureAwareSlot> Slots { get; }

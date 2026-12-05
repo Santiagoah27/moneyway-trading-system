@@ -30,6 +30,8 @@ internal sealed record NasdaqCausalPreparationResult(string Status, string? Reas
     public NasdaqClosureAwareTrace? ClosureSchedule { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NasdaqClosureAwareInventory? ClosureAwareInventory { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NasdaqLowerWarmupTrace? LowerTimeframeWarmup { get; init; }
 }
 
 internal static class NasdaqCausalPreparationReplay
@@ -40,7 +42,8 @@ internal static class NasdaqCausalPreparationReplay
     internal static NasdaqCausalPreparationResult Evaluate(DateTimeOffset decision, NasdaqResearchClockRequest request,
         NasdaqProspectiveShadowReport shadow, IReadOnlyList<NasdaqResearchClockLabel> journal,
         IReadOnlyList<NasdaqResearchClockPoint> points, bool clockOnly = false, NasdaqPreparationNativeGrid? nativeGrid = null,
-        Mt5ReceiptRecord? warmupSnapshot = null, NasdaqClosureAwareManifest? closureManifest = null)
+        Mt5ReceiptRecord? warmupSnapshot = null, NasdaqClosureAwareManifest? closureManifest = null,
+        NasdaqLowerWarmupInput? lowerWarmupInput = null)
     {
         var window = NasdaqTradingWindowAlignment.Evaluate(decision, decision);
         if (window.PreparationUtc is not { } preparation || window.EventBogota is not { } local ||
@@ -125,7 +128,8 @@ internal static class NasdaqCausalPreparationReplay
         IReadOnlySet<DateTimeOffset>? conflictingSlots = null;
         if (closureAware)
         {
-            if (request.DecisionConsumer?.Entry is not null) return Block("ClosureAwareSimulationProfileNotApproved");
+            if (request.DecisionConsumer?.Entry is { } entry && !NasdaqProspectiveEntry.AuthorizesProfile(entry, effectivePolicy, request.DecisionConsumer))
+                return Block("ClosureAwareSimulationProfileMismatch");
             if (request.DecisionConsumer?.RequireContinuationFvg == true) return Block("ClosureAwareProfileRequiresOptionalFvg");
             var verified = NasdaqClosureAwareCoverage.Resolve(effectivePolicy!, closureManifest, shadow, asiaStart, preparation,
                 request.HostDeviationBudgetMs);
@@ -135,7 +139,9 @@ internal static class NasdaqCausalPreparationReplay
                 effective, supportStart, (double)UncertaintyAt(effective), offset, request.HostDeviationBudgetMs);
         }
         NasdaqLowerTimeframeBoundaryTrace? lowerBoundary = null;
-        if (request.DecisionConsumer?.LowerTimeframeBoundaryVersion is { } boundaryVersion)
+        var boundaryVersion = request.DecisionConsumer?.LowerTimeframeBoundaryVersion ??
+            (effectivePolicy?.LowerTimeframeWarmup is not null ? NasdaqLowerTimeframeBoundary.Version : null);
+        if (boundaryVersion is not null)
         {
             var resolved = NasdaqLowerTimeframeBoundary.Resolve(boundaryVersion, effectivePolicy is null ? null : nativeGrid,
                 shadow, decision, londonStart, preparation, window.Candidate!, offset, request.HostDeviationBudgetMs, uncertainty);
@@ -143,6 +149,20 @@ internal static class NasdaqCausalPreparationReplay
             lowerBoundary = resolved.Trace;
         }
         NasdaqQualifiedWarmupTrace? warmup = null;
+        NasdaqLowerWarmupSnapshot? lowerWarmup = null;
+        if (effectivePolicy?.LowerTimeframeWarmup is not null)
+        {
+            if (request.Boundaries.Any(boundary => boundary >= londonStart && boundary <= preparation))
+                return Block("LowerWarmupHistoricalBoundaryUnqualified");
+            if (closure is not null && NasdaqClosureAwareCoverage.QuotedTicks(londonStart, preparation, closure.QuotedUtc) !=
+                (preparation - londonStart).Ticks)
+                return Block("LowerWarmupLondonQuoteCoverageNotContinuous");
+            var resolved = NasdaqLowerWarmup.Resolve(effectivePolicy, lowerWarmupInput, shadow, cut, lowerBoundary,
+                londonStart, preparation, offset, request.HostDeviationBudgetMs, (double)UncertaintyAt(effective),
+                sample => Project(sample, atPreparation: true));
+            if (resolved.Blocker is { } blocker) return Block(blocker);
+            lowerWarmup = resolved.Snapshot;
+        }
         if (effectivePolicy?.QualifiedWarmup is { } warmupPolicy)
         {
             var resolved = NasdaqQualifiedWarmup.Resolve(warmupPolicy, nativeGrid!, warmupSnapshot, cut, discoveries,
@@ -151,7 +171,7 @@ internal static class NasdaqCausalPreparationReplay
             warmup = resolved.Trace;
             cut = cut with { Samples = [.. cut.Samples.Where(sample => sample.Timeframe is not ("H4" or "H1")), .. resolved.Samples] };
         }
-        var rows = cut.Samples.Where(sample => sample.Timeframe is "H4" or "H1").Select(Project).OfType<Candle>().ToArray();
+        var rows = cut.Samples.Where(sample => sample.Timeframe is "H4" or "H1").Select(sample => Project(sample)).OfType<Candle>().ToArray();
         if (warmup is not null)
         {
             var admitted = rows.Select(row => (row.Timeframe, row.OpenTimeUtc)).ToHashSet();
@@ -184,8 +204,8 @@ internal static class NasdaqCausalPreparationReplay
         {
             var evaluation = NasdaqProspectiveDecisionConsumer.Evaluate(decision, shadow.DeclaredDevelopmentDate,
                 window.Candidate!, londonStart,
-                request.DecisionConsumer!, series, h4Complete ? h4Start : null, h1Complete, cut, discoveries, Project,
-                offset, uncertainty, request.HostDeviationBudgetMs, warmup, lowerBoundary, inventory);
+                request.DecisionConsumer!, series, h4Complete ? h4Start : null, h1Complete, cut, discoveries, sample => Project(sample),
+                offset, uncertainty, request.HostDeviationBudgetMs, warmup, lowerBoundary, inventory, lowerWarmup);
             return Result(evaluation.Status, evaluation.Reason, []) with { DecisionConsumer = evaluation };
         }
 
@@ -196,7 +216,7 @@ internal static class NasdaqCausalPreparationReplay
         var h4Decisions = h4Complete ? replay.Arms.Select(arm => arm.H4).OfType<NasdaqPersistentH4Decision>().ToArray() : [];
         return Result("ResearchPreparationEvaluated", null, h4Decisions);
 
-        Candle? Project(Mt5ReceiptCutSample sample)
+        Candle? Project(Mt5ReceiptCutSample sample, bool atPreparation = false)
         {
             var receipt = sample.FirstUsableHistorical.Receipt;
             if (!sample.FirstUsableHistorical.Usable || sample.FirstUsableHistorical.SourcePosition <= 0 ||
@@ -213,15 +233,15 @@ internal static class NasdaqCausalPreparationReplay
             if (usePreparationGrid && (open < (h4Frame ? h4Start : asiaStart) || close > preparation ||
                 (open - (h4Frame ? h4Start : asiaStart)).Ticks % NasdaqEvidenceCoverage.Duration(frame).Ticks != 0))
                 return null;
-            var cutoff = usePreparationGrid ? effective : h4Frame || (downstream && frame == h1) ? preparation : decision;
+            var cutoff = usePreparationGrid || atPreparation ? effective : h4Frame || (downstream && frame == h1) ? preparation : decision;
             // The independent grid resolves discrete preparation slots only. Clock bounds still govern receipt and close visibility.
-            var radius = (double)(usePreparationGrid ? UncertaintyAt(effective) : uncertainty);
+            var radius = (double)(usePreparationGrid || atPreparation ? UncertaintyAt(effective) : uncertainty);
             var guardedBoundaries = usePreparationGrid ? request.Boundaries : boundaries;
             var useLowerGrid = lowerBoundary is not null && sample.Timeframe is "M5" or "M1";
             if (((!usePreparationGrid || warmup is null) && open.AddMilliseconds(-radius) < supportStart) ||
                 close.AddMilliseconds(radius) > cutoff ||
                 availableBy > cutoff || close.AddMilliseconds(radius) > discovery.ObservedAtHostUtcCandidate.AddMilliseconds(-request.HostDeviationBudgetMs) ||
-                (uncertainty > 0 && guardedBoundaries.Any(boundary => Ambiguous(open, boundary) || Ambiguous(close, boundary))))
+                ((atPreparation ? radius : (double)uncertainty) > 0 && guardedBoundaries.Any(boundary => Ambiguous(open, boundary) || Ambiguous(close, boundary))))
                 return null;
             return new(Provider, Symbol, frame, open, close, price.Open, price.High, price.Low, price.Close, null);
 
@@ -238,7 +258,7 @@ internal static class NasdaqCausalPreparationReplay
             return new(status, reason, decision, offset, uncertainty, expiry, available.Select(point => point.BindingReceipt!)
                 .DistinctBy(receipt => receipt.Sequence).ToArray(), arms, actualSessions, decisions)
                 { EffectivePreparation = Trace(), QualifiedWarmup = warmup, LowerTimeframeBoundary = lowerBoundary,
-                    ClosureSchedule = closure, ClosureAwareInventory = inventory };
+                    ClosureSchedule = closure, ClosureAwareInventory = inventory, LowerTimeframeWarmup = lowerWarmup?.Trace };
         }
         NasdaqCausalPreparationResult Block(string reason) =>
             new("Abstained", reason, decision, null, null, null, [], new[] { H1Arm() }

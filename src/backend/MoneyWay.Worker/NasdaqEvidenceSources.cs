@@ -182,11 +182,24 @@ internal static class NasdaqEvidenceSources
 
     private static void VerifyNative(byte[] data, CandleSeries normalized, Func<string, DateTimeOffset> map)
     {
+        var byOpen = normalized.Candles.ToDictionary(c => c.OpenTimeUtc);
+        var observed = new HashSet<DateTimeOffset>();
+        foreach (var row in ReadNativeRates(data))
+        {
+            var at = map(row.NativeOpen);
+            if (!byOpen.TryGetValue(at, out var candle) || candle.Open != row.Open || candle.High != row.High ||
+                candle.Low != row.Low || candle.Close != row.Close || candle.Volume != row.Volume)
+                throw new ArgumentException($"Native and canonical evidence disagree at {at:O}.");
+            if (!observed.Add(at)) throw new ArgumentException($"Duplicate native observation at {at:O}.");
+        }
+        if (observed.Count != normalized.Count) throw new ArgumentException("Native and canonical evidence coverage differs.");
+    }
+
+    internal static IEnumerable<(string NativeOpen, decimal Open, decimal High, decimal Low, decimal Close, decimal Volume)> ReadNativeRates(byte[] data)
+    {
         using var reader = new StringReader(new UTF8Encoding(false, true).GetString(data).TrimStart('\uFEFF'));
         var header = reader.ReadLine()?.Split('\t') ?? [];
         var columns = header.Select((name, index) => (name, index)).ToDictionary(x => x.name, x => x.index);
-        var byOpen = normalized.Candles.ToDictionary(c => c.OpenTimeUtc);
-        var observed = new HashSet<DateTimeOffset>();
         while (reader.ReadLine() is { } line)
         {
             if (line.Length == 0) continue;
@@ -195,14 +208,12 @@ internal static class NasdaqEvidenceSources
             string Field(string name) => fields[columns[name]];
             decimal Number(string name) => decimal.Parse(Field(name), NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
                 CultureInfo.InvariantCulture);
-            var at = map(Field("<DATE>") + " " + Field("<TIME>"));
-            if (!byOpen.TryGetValue(at, out var candle) || candle.Open != Number("<OPEN>") || candle.High != Number("<HIGH>") ||
-                candle.Low != Number("<LOW>") || candle.Close != Number("<CLOSE>") || candle.Volume != Number("<TICKVOL>"))
-                throw new ArgumentException($"Native and canonical evidence disagree at {at:O}.");
-            if (!observed.Add(at)) throw new ArgumentException($"Duplicate native observation at {at:O}.");
+            yield return (Field("<DATE>") + " " + Field("<TIME>"), Number("<OPEN>"), Number("<HIGH>"),
+                Number("<LOW>"), Number("<CLOSE>"), Number("<TICKVOL>"));
         }
-        if (observed.Count != normalized.Count) throw new ArgumentException("Native and canonical evidence coverage differs.");
     }
+
+    internal static long NativeSeconds(string value) => ConvertNative(value, 0).ToUnixTimeSeconds();
 
     private static bool Same(Candle a, Candle b) => a.CloseTimeUtc == b.CloseTimeUtc && a.Open == b.Open &&
         a.High == b.High && a.Low == b.Low && a.Close == b.Close && a.Volume == b.Volume;

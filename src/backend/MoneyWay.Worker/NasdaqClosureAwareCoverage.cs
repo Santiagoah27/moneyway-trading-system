@@ -131,7 +131,7 @@ internal static class NasdaqClosureAwareCoverage
             interval.Start.ToUniversalTime(), interval.End.ToUniversalTime())).ToArray();
     }
 
-    private static long QuotedTicks(DateTimeOffset from, DateTimeOffset through, IReadOnlyList<NasdaqCoverageInterval> schedule) =>
+    internal static long QuotedTicks(DateTimeOffset from, DateTimeOffset through, IReadOnlyList<NasdaqCoverageInterval> schedule) =>
         schedule.Sum(interval => Math.Max(0, (Min(through, interval.EndUtc) - Max(from, interval.StartUtc)).Ticks));
     private static DateTimeOffset Min(DateTimeOffset left, DateTimeOffset right) => left < right ? left : right;
     private static DateTimeOffset Max(DateTimeOffset left, DateTimeOffset right) => left > right ? left : right;
