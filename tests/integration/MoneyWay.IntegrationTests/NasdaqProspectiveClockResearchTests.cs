@@ -363,7 +363,60 @@ public sealed class NasdaqProspectiveClockResearchTests
         Assert.Equal("LowerTimeframeAvailabilityGapOrAmbiguousBoundary", guarded.Reason);
         Assert.Equal(JsonSerializer.Serialize(trace), JsonSerializer.Serialize(guarded.QualifiedWarmup));
         Assert.Contains(guarded.Arms, arm => arm.Arm == "CompleteH1Inventory" && arm.Decision == "Evaluated");
-        Assert.Equal("ResearchDecisionEvaluated", Evaluate(at: downstream, configuration: live with { HostDeviationBudgetMs = 0 }, samples: lower).Status);
+        var exact = Evaluate(at: downstream, configuration: live with { HostDeviationBudgetMs = 0 }, samples: lower);
+        Assert.Equal("ResearchDecisionEvaluated", exact.Status);
+
+        var london = nominal.AddHours(-6);
+        var entryStart = nominal.AddMinutes(30);
+        var entryEnd = nominal.AddHours(3.5);
+        var lowerWitness = new NasdaqLowerTimeframeNativeGrid(gridPin, nominal.AddSeconds(7), Native(london), Native(london),
+            Native(nominal), Native(entryStart), Native(entryEnd), new("synthetic-lower-grid", new string('e', 64)));
+        var reviewed = grid with { LowerTimeframe = lowerWitness };
+        var configured = live with { DecisionConsumer = live.DecisionConsumer with { LowerTimeframeBoundaryVersion = NasdaqLowerTimeframeBoundary.Version } };
+        var positive = Evaluate(at: downstream, configuration: configured, witness: reviewed, samples: lower);
+        Assert.Equal("ResearchDecisionEvaluated", positive.Status);
+        Assert.Equal(1m, positive.EstimatedUncertaintyMs);
+        Assert.Equal(downstream, positive.DecisionConsumer!.AsOfUtc);
+        Assert.Equal(lowerWitness.AvailableByUtc.AddMilliseconds(1), positive.LowerTimeframeBoundary!.QualificationAvailabilityUpperUtc);
+        Assert.Equal(JsonSerializer.Serialize(exact.DecisionConsumer!.Arms), JsonSerializer.Serialize(positive.DecisionConsumer.Arms));
+        foreach (var frame in new[] { "M1", "M5" })
+        {
+            var prefix = positive.DecisionConsumer.Prefix.Where(bar => bar.Timeframe == frame).ToArray();
+            Assert.Contains(prefix, bar => bar.NativeOpen.Raw == Native(london));
+            foreach (var boundary in new[] { nominal, entryStart })
+                Assert.Contains(prefix, bar => bar.NominalClose == boundary);
+        }
+        Assert.False(positive.OperationalSignal);
+        Assert.False(positive.CanonicalAdmissionPermitted);
+        Assert.Equal("LowerTimeframeGridNotObservable", Downstream(witness: grid).Reason);
+        Assert.Equal("LowerTimeframeGridNotObservable", Downstream(witness: reviewed with
+            { LowerTimeframe = lowerWitness with { AvailableByUtc = downstream } }).Reason);
+        Assert.Equal("LowerTimeframeGridNotObservable", Downstream(witness: reviewed with { LowerTimeframe = lowerWitness with
+            { BindingReceipt = new(gridPin.Sequence, new string('f', 64)) } }).Reason);
+        Assert.Equal("LowerTimeframeGridAmbiguousOrMismatched", Downstream(witness: reviewed with
+            { LowerTimeframe = lowerWitness with { M5LondonOpenNative = lowerWitness.M5LondonOpenNative + 1 } }).Reason);
+        Assert.Equal("LowerTimeframeEventOrderAmbiguous", Downstream(configuration: configured with
+            { CausalPolicy = configured.CausalPolicy! with { MaximumDriftPpm = 1200 } }).Reason);
+        Assert.Equal("LowerTimeframeNativeSlotConflict", Downstream(samples:
+            [.. lower, Sample("M1", london.AddSeconds(1), journal[^1].Receipt)]).Reason);
+        Assert.Equal("LowerTimeframeAvailabilityGapOrAmbiguousBoundary", Downstream(samples: lower[1..]).Reason);
+        var forming = lower[0] with { FirstUsableHistorical = lower[0].FirstUsableHistorical with { SourcePosition = 0 } };
+        Assert.Equal("LowerTimeframeAvailabilityGapOrAmbiguousBoundary", Downstream(samples: [forming, .. lower[1..]]).Reason);
+        Assert.Equal("LowerTimeframeAvailabilityGapOrAmbiguousBoundary", Downstream(configuration: configured with
+            { From = london.AddSeconds(1) }).Reason);
+        Assert.Equal("LowerTimeframeAvailabilityGapOrAmbiguousBoundary", Downstream(configuration: configured with
+            { Boundaries = [entryStart] }).Reason);
+        var ambiguousFrontier = nominal.AddMinutes(32).AddTicks(-5_000);
+        Assert.Equal("LowerTimeframeAvailabilityGapOrAmbiguousBoundary", Downstream(at: ambiguousFrontier,
+            configuration: configured with { Through = ambiguousFrontier }).Reason);
+        Assert.Equal("OutsideTradingWindow", Downstream(at: entryEnd).Reason);
+        var futureReceipt = new Mt5LocalReceiptLabel(journal[^1].Receipt.Sequence + 1, new string('9', 64), downstream.AddMinutes(2));
+        Assert.Equal(JsonSerializer.Serialize(positive), JsonSerializer.Serialize(Downstream(samples:
+            [.. lower, Sample("M1", nominal.AddMinutes(31), futureReceipt, "150")])));
+
+        NasdaqCausalPreparationResult Downstream(NasdaqResearchClockRequest? configuration = null,
+            NasdaqPreparationNativeGrid? witness = null, Mt5ReceiptCutSample[]? samples = null, DateTimeOffset? at = null) =>
+            Evaluate(at ?? downstream, configuration ?? configured, witness ?? reviewed, samples: samples ?? lower);
 
         NasdaqCausalPreparationResult Evaluate(DateTimeOffset? at = null, NasdaqResearchClockRequest? configuration = null,
             NasdaqPreparationNativeGrid? witness = null, Mt5ReceiptRecord? snapshot = null, Mt5ReceiptCutSample[]? samples = null)

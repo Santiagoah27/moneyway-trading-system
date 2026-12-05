@@ -11,7 +11,9 @@ internal sealed record NasdaqProspectiveQuoteBinding(string RealignmentId, Nasda
 internal sealed record NasdaqProspectiveDecisionPolicy(string Version, bool RequireContinuationFvg,
     NasdaqProspectiveQuoteBinding? Quote = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    NasdaqProspectiveEntryRequest? Entry = null);
+    NasdaqProspectiveEntryRequest? Entry = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    string? LowerTimeframeBoundaryVersion = null);
 
 internal sealed record NasdaqProspectiveDecisionCandle(string Timeframe, Mt5NativeTimestamp NativeOpen,
     DateTimeOffset NominalClose, DateTimeOffset? EarliestOpen, DateTimeOffset? LatestClose, DateTimeOffset AvailableBy,
@@ -48,7 +50,7 @@ internal static class NasdaqProspectiveDecisionConsumer
         DateTimeOffset londonStart, NasdaqProspectiveDecisionPolicy policy, IReadOnlyList<CandleSeries> preparation,
         DateTimeOffset? h4Start, bool h1Complete, Mt5ReceiptCutReport cut, IReadOnlyDictionary<long, Mt5LocalReceiptLabel> discoveries,
         Func<Mt5ReceiptCutSample, Candle?> project, int offset, decimal uncertainty, int hostBudget,
-        NasdaqQualifiedWarmupTrace? warmup)
+        NasdaqQualifiedWarmupTrace? warmup, NasdaqLowerTimeframeBoundaryTrace? lowerBoundary)
     {
         var prefix = new List<NasdaqProspectiveDecisionCandle>();
         var radius = (double)uncertainty;
@@ -56,7 +58,8 @@ internal static class NasdaqProspectiveDecisionConsumer
             new(status, reason, at, Version, policy.RequireContinuationFvg, cut.Boundary, prefix.ToArray(), arms ?? []);
         if (!h1Complete) return Result("Abstained", "AsiaLondonWarmupOrBoundaryUnavailable");
         // Keep the original phase windows. The shared clock shift cannot change relative bar ordering.
-        // A bar whose uncertainty straddles a fixed boundary, or whose receipt is delayed, cannot fill a required slot.
+        // A qualified discrete slot still needs a closed, observable bar. Require coverage through the latest plausible cut.
+        var coverageCut = at.AddMilliseconds(lowerBoundary is null ? -radius : radius);
         var byTimeframe = new List<CandleSeries>();
         foreach (var stream in preparation)
         {
@@ -67,21 +70,31 @@ internal static class NasdaqProspectiveDecisionConsumer
                 .OrderBy(sample => sample.OpenTimeNative.Raw))
             {
                 var nominalOpen = DateTimeOffset.FromUnixTimeSeconds(checked(sample.OpenTimeNative.Raw - offset));
+                var reference = sample.FirstUsableHistorical.Receipt;
+                var nominalClose = nominalOpen + period;
+                if (lower && lowerBoundary is not null && nominalClose.AddMilliseconds(radius) > londonStart &&
+                    nominalClose.AddMilliseconds(-radius) <= coverageCut &&
+                    !lowerBoundary.OnGrid(nominalOpen, period) && sample.FirstUsableHistorical is { Usable: true, SourcePosition: > 0 } &&
+                    discoveries.TryGetValue(reference.Sequence, out var discovery) && discovery.Sha256 == reference.RecordSha256 &&
+                    discovery.ObservedAtHostUtcCandidate == sample.LocalReceiptClockLabel)
+                    return Result("Abstained", "LowerTimeframeNativeSlotConflict");
                 if (lower && nominalOpen < londonStart) continue;
                 if (project(sample) is not { } candle) continue;
-                var reference = sample.FirstUsableHistorical.Receipt;
                 if (reference.ProbeSha256 is not { } probeHash) continue;
                 if (!lower && !stream.Candles.Any(prepared => prepared.OpenTimeUtc == candle.OpenTimeUtc)) continue;
                 rows.Add(candle);
                 // Qualified preparation rows carry their grid membership in the warmup trace; the live clock radius is not projected backwards.
                 var qualified = !lower && warmup is not null;
+                var availableBy = qualified ? warmup!.QualificationAvailabilityUpperUtc :
+                    discoveries[reference.Sequence].ObservedAtHostUtcCandidate.AddMilliseconds(hostBudget);
+                if (lower && lowerBoundary is not null && lowerBoundary.QualificationAvailabilityUpperUtc > availableBy)
+                    availableBy = lowerBoundary.QualificationAvailabilityUpperUtc;
                 prefix.Add(new(sample.Timeframe, sample.OpenTimeNative, candle.CloseTimeUtc,
                     qualified ? null : candle.OpenTimeUtc.AddMilliseconds(-radius),
                     qualified ? null : candle.CloseTimeUtc.AddMilliseconds(radius),
-                    qualified ? warmup!.QualificationAvailabilityUpperUtc : discoveries[reference.Sequence].ObservedAtHostUtcCandidate.AddMilliseconds(hostBudget),
-                    reference.Sequence, reference.RecordSha256, probeHash));
+                    availableBy, reference.Sequence, reference.RecordSha256, probeHash));
             }
-            if (lower && !Continuous(rows, londonStart, at.AddMilliseconds(-radius), period))
+            if (lower && !Continuous(rows, londonStart, coverageCut, period))
                 return Result("Abstained", "LowerTimeframeAvailabilityGapOrAmbiguousBoundary");
             byTimeframe.Add(new(stream.ProviderId, stream.Symbol, stream.Timeframe, rows));
         }

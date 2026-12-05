@@ -10,7 +10,7 @@ internal sealed record NasdaqPreparationNativeGrid(DateOnly DevelopmentDate, Dat
     string Company, string Server, string Symbol, bool Demo, Mt5ReceiptPrefixBoundary Anchor,
     Mt5ReceiptPrefixBoundary BindingReceipt, DateTimeOffset AvailableByUtc,
     long H4StartNative, long AsiaStartNative, long LondonStartNative, long PreparationNative, NasdaqEvidenceFile Provenance,
-    Mt5ReceiptPrefixBoundary? QualifiedSnapshot = null);
+    Mt5ReceiptPrefixBoundary? QualifiedSnapshot = null, NasdaqLowerTimeframeNativeGrid? LowerTimeframe = null);
 
 internal sealed record NasdaqEffectivePreparationTrace(string Version, DateTimeOffset NominalPreparationUtc,
     DateTimeOffset EffectiveAsOfUtc, string GridEvidenceSha256, DateTimeOffset? GridAvailableByUtc,
@@ -24,11 +24,7 @@ internal static class NasdaqEffectivePreparation
         DateTimeOffset preparation, DateTimeOffset effective, int offset, int hostBudget, DateTimeOffset h4Start,
         DateTimeOffset asiaStart, DateTimeOffset londonStart)
     {
-        if (grid is null || grid.AvailableByUtc.Offset != TimeSpan.Zero || grid.AvailableByUtc == default ||
-            grid.AvailableByUtc.AddMilliseconds(hostBudget) > effective ||
-            grid.BindingReceipt is not { } pin || shadow.Anchor is not { } anchor || pin.Sequence <= anchor.Sequence ||
-            pin.Sequence > shadow.Boundary.Sequence || !shadow.DiscoveryPrefix.Any(row => row.Sequence == pin.Sequence &&
-                row.Sha256 == pin.RecordSha256 && row.ObservedAtHostUtcCandidate.AddMilliseconds(hostBudget) <= grid.AvailableByUtc))
+        if (grid is null || !IsObservable(grid.BindingReceipt, grid.AvailableByUtc, shadow, effective, hostBudget))
             return "PreparationNativeGridNotObservable";
         var source = shadow.Evidence!.ExpectedSource;
         if (grid.DevelopmentDate != shadow.DeclaredDevelopmentDate || grid.NominalPreparationUtc.Offset != TimeSpan.Zero ||
@@ -41,4 +37,11 @@ internal static class NasdaqEffectivePreparation
             return "PreparationNativeGridAmbiguousOrMismatched";
         return null;
     }
+
+    internal static bool IsObservable(Mt5ReceiptPrefixBoundary? pin, DateTimeOffset availableBy,
+        NasdaqProspectiveShadowReport shadow, DateTimeOffset decision, int hostBudget) =>
+        availableBy.Offset == TimeSpan.Zero && availableBy != default && availableBy <= decision.AddMilliseconds(-hostBudget) &&
+        pin is not null && shadow.Anchor is { } anchor && pin.Sequence > anchor.Sequence && pin.Sequence <= shadow.Boundary.Sequence &&
+        shadow.DiscoveryPrefix.Any(row => row.Sequence == pin.Sequence && row.Sha256 == pin.RecordSha256 &&
+            row.ObservedAtHostUtcCandidate.AddMilliseconds(hostBudget) <= availableBy);
 }

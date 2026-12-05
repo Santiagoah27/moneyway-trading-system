@@ -24,6 +24,8 @@ internal sealed record NasdaqCausalPreparationResult(string Status, string? Reas
     public NasdaqEffectivePreparationTrace? EffectivePreparation { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NasdaqQualifiedWarmupTrace? QualifiedWarmup { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NasdaqLowerTimeframeBoundaryTrace? LowerTimeframeBoundary { get; init; }
 }
 
 internal static class NasdaqCausalPreparationReplay
@@ -114,6 +116,14 @@ internal static class NasdaqCausalPreparationReplay
         var boundaries = request.Boundaries.Concat(windows.SelectMany(session => new[] { session.StartUtc, session.EndUtc }))
             .Append(preparation).Concat(downstream ? [window.Candidate!.StartUtc, window.Candidate.EndUtc] : []).ToArray();
         var discoveries = shadow.DiscoveryPrefix.ToDictionary(row => row.Sequence);
+        NasdaqLowerTimeframeBoundaryTrace? lowerBoundary = null;
+        if (request.DecisionConsumer?.LowerTimeframeBoundaryVersion is { } boundaryVersion)
+        {
+            var resolved = NasdaqLowerTimeframeBoundary.Resolve(boundaryVersion, effectivePolicy is null ? null : nativeGrid,
+                shadow, decision, londonStart, preparation, window.Candidate!, offset, request.HostDeviationBudgetMs, uncertainty);
+            if (resolved.Blocker is { } blocker) return Block(blocker);
+            lowerBoundary = resolved.Trace;
+        }
         NasdaqQualifiedWarmupTrace? warmup = null;
         if (effectivePolicy?.QualifiedWarmup is { } warmupPolicy)
         {
@@ -152,7 +162,7 @@ internal static class NasdaqCausalPreparationReplay
             var evaluation = NasdaqProspectiveDecisionConsumer.Evaluate(decision, shadow.DeclaredDevelopmentDate,
                 window.Candidate!, londonStart,
                 request.DecisionConsumer!, series, h4Complete ? h4Start : null, h1Complete, cut, discoveries, Project,
-                offset, uncertainty, request.HostDeviationBudgetMs, warmup);
+                offset, uncertainty, request.HostDeviationBudgetMs, warmup, lowerBoundary);
             return Result(evaluation.Status, evaluation.Reason, []) with { DecisionConsumer = evaluation };
         }
 
@@ -184,13 +194,16 @@ internal static class NasdaqCausalPreparationReplay
             // The independent grid resolves discrete preparation slots only. Clock bounds still govern receipt and close visibility.
             var radius = (double)(usePreparationGrid ? UncertaintyAt(effective) : uncertainty);
             var guardedBoundaries = usePreparationGrid ? request.Boundaries : boundaries;
+            var useLowerGrid = lowerBoundary is not null && sample.Timeframe is "M5" or "M1";
             if (((!usePreparationGrid || warmup is null) && open.AddMilliseconds(-radius) < supportStart) ||
                 close.AddMilliseconds(radius) > cutoff ||
                 availableBy > cutoff || close.AddMilliseconds(radius) > discovery.ObservedAtHostUtcCandidate.AddMilliseconds(-request.HostDeviationBudgetMs) ||
-                (uncertainty > 0 && guardedBoundaries.Any(boundary => Math.Abs((boundary - open).TotalMilliseconds) <= radius ||
-                    Math.Abs((boundary - close).TotalMilliseconds) <= radius)))
+                (uncertainty > 0 && guardedBoundaries.Any(boundary => Ambiguous(open, boundary) || Ambiguous(close, boundary))))
                 return null;
             return new(Provider, Symbol, frame, open, close, price.Open, price.High, price.Low, price.Close, null);
+
+            bool Ambiguous(DateTimeOffset edge, DateTimeOffset boundary) => Math.Abs((boundary - edge).TotalMilliseconds) <= radius &&
+                (!useLowerGrid || request.Boundaries.Contains(boundary) || !lowerBoundary!.ResolvesContact(boundary, edge));
         }
 
         NasdaqCausalPreparationResult Result(string status, string? reason, NasdaqPersistentH4Decision[] decisions)
@@ -201,7 +214,7 @@ internal static class NasdaqCausalPreparationReplay
                         h4Complete ? [] : ["H4WarmupOrPreparationBoundaryUnavailable"]))).ToArray();
             return new(status, reason, decision, offset, uncertainty, expiry, available.Select(point => point.BindingReceipt!)
                 .DistinctBy(receipt => receipt.Sequence).ToArray(), arms, actualSessions, decisions)
-                { EffectivePreparation = Trace(), QualifiedWarmup = warmup };
+                { EffectivePreparation = Trace(), QualifiedWarmup = warmup, LowerTimeframeBoundary = lowerBoundary };
         }
         NasdaqCausalPreparationResult Block(string reason) =>
             new("Abstained", reason, decision, null, null, null, [], new[] { "CompleteH1Inventory" }

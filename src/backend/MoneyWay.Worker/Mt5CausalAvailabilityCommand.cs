@@ -264,7 +264,8 @@ public sealed class Mt5CausalAvailabilityCommand
                     new JsonSerializerOptions(Json) { RespectRequiredConstructorParameters = true });
                 if (basis != new NasdaqProspectiveEntryBasis(entry.Version, entry.Arm, entry.StopProfile, entry.TargetProfile,
                     entry.DeclaredAtUtc, shadow.DeclaredDevelopmentDate, request.DecisionConsumer.RequireContinuationFvg, entry.Exit?.Version,
-                    request.EffectivePreparation?.Version, request.EffectivePreparation?.QualifiedWarmup?.Version))
+                    request.EffectivePreparation?.Version, request.EffectivePreparation?.QualifiedWarmup?.Version,
+                    request.DecisionConsumer.LowerTimeframeBoundaryVersion))
                     throw new ArgumentException("Entry policy basis does not match the research configuration.");
                 var frontier = new NasdaqProspectiveEntryCut(at, shadow.Boundary);
                 var result = NasdaqProspectiveEntry.Evaluate(entry, frontier, request.HostDeviationBudgetMs,
@@ -388,6 +389,18 @@ public sealed class Mt5CausalAvailabilityCommand
             catch (Exception error) when (error is IOException or ArgumentException or InvalidOperationException or UnauthorizedAccessException)
             {
                 // A missing or modified basis cannot disambiguate a native preparation slot.
+            }
+        }
+        if (grid?.LowerTimeframe is { } lower && request.DecisionConsumer?.LowerTimeframeBoundaryVersion is not null)
+        {
+            try
+            {
+                if (lower.Provenance is not { } basis) throw new ArgumentException("Lower-timeframe grid basis is required.");
+                _ = NasdaqEvidenceSources.ReadPinned(basis.Path, basis.Sha256);
+            }
+            catch (Exception error) when (error is IOException or ArgumentException or InvalidOperationException or UnauthorizedAccessException)
+            {
+                grid = grid with { LowerTimeframe = null };
             }
         }
         var snapshot = grid is not null && request.EffectivePreparation?.QualifiedWarmup?.Snapshot is { } snapshotPin

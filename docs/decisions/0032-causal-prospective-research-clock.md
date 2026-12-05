@@ -107,3 +107,36 @@ prevents downstream evaluation even with complete H1 preparation. The reader
 bound applies to the live receipt prefix. This mode adds neither pagination
 nor closure-aware coverage and does not change the current session inventory,
 market-data admission, or operational authorization.
+
+## Research extension — EXP-NQ-CAUSAL-LOWER-TIMEFRAME-BOUNDARY-V1
+
+The downstream `decision_consumer.lower_timeframe_boundary_version` can
+select `EXP-NQ-CAUSAL-LOWER-TIMEFRAME-BOUNDARY-V1`. The pinned effective
+preparation grid review then includes `lower_timeframe` with its own
+binding receipt, availability label, and separately hash-pinned provenance.
+The evidence must independently establish one common, uninterrupted M1/M5
+native lattice for the session, including the two London opening slots,
+preparation, and both entry-window edges. The version is also part of the
+entry policy basis when that research path is requested.
+
+The reviewer provides `m1_london_open_native`, `m5_london_open_native`,
+`preparation_native`, `entry_start_native` and `entry_end_native`. The
+values must agree with the inherited source, date, preparation grid and
+live offset hypothesis. The lower-timeframe review may become available
+after effective preparation, but the receipt and qualification upper bounds
+must already be visible at the actual downstream `AsOfUtc`. OHLC from the
+existing first usable historical receipts remains the input. Qualification
+cannot make any row available before its own receipt, extend the live
+clock support, or change nominal session or strategy boundaries.
+
+Only exact contacts with the four independently qualified boundaries are
+resolved. Request-defined boundaries still use their original guards.
+Equal nominal close/open edges share a slot and have no inferred intrabar
+order. Distinct edges in the combined M1/M5 grid must remain strictly ordered
+at opposite uncertainty bounds (twice the radius must be smaller than the
+shortest spacing, one minute). A conflicting slot, incomplete prefix, or
+decision window crossed by the uncertainty envelope still causes abstention.
+Both streams must cover every required closed slot through the upper decision
+bound, with each admitted bar definitely closed before receipt and evaluation.
+The same frozen strategy consumes that single, invariant nominal prefix.
+The synthetic 1 ms case is a regression fixture.
