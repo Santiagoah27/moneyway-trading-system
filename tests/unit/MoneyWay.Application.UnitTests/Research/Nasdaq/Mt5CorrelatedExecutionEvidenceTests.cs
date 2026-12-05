@@ -102,6 +102,17 @@ public sealed class Mt5CorrelatedExecutionEvidenceTests
     }
 
     [Fact]
+    public void DiagnosticSchemaCannotProvideDecisionOrRiskInputsEvenWithMatchingQualification()
+    {
+        var input = Fixture(At, evidenceSchema: "moneyway.mt5-unqualified-diagnostic-tick-evidence");
+        var result = input.Evidence.At(At, Provider, Symbol, input.Qualification);
+        Assert.Equal(Mt5ExecutionEvidenceStatus.Invalid, result.Status);
+        Assert.Equal("CaptureResponseBindingMismatch", result.Reason);
+        Assert.Null(result.Capture);
+        Assert.Null(result.Input);
+    }
+
+    [Fact]
     public void AggregateBoundAdmitsExpandedReportAndKeepsStandaloneResponseBound()
     {
         Assert.Equal(Mt5ExecutionEvidenceStatus.TemporallyUnqualified, Fixture(At, evidenceLength: 41950).Evidence.CaptureDiagnostic.Status);
@@ -153,7 +164,7 @@ public sealed class Mt5CorrelatedExecutionEvidenceTests
 
     internal static Mt5CorrelatedExecutionInput Fixture(DateTimeOffset decision, decimal bid = 99m, decimal ask = 100m,
         decimal tick = .25m, decimal point = .5m, int stops = 2, Action<JsonObject>? change = null,
-        int responseLength = 0, int evidenceLength = 0)
+        int responseLength = 0, int evidenceLength = 0, string evidenceSchema = "moneyway.mt5-correlated-tick-evidence")
     {
         var nonce = new string('a', 64);
         var nativeMs = decision.AddHours(2).AddSeconds(-4).ToUnixTimeMilliseconds();
@@ -177,7 +188,7 @@ public sealed class Mt5CorrelatedExecutionEvidenceTests
         var responseHash = Hash(responseBytes);
         var evidence = new JsonObject
         {
-            ["schema"] = "moneyway.mt5-correlated-tick-evidence", ["version"] = 1, ["nonce"] = nonce,
+            ["schema"] = evidenceSchema, ["version"] = 1, ["nonce"] = nonce,
             ["outcome"] = response["outcome"]!.DeepClone(), ["canonical_utc_conversion_authorized"] = false,
             ["files"] = new JsonArray(new JsonObject { ["file_name"] = "response.json", ["sha256"] = responseHash }),
             ["response"] = response, ["bounds"] = new JsonObject { ["monotonic_frequency"] = 1000,

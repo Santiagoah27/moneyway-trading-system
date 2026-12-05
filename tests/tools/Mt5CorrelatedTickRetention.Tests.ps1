@@ -143,6 +143,18 @@ try {
         $s = NewFixture; $first = Import $s; $second = Import $s
         Check ($second.Result -eq 'already_retained' -and $first.RetentionManifestSHA256 -ceq $second.RetentionManifestSHA256)
     }
+    Case 'Unqualified diagnostic schema cannot be imported or supply a temporal sidecar point' {
+        $s = NewFixture
+        $s.Evidence.schema = 'moneyway.mt5-unqualified-diagnostic-tick-evidence'
+        SaveEvidence $s
+        Reject { Import $s }
+        $cut = Join-Path $s.Root 'cut.json'
+        SaveJson $cut (NewSyntheticCut $s)
+        $output = Join-Path $s.Root 'sidecar.json'
+        NewSidecar $s $cut (Read-Mt5TickFile $cut).sha256 $output | Out-Null
+        $report = (Read-Mt5TickFile $output -Json).data
+        Check ($null -eq $report.correlated_tick -and $report.blockers -contains 'invalid_evidence_schema_or_session_nonce')
+    }
     Case 'Expanded monetary report retains bytes above 32 KiB through the 64 KiB inclusive boundary' {
         $s = NewFixture
         $r = $s.Evidence.response

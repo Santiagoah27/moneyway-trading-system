@@ -118,3 +118,50 @@ and host-deviation policy, exact M1 receipt bindings, source and clock
 continuity, and sufficient data coverage. Any required independent native-grid
 or provider-closure evidence remains subject to its existing gate. Canonical
 admission and operational signals remain false.
+
+## Unqualified diagnostic research
+
+The one-shot diagnostic requires a manual attachment for every nonce. The
+existing unattended plan requires policy settings and consumes fit results as
+calibration state. For acquisition before those settings can be justified,
+use schema `moneyway.mt5-unattended-diagnostic-plan/v1` with the same source,
+window, slots, nonce, reference host and query timeout. Set
+`maximum_external_queries` to exactly twice the slot count. Omit
+`clock_policy_basis`, `host_deviation_budget_ms`, `maximum_validity_ms` and
+`maximum_drift_ppm`. The schema is part of the owner-approved digest. The same
+two commands and one EA attachment apply. The owner separately authorizes
+the observation, EA deployment and exact diagnostic plan with its query scope.
+Local Windows Time status queries do not consume the external query budget.
+
+Each slot has at most one nonce and two single-sample reference queries, with
+no retries or catch-up. Both wall and elapsed monotonic time must reach the
+slot opening. Either clock can close a slot, and a detected regression of
+either clock ends the window. Terminal disconnection during the window,
+readiness loss at dispatch, a missed slot or an integrity failure stops further
+attempts. The final window and independent EA deadline continue to apply.
+The report retains wall-minus-monotonic extrema and the largest sampled step
+residual, plus the residual and host observation time at each attempt. A
+forward difference without a regression is recorded, with no inferred bound
+or threshold-based classification. Native tick repeats or regressions across
+attempts and point fit results are evidence for review. They grant no
+calibration support. The same request-time freshness test applies to each tick.
+
+Diagnostic captures use `moneyway.mt5-unqualified-diagnostic-tick-evidence`.
+Its raw reference samples, RTT, native observations and monotonic intervals
+are retained with the original terminal response and observation labels.
+The normal importer and decision quote reader reject this schema, and the
+temporal sidecar cannot derive a calibration point from it. Pair the diagnostic
+records with the separately preserved observer journal during offline review
+without assigning earlier availability to either artifact. The diagnostic
+report and observation records explicitly remain `unqualified_diagnostic_only`.
+Do not transform the captured records into ordinary capture inputs.
+
+For December 8, the proposed acquisition window is 01:43–11:30 Bogotá.
+Sample 01:45 through 11:25 every 20 minutes with an extra point at 07:55, for
+31 slots of three minutes. This samples before London, before preparation,
+and across the remaining session, with a closer pair around preparation.
+It can reveal changes between the sampled points and misses excursions in
+unsampled intervals. At most 62 external samples to `time.windows.com` are
+authorized by this proposed scope, with at most five seconds per query.
+These are sampling and execution limits. They make no claim about drift,
+latency, timestamp precision or the lifetime of a clock estimate.

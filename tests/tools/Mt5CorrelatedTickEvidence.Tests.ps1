@@ -278,7 +278,7 @@ try {
             Publish-Mt5TickFile (Join-Path $session 'response.json') ($r | ConvertTo-Json -Depth 12)
         }
     }
-    foreach ($mode in @('success','wrong_nonce','wrong_context','no_tick','cancel','unattended','unattended_no_budget')) {
+    foreach ($mode in @('success','wrong_nonce','wrong_context','no_tick','cancel','unattended','unattended_no_budget','unattended_diagnostic')) {
         Case "Real coordinator synthetic session $mode preserves ordering and evidence" {
             $script:fakeMode = $mode
             $script:fakeRoot = Join-Path $directory $mode
@@ -289,6 +289,7 @@ try {
                 $hooks.UnattendedBudget = { if ($script:fakeMode -ceq 'unattended_no_budget') { 0L } else { 5000L } }
                 $hooks.PublishUnattendedAttempt = { param($Nonce) $script:fakeDispatchNonce = $Nonce }
             }
+            if ($mode -eq 'unattended_diagnostic') { $hooks.UnqualifiedDiagnostic = $true }
             $result = Invoke-Mt5TickSession -Root $script:fakeRoot -SessionSeconds 5 -ReferenceHost synthetic.test -QueryTimeoutMilliseconds 1000 @hooks
             $file = Read-Mt5TickFile $result.ReportPath -Json
             Check ($file.data.nonce -ceq $result.Nonce -and $result.SHA256 -ceq $file.sha256)
@@ -296,11 +297,15 @@ try {
             foreach ($inputFile in $file.data.files) {
                 Check ($inputFile.sha256 -ceq (Read-Mt5TickFile (Join-Path ([IO.Path]::GetDirectoryName($result.ReportPath)) $inputFile.file_name) -Raw).sha256)
             }
-            if ($mode -in @('success', 'unattended')) {
+            if ($mode -in @('success', 'unattended', 'unattended_diagnostic')) {
                 Check ($result.Outcome -eq 'captured' -and $file.data.assessment.handler_observation_bounded)
                 Check ($file.data.bounds.request_publish_before.monotonic -le $file.data.bounds.receipt_after.monotonic)
                 Check ($file.data.reference_before.parsed.status -eq 'context_specific' -and $file.data.reference_after.parsed.status -eq 'context_specific')
-                if ($mode -eq 'unattended') { Check ($script:fakeDispatchNonce -ceq $result.Nonce -and $script:fakeQueryCount -eq 4) }
+                if ($mode -like 'unattended*') { Check ($script:fakeDispatchNonce -ceq $result.Nonce -and $script:fakeQueryCount -eq 4) }
+                if ($mode -eq 'unattended_diagnostic') {
+                    Check ($file.data.schema -ceq 'moneyway.mt5-unqualified-diagnostic-tick-evidence')
+                    Check ($file.data.temporal_qualification -ceq 'unqualified_diagnostic_only')
+                } else { Check ($file.data.schema -ceq 'moneyway.mt5-correlated-tick-evidence') }
             } else {
                 Check ($result.Outcome -eq 'data_unavailable')
                 if ($mode -eq 'no_tick') { Check ($result.Reason -eq 'no_tick') }

@@ -160,9 +160,11 @@ function Invoke-Mt5TickSession {
         [Parameter(Mandatory = $true)][ValidatePattern('^[A-Za-z0-9][A-Za-z0-9.-]{0,252}$')][string]$ReferenceHost,
         [Parameter(Mandatory = $true)][ValidateRange(1000, 30000)][int]$QueryTimeoutMilliseconds,
         [scriptblock]$UnattendedBudget,
-        [scriptblock]$PublishUnattendedAttempt
+        [scriptblock]$PublishUnattendedAttempt,
+        [switch]$UnqualifiedDiagnostic
     )
-    if (($null -eq $UnattendedBudget) -ne ($null -eq $PublishUnattendedAttempt)) { throw 'incomplete_unattended_session_hooks' }
+    if (($null -eq $UnattendedBudget) -ne ($null -eq $PublishUnattendedAttempt) -or
+        ($UnqualifiedDiagnostic -and $null -eq $UnattendedBudget)) { throw 'incomplete_unattended_session_hooks' }
     $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..')).TrimEnd('\') + '\'
     if ([IO.Path]::GetFullPath($root).StartsWith($repo, [StringComparison]::OrdinalIgnoreCase)) { throw 'diagnostic_output_must_be_external' }
     $parent = [IO.Path]::GetDirectoryName($root)
@@ -320,6 +322,10 @@ function Invoke-Mt5TickSession {
             [pscustomobject]@{ file_name = [IO.Path]::GetFileName($_); sha256 = (Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash.ToLowerInvariant() }
         })
         canonical_utc_conversion_authorized = $false
+    }
+    if ($UnqualifiedDiagnostic) {
+        $artifact.schema = 'moneyway.mt5-unqualified-diagnostic-tick-evidence'
+        $artifact | Add-Member -NotePropertyName temporal_qualification -NotePropertyValue 'unqualified_diagnostic_only'
     }
     $report = Join-Path $directory 'evidence.json'
     Publish-Mt5TickFile $report (($artifact | ConvertTo-Json -Depth 20) + "`n")
