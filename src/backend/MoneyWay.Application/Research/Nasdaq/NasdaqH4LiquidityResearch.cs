@@ -127,7 +127,8 @@ public sealed class CompareNasdaqH4LiquidityUseCase
     {
         var upstream = new CompareNasdaqOptionalFvgPathsUseCase().Execute(request, out var baseline);
         var downstream = EvaluateNasdaqTriggerAnchoredDownstreamUseCase.Project(upstream, baseline.Preparation.Profiles,
-            request.OriginalSources.Single(series => series.Timeframe == M5), request.OriginalSources.Single(series => series.Timeframe == H1));
+            request.OriginalSources.Single(series => series.Timeframe == M5), request.OriginalSources.Single(series => series.Timeframe == H1),
+            request.PreparedInventory);
         var prep = baseline.Preparation.ScheduledUtc;
         var h4 = request.OriginalSources.Single(series => series.Timeframe == H4);
         var rows = upstream.M5Evidence.Where(row => row.Configuration.WindowPolicy == M5SequenceWindowPolicy.WindowEventOnly)
@@ -135,7 +136,7 @@ public sealed class CompareNasdaqH4LiquidityUseCase
         var paths = downstream.Paths.Where(path => rows.ContainsKey((path.EpisodeId, path.Configuration.Id))).ToArray();
         var inventory = rows.Values.Select(row => row.Episode.Selection.LiquidityReference)
             .DistinctBy(reference => reference.Id).OrderBy(reference => reference.Id, StringComparer.Ordinal).ToArray();
-        var arms = new List<NasdaqH4LiquidityArm> { Project("CompleteH1Inventory", null) };
+        var arms = new List<NasdaqH4LiquidityArm> { Project(request.PreparedInventory?.CandidateProfile ?? "CompleteH1Inventory", null) };
         var latestArms = new List<NasdaqH4LiquidityArm>();
         var scenarioArms = new List<NasdaqH4ScenarioArm>();
         var fakeoutArms = new List<NasdaqH4ScenarioArm>();

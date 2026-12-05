@@ -249,6 +249,8 @@ public sealed class Mt5CausalAvailabilityCommand
         {
             if (request.DecisionConsumer?.Entry is { } entry)
             {
+                if (request.EffectivePreparation?.ClosureAwareCoverage is not null)
+                    throw new ArgumentException("The H1 Closure-Aware V2 profile is pending separate prospective simulation approval.");
                 if (shadow.Anchor is not { } anchor || request.DecisionConsumer.Quote is not null ||
                     entry.PolicyBasis is null || entry.Attempts is null || entry.Attempts.Any(item =>
                         item is null || item.Decision?.Boundary is null || item.Entry?.Boundary is null ||
@@ -407,7 +409,28 @@ public sealed class Mt5CausalAvailabilityCommand
             ? batch.Records.SingleOrDefault(record => record.Observation?.Metadata.Sequence == snapshotPin.Sequence &&
                 record.ActualSha256 == snapshotPin.RecordSha256)
             : null;
-        return NasdaqCausalPreparationReplay.Evaluate(at, request, shadow, journal, points, clockOnly, grid, snapshot);
+        var closure = grid is not null && request.EffectivePreparation?.ClosureAwareCoverage?.Manifest is { } closurePin
+            ? ReadClosureManifest(closurePin) : null;
+        return NasdaqCausalPreparationReplay.Evaluate(at, request, shadow, journal, points, clockOnly, grid, snapshot, closure);
+    }
+
+    internal static NasdaqClosureAwareManifest? ReadClosureManifest(NasdaqEvidenceFile pin)
+    {
+        if (ReadEvidence<NasdaqClosureAwareManifest>(pin) is not { Exceptions.Length: <= NasdaqClosureAwareCoverage.MaxIntervals } manifest ||
+            manifest.Exceptions.Any(item => item is null)) return null;
+        try
+        {
+            foreach (var basis in manifest.Exceptions.Select(item => item.Provenance).Prepend(manifest.QuoteProvenance).Prepend(manifest.TradeProvenance))
+            {
+                if (basis is null) return null;
+                _ = NasdaqEvidenceSources.ReadPinned(basis.Path, basis.Sha256);
+            }
+            return manifest;
+        }
+        catch (Exception error) when (error is IOException or ArgumentException or InvalidOperationException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     private static T? ReadEvidence<T>(NasdaqEvidenceFile pin)

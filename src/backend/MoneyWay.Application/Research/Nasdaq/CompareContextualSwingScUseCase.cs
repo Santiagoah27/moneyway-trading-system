@@ -24,7 +24,7 @@ public sealed class CompareContextualSwingScUseCase
     private static DateTimeOffset EligibleStart(ContextualLiquidityTrackingResult tracking, ContextualLiquidityReference reference)
     {
         var start = tracking.RangeStartUtc;
-        while (start < reference.AvailableAtUtc) start = start.AddMinutes(5);
+        while (start < reference.ObservationFromUtc) start = start.AddMinutes(5);
         return start;
     }
     private static ContextualScEventSelection Select(ContextualLiquidityTrackingResult tracking, ContextualReferenceTracking reference, string policy)
@@ -55,9 +55,10 @@ public sealed class CompareContextualSwingScUseCase
     }
 
     public ContextualSwingScReport Execute(CandleSeries h1, CandleSeries m5, DateOnly day, DateTimeOffset startUtc, DateTimeOffset cutoffUtc,
-        M5ResearchDataOrigin origin, string provenance, IReadOnlyList<ContextualStructuralReference>? structural = null)
+        M5ResearchDataOrigin origin, string provenance, IReadOnlyList<ContextualStructuralReference>? structural = null,
+        NasdaqClosureAwareInventory? preparedInventory = null)
     {
-        var tracking = new TrackContextualLiquidityUseCase().Execute(h1, m5, day, startUtc, cutoffUtc, origin, provenance, structural);
+        var tracking = new TrackContextualLiquidityUseCase().Execute(h1, m5, day, startUtc, cutoffUtc, origin, provenance, structural, preparedInventory);
         var visible = m5.Candles.Where(c => c.CloseTimeUtc <= cutoffUtc && c.CloseTimeUtc == c.OpenTimeUtc.AddMinutes(5)
             && c.OpenTimeUtc.Ticks % TimeSpan.FromMinutes(5).Ticks == 0).ToArray();
         var events = tracking.References.SelectMany(r => EventPolicies.Select(p => Select(tracking, r, p))).ToArray();

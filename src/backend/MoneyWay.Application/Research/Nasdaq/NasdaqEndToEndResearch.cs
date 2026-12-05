@@ -10,7 +10,9 @@ namespace MoneyWay.Application.Research.Nasdaq;
 
 public sealed record NasdaqResearchReplayRequest(string DatasetId, DateOnly OperatingDate, DateTimeOffset CutoffUtc,
     IReadOnlyList<CandleSeries> OriginalSources, DateTimeOffset? H4HistoryStartUtc, string SourceProvenance,
-    IReadOnlyList<H4DocumentedClosure>? H4DocumentedClosures = null);
+    IReadOnlyList<H4DocumentedClosure>? H4DocumentedClosures = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    NasdaqClosureAwareInventory? PreparedInventory = null);
 
 public sealed record NasdaqResearchFrameSource(string Timeframe, int ClosedCount, DateTimeOffset? FirstOpenUtc,
     DateTimeOffset? LastNominalCloseUtc);
@@ -120,17 +122,20 @@ public sealed class EvaluateNasdaqEndToEndResearchUseCase
         var h1 = Series(at, H1);
         var m5 = Series(at, M5);
         m1 = Series(at, M1);
-        var sessions = new NasdaqSessionLiquidityCalculator().CalculateExplicitSessions(h1, request.OperatingDate, request.CutoffUtc);
+        request.PreparedInventory?.VerifyReplay(h1, request.OperatingDate, request.CutoffUtc);
+        var sessions = request.PreparedInventory?.Sessions ??
+            new NasdaqSessionLiquidityCalculator().CalculateExplicitSessions(h1, request.OperatingDate, request.CutoffUtc);
         var rangeStart = sessions.Single(s => s.Session == "London").StartUtc;
         if (request.CutoffUtc < rangeStart)
             return Result(NasdaqResearchChainOutcome.WaitingForPreparationEvidence);
 
         var sc = new CompareContextualSwingScUseCase().Execute(h1, m5, request.OperatingDate, rangeStart,
-            request.CutoffUtc, M5ResearchDataOrigin.RetrospectiveDocumentary, request.SourceProvenance);
+            request.CutoffUtc, M5ResearchDataOrigin.RetrospectiveDocumentary, request.SourceProvenance,
+            preparedInventory: request.PreparedInventory);
         var sequence = new EvaluateM5ContextualSequenceUseCase().Execute(request.DatasetId, sc, m5, SequenceConfigurations());
         var realignment = new EvaluateM1RealignmentCandidateUseCase().Execute(sequence, m1, Enum.GetValues<M1RealignmentProfile>());
         var stops = new CompareM5StructuralStopLossUseCase().Execute(realignment, m5, M5StructuralPivotProfile.Initial);
-        var targets = new CompareNasdaqStructuralTakeProfitUseCase().Execute(stops, m5, h1);
+        var targets = new CompareNasdaqStructuralTakeProfitUseCase().Execute(stops, m5, h1, preparedInventory: request.PreparedInventory);
         var chains = NasdaqResearchChainProjection.Build(sequence, realignment, targets, preparation);
         return Result(chains.Count == 0
             ? request.CutoffUtc < prepUtc && h1.Count > 0 ? NasdaqResearchChainOutcome.WaitingForPreparationEvidence : NasdaqResearchChainOutcome.DataUnavailable

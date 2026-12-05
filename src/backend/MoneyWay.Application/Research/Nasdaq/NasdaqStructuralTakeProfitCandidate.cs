@@ -77,7 +77,8 @@ internal static class NasdaqStructuralTakeProfitCandidate
             var high = kind == M5StructuralPivotKind.High;
             var id = FormattableString.Invariant($"{source.Provider}/{source.Instrument}/{source.StrategyVersion}/{source.OperatingDate:yyyy-MM-dd}/{source.Session}/{kind}");
             var missing = source.MissingOpensUtc.Where(t => cutoff - t >= TimeSpan.FromHours(1)).ToArray();
-            var exact = source.SourceAuthority == "AuditedExactH1" &&
+            var exact = (source.SourceAuthority == "AuditedExactH1" || source.SourceTimeframe == "1h" &&
+                        source.ResearchCoveragePolicy == NasdaqClosureAwareInventory.PolicyId) &&
                         source.Provider == m5.ProviderId.Value && source.Instrument == m5.Symbol.Value;
             var sourcePrice = high ? source.High : source.Low;
             var extremes = high ? source.HighCandles : source.LowCandles;

@@ -4,7 +4,9 @@ namespace MoneyWay.Worker;
 
 internal sealed record NasdaqEffectivePreparationPolicy(string Version, DateTimeOffset EffectiveAsOfUtc, NasdaqEvidenceFile GridEvidence,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    NasdaqQualifiedWarmupPolicy? QualifiedWarmup = null);
+    NasdaqQualifiedWarmupPolicy? QualifiedWarmup = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    NasdaqClosureAwareCoveragePolicy? ClosureAwareCoverage = null);
 
 internal sealed record NasdaqPreparationNativeGrid(DateOnly DevelopmentDate, DateTimeOffset NominalPreparationUtc,
     string Company, string Server, string Symbol, bool Demo, Mt5ReceiptPrefixBoundary Anchor,

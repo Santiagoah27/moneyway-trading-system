@@ -50,7 +50,8 @@ internal static class NasdaqProspectiveDecisionConsumer
         DateTimeOffset londonStart, NasdaqProspectiveDecisionPolicy policy, IReadOnlyList<CandleSeries> preparation,
         DateTimeOffset? h4Start, bool h1Complete, Mt5ReceiptCutReport cut, IReadOnlyDictionary<long, Mt5LocalReceiptLabel> discoveries,
         Func<Mt5ReceiptCutSample, Candle?> project, int offset, decimal uncertainty, int hostBudget,
-        NasdaqQualifiedWarmupTrace? warmup, NasdaqLowerTimeframeBoundaryTrace? lowerBoundary)
+        NasdaqQualifiedWarmupTrace? warmup, NasdaqLowerTimeframeBoundaryTrace? lowerBoundary,
+        NasdaqClosureAwareInventory? inventory)
     {
         var prefix = new List<NasdaqProspectiveDecisionCandle>();
         var radius = (double)uncertainty;
@@ -103,7 +104,7 @@ internal static class NasdaqProspectiveDecisionConsumer
             return Result("Abstained", "AmbiguousDecisionWindowBoundary");
         var m5 = byTimeframe.Single(series => series.Timeframe == NasdaqEvidenceCoverage.Timeframes["M5"]);
         var comparison = new CompareNasdaqH4LiquidityUseCase().CompareScenarios(new("prospective-receipt-decision-v1", date, at,
-            byTimeframe, h4Start, "CausalProspectiveEstimate"));
+            byTimeframe, h4Start, "CausalProspectiveEstimate", PreparedInventory: inventory));
         var fvg = NasdaqResearchFvgConfirmation.Inspect(comparison).ToDictionary(arm => arm.Arm, StringComparer.Ordinal);
         var arms = comparison.Baseline.Arms.Select(arm => Arm(arm.Id, arm))
             .Concat(comparison.ScenarioArms.Select(arm => Arm("ScenarioContext/" + arm.Progression.Id, arm.Progression))).ToArray();
@@ -111,7 +112,7 @@ internal static class NasdaqProspectiveDecisionConsumer
 
         NasdaqProspectiveDecisionArm Arm(string key, NasdaqH4LiquidityArm arm)
         {
-            if (key != "CompleteH1Inventory" && h4Start is null)
+            if (key != (inventory?.CandidateProfile ?? "CompleteH1Inventory") && h4Start is null)
                 return new(key, "H4WarmupUnavailable", null, [], [], []);
             var events = arm.Paths.Where(path => path.MarketRealignmentId is not null && path.RealignmentAtUtc is not null)
                 .GroupBy(path => path.MarketRealignmentId!, StringComparer.Ordinal)

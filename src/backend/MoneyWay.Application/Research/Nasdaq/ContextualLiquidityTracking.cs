@@ -13,6 +13,9 @@ public sealed record ContextualLiquidityReference(string Id, string Category, de
     DateOnly OperatingDate, string Provider, string Instrument, string SourceTimeframe, IReadOnlyList<Candle> SourceCandles,
     DateTimeOffset? FormationAtUtc, DateTimeOffset AvailableAtUtc, string CoverageStatus, string Provenance)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public DateTimeOffset? HistoricalContextFromUtc { get; init; }
+    internal DateTimeOffset ObservationFromUtc => HistoricalContextFromUtc ?? AvailableAtUtc;
     public string Classification => "ExperimentalCandidateInventory_NotStrategyRelevance";
 }
 /// <summary>Optional adapter requires an existing source-resolved, validated human structural selection.</summary>
@@ -89,14 +92,14 @@ public sealed class TrackContextualLiquidityUseCase
         "EXP-NQ-LIQ-CONTEXT-V1/" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { Day = day, category, provider, symbol, Price = price.ToString(CultureInfo.InvariantCulture), Sources = sources, provenance }))));
     public ContextualLiquidityTrackingResult Execute(CandleSeries sessionSource, CandleSeries observations, DateOnly day,
         DateTimeOffset rangeStartUtc, DateTimeOffset cutoffUtc, M5ResearchDataOrigin origin, string provenance,
-        IReadOnlyList<ContextualStructuralReference>? structural = null)
+        IReadOnlyList<ContextualStructuralReference>? structural = null, NasdaqClosureAwareInventory? preparedInventory = null)
     {
         ArgumentNullException.ThrowIfNull(sessionSource); ArgumentNullException.ThrowIfNull(observations);
         if (sessionSource.Timeframe != H1 || observations.Timeframe != M5 || sessionSource.ProviderId != observations.ProviderId || sessionSource.Symbol != observations.Symbol)
             throw new ArgumentException("Homogeneous provider/instrument with exact H1 references and M5 observations required.");
         if (rangeStartUtc.Offset != TimeSpan.Zero || cutoffUtc.Offset != TimeSpan.Zero || rangeStartUtc > cutoffUtc || rangeStartUtc.Ticks % TimeSpan.FromMinutes(5).Ticks != 0)
             throw new ArgumentException("Ordered explicit UTC research bounds and grid-aligned M5 range start required.");
-        var context = new AnalyzeLondonAsiaInteractionUseCase().Execute(sessionSource, day, cutoffUtc, origin, provenance);
+        var context = new AnalyzeLondonAsiaInteractionUseCase().Execute(sessionSource, day, cutoffUtc, origin, provenance, preparedInventory);
         var prep = context.London.EndUtc; var opening = prep.AddMinutes(30);
         if (rangeStartUtc < context.London.StartUtc || cutoffUtc > prep.AddDays(1)) throw new ArgumentException("Bounded operating-day experiment starts no earlier than London; no implicit trading-window cutoff.");
         var inventory = new List<ContextualLiquidityReference>(); var unavailable = new List<string>();
@@ -104,7 +107,8 @@ public sealed class TrackContextualLiquidityUseCase
         {
             if (!session.IsComplete) { unavailable.Add(session.Session + ":" + session.CoverageStatus); continue; }
             // Re-evaluate the same visible H1 prefix at session end, never infer publication from a later corrected export.
-            var completed = new NasdaqSessionLiquidityCalculator().CalculateExplicitSessions(sessionSource, day, session.EndUtc).Single(s => s.Session == session.Session);
+            var completed = preparedInventory is not null ? session : new NasdaqSessionLiquidityCalculator()
+                .CalculateExplicitSessions(sessionSource, day, session.EndUtc).Single(s => s.Session == session.Session);
             if (!completed.IsComplete) { unavailable.Add(session.Session + ":UnavailableAtSessionEnd"); continue; }
             foreach (var high in new[] { true, false })
             {
@@ -113,7 +117,9 @@ public sealed class TrackContextualLiquidityUseCase
                 var sources = high ? completed.HighCandles : completed.LowCandles;
                 var sourceProvenance = provenance + " | " + completed.StrategyVersion + " | " + completed.Session + " | " + completed.StartUtc.ToString("O") + "/" + completed.EndUtc.ToString("O");
                 inventory.Add(new(Identity(day, category, sessionSource.ProviderId, sessionSource.Symbol, price, sources, sourceProvenance), category, price, high,
-                    day, session.Provider, session.Instrument, session.SourceTimeframe, sources, sources.Max(c => c.CloseTimeUtc), completed.EndUtc, "Complete", sourceProvenance));
+                    day, session.Provider, session.Instrument, session.SourceTimeframe, sources, sources.Max(c => c.CloseTimeUtc),
+                    preparedInventory?.EffectiveAsOfUtc ?? completed.EndUtc, "Complete", sourceProvenance)
+                    { HistoricalContextFromUtc = preparedInventory is not null ? completed.EndUtc : null });
             }
         }
         foreach (var item in structural ?? [])
@@ -128,10 +134,10 @@ public sealed class TrackContextualLiquidityUseCase
         var tracked = inventory.Select(reference =>
         {
             var expected = new List<DateTimeOffset>();
-            for (var t = rangeStartUtc; t.AddMinutes(5) <= cutoffUtc; t = t.AddMinutes(5)) if (t >= reference.AvailableAtUtc) expected.Add(t);
-            var rows = closed.Where(c => c.OpenTimeUtc >= reference.AvailableAtUtc && expected.Contains(c.OpenTimeUtc) && c.CloseTimeUtc == c.OpenTimeUtc.AddMinutes(5)).ToArray();
+            for (var t = rangeStartUtc; t.AddMinutes(5) <= cutoffUtc; t = t.AddMinutes(5)) if (t >= reference.ObservationFromUtc) expected.Add(t);
+            var rows = closed.Where(c => c.OpenTimeUtc >= reference.ObservationFromUtc && expected.Contains(c.OpenTimeUtc) && c.CloseTimeUtc == c.OpenTimeUtc.AddMinutes(5)).ToArray();
             var missing = expected.Except(rows.Select(c => c.OpenTimeUtc)).ToArray();
-            var invalid = closed.Any(c => c.OpenTimeUtc >= reference.AvailableAtUtc && (!expected.Contains(c.OpenTimeUtc) || c.CloseTimeUtc != c.OpenTimeUtc.AddMinutes(5)));
+            var invalid = closed.Any(c => c.OpenTimeUtc >= reference.ObservationFromUtc && (!expected.Contains(c.OpenTimeUtc) || c.CloseTimeUtc != c.OpenTimeUtc.AddMinutes(5)));
             var coverage = invalid ? "InvalidObservationIntervals" : missing.Length > 0 ? "MissingClosedIntervals" : expected.Count == 0 ? "NoClosedIntervalsYet" : "CompleteThroughLastClosedInterval";
             var events = new List<ContextualLiquidityObservation>(); int penetrations = 0; bool preOpen = false;
             string? priorPenetration = null; string? laterOtherSideClose = null;

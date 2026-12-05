@@ -47,13 +47,14 @@ public sealed record LondonAsiaInteractionResult(DateOnly OperatingDate, string 
 public sealed class AnalyzeLondonAsiaInteractionUseCase
 {
     public LondonAsiaInteractionResult Execute(CandleSeries source, DateOnly operatingDate, DateTimeOffset cutoffUtc,
-        M5ResearchDataOrigin dataOrigin, string sourceProvenance)
+        M5ResearchDataOrigin dataOrigin, string sourceProvenance, NasdaqClosureAwareInventory? preparedInventory = null)
     {
         ArgumentNullException.ThrowIfNull(source);
         if (source.Timeframe != new Timeframe(1, TimeframeUnit.Hour)) throw new ArgumentException("Exact H1 required; no lower-timeframe ordering refinement.");
         if (!Enum.IsDefined(dataOrigin) || string.IsNullOrWhiteSpace(sourceProvenance) || sourceProvenance != sourceProvenance.Trim()
             || sourceProvenance.Length > 2048 || sourceProvenance.Any(char.IsControl)) throw new ArgumentException("Explicit bounded research provenance required.");
-        var sessions = new NasdaqSessionLiquidityCalculator().CalculateExplicitSessions(source, operatingDate, cutoffUtc);
+        preparedInventory?.VerifyReplay(source, operatingDate, cutoffUtc);
+        var sessions = preparedInventory?.Sessions ?? new NasdaqSessionLiquidityCalculator().CalculateExplicitSessions(source, operatingDate, cutoffUtc);
         var asia = sessions[0]; var london = sessions[1];
         LondonAsiaInteractionResult Result(string status, string reason, IReadOnlyList<LondonAsiaCandleObservation> observations,
             LondonAsiaCompletedClassification? classification = null) => new(operatingDate, source.ProviderId.Value, source.Symbol.Value,

@@ -95,13 +95,21 @@ public sealed class NasdaqSessionLiquidityCalculator
             var eligible = visible.Where(c => c.OpenTimeUtc >= start && c.CloseTimeUtc <= end && c.CloseTimeUtc - c.OpenTimeUtc == duration && expected.Contains(c.OpenTimeUtc)).ToArray();
             var missing = expected.Except(eligible.Select(c => c.OpenTimeUtc)).ToArray();
             var status = cutoffUtc < end ? "SessionNotCompleted" : invalid ? "InvalidSourceIntervals" : missing.Length > 0 ? "IncompleteCoverage" : "Complete";
-            decimal? high = status == "Complete" ? eligible.Max(c => c.High) : null;
-            decimal? low = status == "Complete" ? eligible.Min(c => c.Low) : null;
+            var (high, low, highCandles, lowCandles) = Extremes(eligible, status == "Complete");
             return new(MoneyWayNasdaqSessionCandidate.Version.Value, operatingDate, name, source.ProviderId.Value, source.Symbol.Value, source.Timeframe.ToString(),
                 start, end, cutoffUtc, status, expected.Count, Array.AsReadOnly(eligible), Array.AsReadOnly(missing), high, low,
-                Array.AsReadOnly(eligible.Where(c => c.High == high).ToArray()), Array.AsReadOnly(eligible.Where(c => c.Low == low).ToArray()));
+                highCandles, lowCandles);
         }
         return Array.AsReadOnly(new[] { Window("Asia", asiaStart, asiaEnd), Window("London", asiaEnd, londonEnd) });
+    }
+
+    internal static (decimal? High, decimal? Low, IReadOnlyList<Candle> HighCandles, IReadOnlyList<Candle> LowCandles)
+        Extremes(IReadOnlyList<Candle> eligible, bool complete)
+    {
+        decimal? high = complete ? eligible.Max(c => c.High) : null;
+        decimal? low = complete ? eligible.Min(c => c.Low) : null;
+        return (high, low, Array.AsReadOnly(eligible.Where(c => c.High == high).ToArray()),
+            Array.AsReadOnly(eligible.Where(c => c.Low == low).ToArray()));
     }
 
     private NasdaqSessionLiquidityCalculationResult CalculateExplicit(StrategyReplayContext context)

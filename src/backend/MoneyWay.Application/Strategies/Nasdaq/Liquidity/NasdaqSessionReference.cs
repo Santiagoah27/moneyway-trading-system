@@ -9,8 +9,11 @@ public sealed record NasdaqSessionReference(string StrategyVersion, DateOnly Ope
     IReadOnlyList<DateTimeOffset> MissingOpensUtc, decimal? High, decimal? Low,
     IReadOnlyList<Candle> HighCandles, IReadOnlyList<Candle> LowCandles)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? ResearchCoveragePolicy { get; init; }
     public bool IsComplete => CoverageStatus == "Complete";
     public DateTimeOffset? AvailableAtUtc => IsComplete ? EvaluatedAtUtc : null;
     public string AvailabilityMeaning => "Observable in supplied replay/source prefix; not authenticated provider publication";
-    public string SourceAuthority => SourceTimeframe == "1h" ? "AuditedExactH1" : "ExplicitNonAuthoritativeComparison";
+    public string SourceAuthority => ResearchCoveragePolicy is not null ? "ResearchQualifiedExactH1" :
+        SourceTimeframe == "1h" ? "AuditedExactH1" : "ExplicitNonAuthoritativeComparison";
 }

@@ -1,4 +1,5 @@
 using MoneyWay.Application.MarketData.Receipt;
+using MoneyWay.Application.Research.Nasdaq;
 using MoneyWay.Infrastructure.MarketData.Mt5;
 using MoneyWay.Worker;
 using System.Text.Json;
@@ -414,12 +415,74 @@ public sealed class NasdaqProspectiveClockResearchTests
         Assert.Equal(JsonSerializer.Serialize(positive), JsonSerializer.Serialize(Downstream(samples:
             [.. lower, Sample("M1", nominal.AddMinutes(31), futureReceipt, "150")])));
 
+        var asia = nominal.AddHours(-15);
+        var scheduleFile = new NasdaqEvidenceFile("synthetic-session-manifest", new string('a', 64));
+        var closurePolicy = policy with { ClosureAwareCoverage = new(NasdaqClosureAwareInventory.PolicyId, scheduleFile) };
+        var closureRequest = configured with { EffectivePreparation = closurePolicy };
+        var scope = Market(asia, nominal);
+        var reopen = Market(asia.AddHours(1).AddMinutes(1), nominal);
+        var manifest = new NasdaqClosureAwareManifest(NasdaqClosureAwareInventory.PolicyId, seed.DeclaredDevelopmentDate,
+            source.Company, source.Server, source.NativeSymbol, true, "America/Bogota", scope, file.Sha256,
+            gridPin, nominal.AddSeconds(4), file, file, [reopen], [reopen], []);
+        var noFirstHour = Replace(h1 with { Bars = h1.Bars.Where(bar => bar.SeriesPosition != 16).ToArray() });
+        var closure = Closure();
+        Assert.Equal("ResearchDecisionEvaluated", closure.Status);
+        Assert.Equal(new[] { 8, 6 }, closure.H1Sessions.Select(session => session.SourceCandles.Count));
+        Assert.Contains(closure.DecisionConsumer!.Arms, arm => arm.Arm == NasdaqClosureAwareInventory.ProfileId);
+        Assert.Equal("ClosureAwareProfileRequiresOptionalFvg", Evaluate(at: downstream, configuration: closureRequest with
+        {
+            DecisionConsumer = closureRequest.DecisionConsumer! with { RequireContinuationFvg = true }
+        }, witness: reviewed, snapshot: noFirstHour, samples: lower, closureManifest: manifest).Reason);
+        Assert.Equal("OmittedClosure", closure.ClosureAwareInventory!.Slots[0].Status);
+        Assert.Equal("PartiallyQuoted", closure.ClosureAwareInventory.Slots[1].Coverage);
+        Assert.Equal("ClosureAwareH1InventoryUnavailable", Closure(snapshot: record).Reason);
+        Assert.Equal("AsiaLondonWarmupOrBoundaryUnavailable", Evaluate(at: downstream, configuration: configured,
+            witness: reviewed, snapshot: noFirstHour, samples: lower).Reason);
+        var missingReopen = Replace(h1 with { Bars = h1.Bars.Where(bar => bar.SeriesPosition is not (15 or 16)).ToArray() });
+        Assert.Contains(Closure(snapshot: missingReopen).ClosureAwareInventory!.Slots, slot => slot.Status == "MissingQuotedCandle");
+        var noAsia = Market(london, nominal);
+        var londonOnly = Replace(h1 with { Bars = h1.Bars.Where(bar => bar.SeriesPosition <= 7).ToArray() });
+        Assert.Equal("NoQuotedCandles", Closure(manifest with { Quote = [noAsia], Trade = [noAsia] }, londonOnly).H1Sessions[0].CoverageStatus);
+        Assert.Equal("ClosureScheduleNotObservable", Closure(manifest with { AvailableByUtc = effective }).Reason);
+        Assert.Equal("ClosureScheduleIdentityOrGridMismatch", Closure(manifest with { NativeGridSha256 = scheduleFile.Sha256 }).Reason);
+        Assert.Equal("ClosureTradeOutsideQuotedSchedule", Closure(manifest with { Trade = [scope] }).Reason);
+        Assert.Equal("ClosureScheduleAmbiguousOrConflicting", Closure(manifest with { Zone = "America/Chicago" }).Reason);
+        var dstStart = new DateTimeOffset(2026, 11, 1, 1, 0, 0, TimeSpan.FromHours(-4));
+        var dstEnd = dstStart.AddMinutes(30);
+        var dstScope = new NasdaqScheduleWindow(dstStart, dstEnd);
+        var dstDate = new DateOnly(2026, 11, 1);
+        var qualifiedShadow = seed with { DeclaredDevelopmentDate = dstDate, Boundary = gridPin,
+            DiscoveryPrefix = journal.Take(5).Select(label => label.Receipt).ToArray() };
+        Assert.Equal("ClosureScheduleAmbiguousOrConflicting", NasdaqClosureAwareCoverage.Resolve(closurePolicy, manifest with
+        {
+            DevelopmentDate = dstDate, Zone = "America/New_York", Scope = dstScope, Quote = [dstScope], Trade = [dstScope]
+        }, qualifiedShadow, dstStart.ToUniversalTime(), dstEnd.ToUniversalTime(), 1).Blocker);
+        var holidayScope = Market(asia, asia.AddHours(2));
+        var holidayQuote = Market(asia.AddHours(1).AddMinutes(1), asia.AddHours(2));
+        var holiday = new NasdaqDatedScheduleException(DateOnly.FromDateTime(holidayScope.Start.DateTime), holidayScope,
+            [holidayQuote], [holidayQuote], file);
+        Assert.Equal(JsonSerializer.Serialize(closure.H1Sessions), JsonSerializer.Serialize(Closure(manifest with
+            { Quote = [scope], Trade = [scope], Exceptions = [holiday] }).H1Sessions));
+        var earlyM1 = Sample("M1", london, capture);
+        var laterM1 = Sample("M1", london.AddMinutes(2), capture);
+        Assert.Equal("ClosureAwareH1InventoryUnavailable", Closure(samples: [earlyM1, laterM1, .. lower]).Reason);
+        Assert.Equal(JsonSerializer.Serialize(closure), JsonSerializer.Serialize(Closure(samples:
+            [.. lower, Sample("M1", asia, journal[^1].Receipt)])));
+
+        NasdaqCausalPreparationResult Closure(NasdaqClosureAwareManifest? input = null,
+            Mt5ReceiptRecord? snapshot = null, Mt5ReceiptCutSample[]? samples = null) =>
+            Evaluate(at: downstream, configuration: closureRequest, witness: reviewed, snapshot: snapshot ?? noFirstHour,
+                samples: samples ?? lower, closureManifest: input ?? manifest);
+        static NasdaqScheduleWindow Market(DateTimeOffset start, DateTimeOffset end) =>
+            new(start.ToOffset(TimeSpan.FromHours(-5)), end.ToOffset(TimeSpan.FromHours(-5)));
+
         NasdaqCausalPreparationResult Downstream(NasdaqResearchClockRequest? configuration = null,
             NasdaqPreparationNativeGrid? witness = null, Mt5ReceiptCutSample[]? samples = null, DateTimeOffset? at = null) =>
             Evaluate(at ?? downstream, configuration ?? configured, witness ?? reviewed, samples: samples ?? lower);
 
         NasdaqCausalPreparationResult Evaluate(DateTimeOffset? at = null, NasdaqResearchClockRequest? configuration = null,
-            NasdaqPreparationNativeGrid? witness = null, Mt5ReceiptRecord? snapshot = null, Mt5ReceiptCutSample[]? samples = null)
+            NasdaqPreparationNativeGrid? witness = null, Mt5ReceiptRecord? snapshot = null, Mt5ReceiptCutSample[]? samples = null,
+            NasdaqClosureAwareManifest? closureManifest = null)
         {
             var decision = at ?? effective;
             var observed = journal.Where(label => label.Receipt.ObservedAtHostUtcCandidate <= decision).ToArray();
@@ -429,7 +492,7 @@ public sealed class NasdaqProspectiveClockResearchTests
             {
                 Boundary = cut, DiscoveryPrefix = observed.Select(label => label.Receipt).ToArray(),
                 Evidence = evidence with { Boundary = cut, CutLocalReceiptClockLabel = last.ObservedAtHostUtcCandidate, Samples = samples ?? [] }
-            }, journal, points, nativeGrid: witness ?? grid, warmupSnapshot: snapshot ?? record);
+            }, journal, points, nativeGrid: witness ?? grid, warmupSnapshot: snapshot ?? record, closureManifest: closureManifest);
         }
         Mt5ReceiptRecord Replace(Mt5NativeFrame frame) => record with { Observation = acquisition with { Timeframes = [frame, h4] } };
         Mt5NativeFrame Frame(string name, int hours, int historical) => new(name, hours * 3600, historical + 1,
@@ -442,6 +505,34 @@ public sealed class NasdaqProspectiveClockResearchTests
                 label.Sequence, metadata.Event, "probe.json", metadata.ProbeSha256), 1, new("90", high, "80", "95"),
                 Mt5ReceiptStatus.Validated, true, true, true), null, label.ObservedAtHostUtcCandidate, false, 0);
         static long Native(DateTimeOffset at) => at.ToUnixTimeSeconds() + 7200;
+    }
+
+    [Fact]
+    public void ClosureManifestAndAllScheduleBasesMustMatchTheirPins()
+    {
+        using var fixture = new Mt5ReceiptSyntheticFixture();
+        NasdaqEvidenceFile Write(string name, string content)
+        {
+            var path = Path.Combine(fixture.DirectoryPath, name);
+            File.WriteAllText(path, content);
+            return new(path, Mt5ReceiptSyntheticFixture.Hash(path));
+        }
+
+        var quote = Write("quote.txt", "synthetic quote schedule");
+        var trade = Write("trade.txt", "synthetic trade schedule");
+        var holiday = Write("holiday.txt", "synthetic dated exception");
+        var scope = new NasdaqScheduleWindow(Start.AddHours(-15), Start);
+        var manifest = new NasdaqClosureAwareManifest(NasdaqClosureAwareInventory.PolicyId, DateOnly.FromDateTime(Start.UtcDateTime),
+            "synthetic", "synthetic", "US100", true, "UTC", scope, quote.Sha256,
+            new(2, trade.Sha256), Start, quote, trade, [scope], [scope],
+            [new(DateOnly.FromDateTime(scope.Start.UtcDateTime), scope, [], [], holiday)]);
+        var pin = Write("manifest.json", JsonSerializer.Serialize(manifest, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower }));
+        Assert.NotNull(Mt5CausalAvailabilityCommand.ReadClosureManifest(pin));
+        File.AppendAllText(holiday.Path, "changed basis");
+        Assert.Null(Mt5CausalAvailabilityCommand.ReadClosureManifest(pin));
+        File.WriteAllText(holiday.Path, "synthetic dated exception");
+        File.AppendAllText(pin.Path, " ");
+        Assert.Null(Mt5CausalAvailabilityCommand.ReadClosureManifest(pin));
     }
 
     [Fact]

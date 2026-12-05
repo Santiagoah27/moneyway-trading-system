@@ -52,7 +52,8 @@ public sealed class CompareNasdaqStructuralTakeProfitUseCase
             .Append(new StructuralTargetProfile(StructuralTargetPolicy.NearestAuditedSessionExtreme, null)).ToArray());
 
     public StructuralTakeProfitResearchReport Execute(M5StructuralStopResearchReport stops,
-        CandleSeries m5, CandleSeries hour, IReadOnlyList<M5FvgClosure>? documentedClosures = null)
+        CandleSeries m5, CandleSeries hour, IReadOnlyList<M5FvgClosure>? documentedClosures = null,
+        NasdaqClosureAwareInventory? preparedInventory = null)
     {
         ArgumentNullException.ThrowIfNull(stops);
         ArgumentNullException.ThrowIfNull(m5);
@@ -106,7 +107,7 @@ public sealed class CompareNasdaqStructuralTakeProfitUseCase
                     target = profile.PivotProfile is { } pivotProfile
                         ? NasdaqStructuralTakeProfitCandidate.Swings(stops.Evaluations[sources.Single(s => s.PivotProfile == pivotProfile).EvaluationId!], m5, closures)
                         : NasdaqStructuralTakeProfitCandidate.Sessions(close, stop.Direction, m5,
-                            calculator.CalculateExplicitSessions(hour, first.Anchor.OperatingDate, close.ObservedAtUtc),
+                            preparedInventory?.Sessions ?? calculator.CalculateExplicitSessions(hour, first.Anchor.OperatingDate, close.ObservedAtUtc),
                             stops.SourceProvenance, closures);
                     evaluations.Add(id, target);
                 }

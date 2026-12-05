@@ -64,11 +64,11 @@ public sealed class EvaluateNasdaqTriggerAnchoredDownstreamUseCase
         var upstream = new CompareNasdaqOptionalFvgPathsUseCase().Execute(request, out var baseline);
         var m5 = request.OriginalSources.Single(s => s.Timeframe == new Timeframe(5, TimeframeUnit.Minute));
         var h1 = request.OriginalSources.Single(s => s.Timeframe == new Timeframe(1, TimeframeUnit.Hour));
-        return Project(upstream, baseline.Preparation.Profiles, m5, h1);
+        return Project(upstream, baseline.Preparation.Profiles, m5, h1, request.PreparedInventory);
     }
 
     internal static NasdaqTriggerAnchoredDownstreamReport Project(NasdaqOptionalFvgPathReport upstream,
-        IReadOnlyList<NasdaqResearchPreparationProfile> h4, CandleSeries m5, CandleSeries h1)
+        IReadOnlyList<NasdaqResearchPreparationProfile> h4, CandleSeries m5, CandleSeries h1, NasdaqClosureAwareInventory? preparedInventory = null)
     {
         var scans = upstream.Scans.ToDictionary(s => s.Id, StringComparer.Ordinal);
         var m5Rows = upstream.M5Evidence.ToDictionary(s => (s.Episode.Id, s.Configuration.Id));
@@ -99,7 +99,7 @@ public sealed class EvaluateNasdaqTriggerAnchoredDownstreamUseCase
                         .Select(profile => stop.Execute(m5, candle, direction, profile, upstream.SourceProvenance)).ToArray();
                     var targets = stops.Select(s => NasdaqStructuralTakeProfitCandidate.Swings(s, m5, []))
                         .Append(NasdaqStructuralTakeProfitCandidate.Sessions(new(candle), direction, m5,
-                            sessionLiquidity.CalculateExplicitSessions(h1, scan.Anchor.OperatingDate, assessment),
+                            preparedInventory?.Sessions ?? sessionLiquidity.CalculateExplicitSessions(h1, scan.Anchor.OperatingDate, assessment),
                             upstream.SourceProvenance, [])).ToArray();
                     geometry.Add(id, references = new(Array.AsReadOnly(stops), Array.AsReadOnly(targets)));
                 }
