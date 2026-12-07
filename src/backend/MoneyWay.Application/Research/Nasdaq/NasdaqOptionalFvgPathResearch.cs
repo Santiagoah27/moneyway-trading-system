@@ -177,7 +177,7 @@ public sealed class CompareNasdaqOptionalFvgPathsUseCase
     private static bool HasGap(M5SequenceResult row, DateTimeOffset from, DateTimeOffset to) =>
         row.SourceGaps.Any(g => g.ClosureEvidence is null && g.ObservedAtUtc <= to && g.EndUtc > from && g.StartUtc < to);
 
-    private static string MarketTriggerId(M5SequenceConfirmation trigger) => trigger.OriginZone is { } zone
+    internal static string MarketTriggerId(M5SequenceConfirmation trigger) => trigger.OriginZone is { } zone
         ? FormattableString.Invariant($"IFVG/{trigger.EvidenceCandle.ProviderId.Value}/{trigger.EvidenceCandle.Symbol.Value}/{trigger.Direction}/{zone.Formation.C3.OpenTimeUtc:O}/{trigger.EvidenceCandle.OpenTimeUtc:O}")
         : trigger.AssociationKey;
 
