@@ -22,6 +22,18 @@ public sealed class NasdaqRetrospectiveDevelopmentTests
     }
 
     [Fact]
+    public void ConditionalH1RejectsOtherPacketsBeforeReadingSources()
+    {
+        using var error = new StringWriter();
+        var status = new NasdaqRetrospectiveDevelopmentCommand().Execute(
+            ["nasdaq-retrospective-development", "--packet", "nonexistent-protected-fixture.json",
+             "--sha256", new string('a', 64), "--output", "unused", "--conditional-h1-decision"],
+            TextWriter.Null, error);
+        Assert.Equal(2, status);
+        Assert.Contains("frozen October Development packet", error.ToString());
+    }
+
+    [Fact]
     public void ConsolidatedCommandRejectsAnUnapprovedDigestBeforeReadingTheInput()
     {
         using var error = new StringWriter();

@@ -459,6 +459,69 @@ public sealed class NasdaqEndToEndResearchTests
             56 => Bar(m1, prep.AddMinutes(i), 1, 113, 119, 113, 118),
             _ => Bar(m1, prep.AddMinutes(i), 1, 113, 117, 115, 115),
         });
+        var conditionalSources = new CandleSeries[]
+        {
+            new(provider, symbol, h4, []),
+            new(provider, symbol, h1, h1Rows),
+            new(provider, symbol, m5, m5Rows),
+            new(provider, symbol, m1, Enumerable.Range(-360, 390)
+                .Select(i => Bar(m1, prep.AddMinutes(i), 1, 104, 108, 106, 106)).Concat(m1Rows))
+        };
+        var date = new DateOnly(2026, 6, 23);
+        var cutoff = At(13, 58);
+        NasdaqConditionalH1Observation Conditional(CandleSeries[] sources) =>
+            NasdaqConditionalH1Decision.Evaluate(date, cutoff, 0, sources);
+        var observation = Conditional(conditionalSources);
+        Assert.Equal("RealignmentObserved", observation.Result);
+        Assert.Null(observation.H4.LastCloseUtc);
+        Assert.Contains(observation.Paths, path => path.TakeAtUtc == At(13, 35) &&
+            path.TriggerAtUtc == At(13, 40) && path.RealignmentAtUtc == At(13, 57) && path.PullbackId is not null);
+        Assert.Equal("Conditional", NasdaqConditionalH1Decision.Compare([observation]).Status);
+        Assert.Throws<ArgumentException>(() => NasdaqConditionalH1Decision.Compare([observation, Conditional(conditionalSources)]));
+
+        var alternate = observation with { OffsetHours = 2, H1 = [.. observation.H1.Reverse()] };
+        Assert.Equal(new NasdaqConditionalAgreement("Divergent", "H1SessionMembershipOrCoverage", true),
+            NasdaqConditionalH1Decision.Compare([observation, alternate]));
+        var alternateIdentity = observation with
+        {
+            OffsetHours = 2,
+            M1 = observation.M1 with
+            {
+                Bars = [observation.M1.Bars[0] with { NativeOpen = observation.M1.Bars[0].NativeOpen - 60 }, .. observation.M1.Bars.Skip(1)]
+            }
+        };
+        Assert.Equal("M1ClosedInputs", NasdaqConditionalH1Decision.Compare([observation, alternateIdentity]).FirstDivergence);
+        var alternateRule = observation with
+        {
+            OffsetHours = 2,
+            Paths = [observation.Paths[0] with { FirstBlock = "UnresolvedTakeTriggerOrder" }, .. observation.Paths.Skip(1)]
+        };
+        Assert.Equal("DownstreamIdentityOrderOrRuleOutcome",
+            NasdaqConditionalH1Decision.Compare([observation, alternateRule]).FirstDivergence);
+
+        var missingH1 = conditionalSources.ToArray();
+        missingH1[1] = new(provider, symbol, h1, h1Rows.Skip(1));
+        var incomplete = Conditional(missingH1);
+        Assert.Equal("RequiredH1InventoryUnavailable_NoQuoteClosureWaiver", incomplete.Blocker);
+        Assert.Equal(new NasdaqConditionalAgreement("InsufficientEvidence", "H1SessionMembershipOrCoverage", true),
+            NasdaqConditionalH1Decision.Compare([observation, incomplete with { OffsetHours = 2 }]));
+
+        var missingM1 = conditionalSources.ToArray();
+        missingM1[3] = new(provider, symbol, m1, conditionalSources[3].Candles.Where(bar => bar.OpenTimeUtc != At(13, 55)));
+        Assert.Equal("RequiredLowerTimeframeCoverageUnavailable", Conditional(missingM1).Blocker);
+
+        var extended = conditionalSources.ToArray();
+        extended[3] = new(provider, symbol, m1,
+            conditionalSources[3].Candles.Append(Bar(m1, cutoff, 1, 10, 200, 106, 160)));
+        Assert.Equal(JsonSerializer.Serialize(observation), JsonSerializer.Serialize(Conditional(extended)));
+
+        var diagnostic = conditionalSources.ToArray();
+        diagnostic[0] = new(provider, symbol, h4, h4Rows.Append(Bar(h4, prep, 240, 10, 40, 15, 30)));
+        var withH4 = Conditional(diagnostic);
+        Assert.Equal(prep, withH4.H4.LastCloseUtc);
+        Assert.NotNull(withH4.H4.Decision);
+        Assert.Equal(JsonSerializer.Serialize(observation.Paths), JsonSerializer.Serialize(withH4.Paths));
+
         var report = new CompareNasdaqH4LiquidityUseCase().Execute(new("synthetic-separated-events",
             new(2026, 6, 23), At(13, 58),
             [new(provider, symbol, h4, h4Rows), new(provider, symbol, h1, h1Rows),
