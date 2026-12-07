@@ -29,6 +29,7 @@ public sealed class NasdaqEndToEndResearchTests
         Assert.Equal("AtTradingWindowEnd", result.GetProperty("window").GetProperty("candidate").GetProperty("phase").GetString());
         Assert.False(result.GetProperty("canonicalAdmissionPermitted").GetBoolean());
         Assert.False(result.GetProperty("operationalSignal").GetBoolean());
+        Assert.Throws<ArgumentException>(() => NasdaqEvidenceReadinessCommand.ReadRegistration(JsonSerializer.SerializeToUtf8Bytes(result)));
         Assert.Equal(Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(run.Source))), envelope.GetProperty("inputSha256").GetString());
         Assert.Equal(4, envelope.GetProperty("sourceProvenance").EnumerateObject().Count());
         Assert.All(envelope.GetProperty("sourceProvenance").EnumerateObject(), source =>
@@ -532,6 +533,56 @@ public sealed class NasdaqEndToEndResearchTests
             && path.FirstBlock == "SessionLifecycleUnresolved"
             && path.TakeAtUtc == At(13, 35) && path.TriggerAtUtc == At(13, 40)
             && path.RealignmentAtUtc == At(13, 57));
+
+        var candidate = observation.Paths.First(path => path.FirstBlock == "SessionLifecycleUnresolved" &&
+            path.RealignmentAtUtc == At(13, 57));
+        var economics = observation.Geometry[candidate.MarketRealignmentId!];
+        var stop = economics.Stops.Single(row => row.Profile == NasdaqConditionalH1TradeSimulation.StopProfile).Selected!.Pivot.Price;
+        var target = economics.Targets.Single(row => row.Profile.Policy == NasdaqConditionalH1TradeSimulation.TargetPolicy).TargetPrice!.Value;
+        var entryPrice = (stop + target) / 2m;
+        var closesAt = At(14, 0);
+        var blocked = NasdaqConditionalH1TradeSimulation.Evaluate([new(candidate.MarketRealignmentId, candidate.FirstBlock)],
+            observation.Geometry, conditionalSources[3], conditionalSources[2], At(13, 30), At(16, 30), cutoff);
+        Assert.Empty(blocked.Outcomes);
+
+        // Supply lifecycle clearance only to the synthetic downstream fixture.
+        // The actual Conditional observation above continues to abstain.
+        foreach (var takeProfit in new[] { true, false })
+        {
+            var execution = new CandleSeries(provider, symbol, m1, conditionalSources[3].Candles.Concat(
+            [
+                Bar(m1, cutoff, 1, entryPrice, entryPrice, entryPrice, entryPrice),
+                Bar(m1, cutoff.AddMinutes(1), 1, takeProfit ? entryPrice : stop, takeProfit ? target : entryPrice, entryPrice, entryPrice)
+            ]));
+            var simulated = NasdaqConditionalH1TradeSimulation.Evaluate([new(candidate.MarketRealignmentId, null)],
+                observation.Geometry, execution, conditionalSources[2], At(13, 30), At(16, 30), closesAt);
+            var outcome = Assert.Single(simulated.Outcomes);
+            Assert.Equal(takeProfit ? NasdaqResearchTradeStatus.TakeProfit : NasdaqResearchTradeStatus.StopLoss, outcome.Status);
+            Assert.Equal(cutoff, outcome.EntryUtc);
+            Assert.Equal(closesAt, outcome.ExitEvidenceCloseUtc);
+            Assert.Equal(takeProfit ? 1m : -1m, outcome.GrossR);
+            var performance = JsonSerializer.SerializeToElement(NasdaqConditionalH1TradeReport.Performance([outcome]),
+                new JsonSerializerOptions(JsonSerializerDefaults.Web));
+            Assert.Equal(outcome.GrossR, performance.GetProperty("metrics").GetProperty("settledGrossR").GetDecimal());
+            Assert.Equal(1, performance.GetProperty("winRateDenominator").GetInt32());
+            Assert.Equal(JsonValueKind.Null, performance.GetProperty("netR").ValueKind);
+        }
+
+        var interpretations = new[] { incomplete, observation with { OffsetHours = 3 }, incomplete with { OffsetHours = 2 } };
+        var reportInputs = new NasdaqConditionalH1Cut[] { new(date, cutoff, NasdaqConditionalH1Decision.Compare(interpretations), interpretations) };
+        var json = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        var result = JsonSerializer.SerializeToElement(NasdaqConditionalH1TradeReport.Create(reportInputs), json);
+        Assert.Equal(result.GetRawText(), JsonSerializer.Serialize(NasdaqConditionalH1TradeReport.Create(reportInputs), json));
+        var summary = result.GetProperty("performance");
+        Assert.Equal(JsonValueKind.Null, summary.GetProperty("netR").ValueKind);
+        Assert.Equal(JsonValueKind.Null, summary.GetProperty("metrics").GetProperty("settledGrossR").ValueKind);
+        Assert.False(result.GetProperty("canonicalAdmissionPermitted").GetBoolean());
+        Assert.False(result.GetProperty("operationalSignal").GetBoolean());
+        var simulationSession = result.GetProperty("sessions")[0];
+        Assert.Equal("InsufficientEvidence", simulationSession.GetProperty("agreement").GetProperty("status").GetString());
+        Assert.Equal(0, simulationSession.GetProperty("simulation").GetProperty("outcomes").GetArrayLength());
+        Assert.All(simulationSession.GetProperty("interpretations").EnumerateArray().Where(a => a.GetProperty("offsetHours").GetInt32() != 3),
+            arm => Assert.Equal("RequiredH1InventoryUnavailable_NoQuoteClosureWaiver", arm.GetProperty("blocker").GetString()));
 
         Candle Bar(Timeframe tf, DateTimeOffset open, int minutes, decimal low, decimal high, decimal start, decimal close) =>
             new(provider, symbol, tf, open, open.AddMinutes(minutes), start, high, low, close, null);

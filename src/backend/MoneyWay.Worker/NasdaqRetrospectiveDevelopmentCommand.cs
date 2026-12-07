@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using MoneyWay.Application.Research.Nasdaq;
@@ -29,6 +31,7 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
         try
         {
             var conditionalH1 = args.Count == 8 && args[7] == "--conditional-h1-decision";
+            var simulateConditionalH1 = args.Count == 8 && args[7] == "--simulate-conditional-h1-trades";
             var comparePreparation = args.Count == 8 && args[7] == "--compare-h4-preparation";
             var compareScenarios = args.Count == 8 && args[7] == "--compare-h4-scenarios";
             var compareFakeout = args.Count == 8 && args[7] == "--compare-h4-fakeout";
@@ -43,13 +46,21 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
             var compareFvg = args.Count == 8 && args[7] == "--compare-fvg-confirmation";
             var diagnose = args.Count == 8 && args[7] == "--diagnose-trade-outcomes";
             var simulate = compareFvg || compareEntryTiming || diagnose || (args.Count == 8 && args[7] == "--simulate-trade-outcomes");
-            if (args.Count != (conditionalH1 || comparePreparation || compareScenarios || compareFakeout || compareWickfill || comparePersistentState || simulate ? 8 : 7) || args[0] != "nasdaq-retrospective-development" || args[1] != "--packet"
+            if (args.Count != (conditionalH1 || simulateConditionalH1 || comparePreparation || compareScenarios || compareFakeout || compareWickfill || comparePersistentState || simulate ? 8 : 7) || args[0] != "nasdaq-retrospective-development" || args[1] != "--packet"
                 || args[3] != "--sha256" || args[5] != "--output")
-                throw new ArgumentException("nasdaq-retrospective-development --packet <absolute-json> --sha256 <digest> --output <absolute-directory> [--compare-h4-preparation | --compare-h4-scenarios | --compare-h4-fakeout | --compare-h4-fakeout-context | --compare-h4-wickfill | --compare-h4-wickfill-context | --compare-h4-persistent-state | --compare-active-structural-stop | --compare-active-structural-target | --simulate-trade-outcomes | --diagnose-trade-outcomes | --compare-entry-timing | --compare-fvg-confirmation | --consolidated-research | --conditional-h1-decision]");
+                throw new ArgumentException("nasdaq-retrospective-development --packet <absolute-json> --sha256 <digest> --output <absolute-directory> [--compare-h4-preparation | --compare-h4-scenarios | --compare-h4-fakeout | --compare-h4-fakeout-context | --compare-h4-wickfill | --compare-h4-wickfill-context | --compare-h4-persistent-state | --compare-active-structural-stop | --compare-active-structural-target | --simulate-trade-outcomes | --diagnose-trade-outcomes | --compare-entry-timing | --compare-fvg-confirmation | --consolidated-research | --conditional-h1-decision | --simulate-conditional-h1-trades]");
             if (consolidate && !NasdaqConsolidatedResearch.DevelopmentPackets.Contains(args[4], StringComparer.Ordinal))
                 throw new ArgumentException("Consolidated research requires one of the three pinned Development packets.");
-            if (conditionalH1 && args[4] != NasdaqConditionalH1Decision.OctoberPacket)
+            if ((conditionalH1 || simulateConditionalH1) && args[4] != NasdaqConditionalH1Decision.OctoberPacket)
                 throw new ArgumentException("Conditional H1 V1 requires the frozen October Development packet.");
+            if (simulateConditionalH1)
+            {
+                var packetDirectory = Path.GetDirectoryName(Path.GetFullPath(args[2]))!;
+                var relativeOutput = Path.GetRelativePath(packetDirectory, Path.GetFullPath(args[6]));
+                if (!Path.IsPathRooted(relativeOutput) && relativeOutput != ".." &&
+                    !relativeOutput.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+                    throw new ArgumentException("Simulation reports must be outside the sealed packet directory.");
+            }
             var packet = JsonSerializer.Deserialize<Packet>(NasdaqEvidenceSources.ReadPinned(args[2], args[4]), Json)
                 ?? throw new ArgumentException("A raw research packet is required.");
             if (packet.Schema != SourceSchema || packet.Provider != "OANDA Global Markets Limited"
@@ -71,7 +82,7 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
                 pins[frame.Timeframe] != new NasdaqRetrospectiveSourcePin(frame.OriginalSha256, frame.MetadataSha256)))
                 throw new ArgumentException("Packet source hashes do not match the reviewed Development authorization.");
 
-            if (conditionalH1)
+            if (conditionalH1 || simulateConditionalH1)
             {
                 var projections = registry.ClockOffsetsHours.ToDictionary(offset => offset,
                     offset => packet.Frames.Select(frame => Project(frame, offset, scope)).ToArray());
@@ -80,23 +91,33 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
                     var cutoff = NasdaqRetrospectiveScope.Preparation(day).AddMinutes(210);
                     var observations = projections.Select(pair =>
                         NasdaqConditionalH1Decision.Evaluate(day, cutoff, pair.Key, pair.Value)).ToArray();
-                    return new { Date = day, AsOfUtc = cutoff, Agreement = NasdaqConditionalH1Decision.Compare(observations), Observations = observations };
+                    return new NasdaqConditionalH1Cut(day, cutoff, NasdaqConditionalH1Decision.Compare(observations), observations);
                 }).ToArray();
-                const string file = "nasdaq-conditional-h1-decision.json";
+                var decisionReport = new
+                {
+                    Schema = "moneyway.nasdaq-conditional-h1-decision.v1", Candidate = NasdaqConditionalH1Decision.Id,
+                    Version = "1.0.0", PacketSha256 = args[4], packet.Provider, packet.Server, packet.Symbol,
+                    packet.Exposure, packet.ClockRepresentation, AvailabilityModel = Availability,
+                    HypothesisBasis = "ADR0029_FrozenOctoberOffsetsAndNativeSlotPhase",
+                    NativeOpeningPhaseSeconds = 0, AuthorizedSessions = packet.Sessions.Order().ToArray(),
+                    SourceInventory = packet.Frames.Select(frame => new { frame.Timeframe, frame.OriginalSha256, frame.MetadataSha256 }).ToArray(),
+                    Assumptions = new[] { "NoDatedQuoteOrTradeSchedule_AllH1SlotsRequired", "NoProspectiveAvailabilityClaim" },
+                    ReviewStatus = "PendingIndependentReview", CanonicalReady = false, CanonicalAdmissionPermitted = false,
+                    OperationalSignal = false, ExecutionReady = false, SimulatedOutcomes = "NotEvaluated", Decisions = decisions
+                };
+                var file = "nasdaq-conditional-h1-decision.json";
+                var content = JsonSerializer.Serialize(decisionReport, Json) + "\n";
+                if (simulateConditionalH1)
+                {
+                    var sourceReportSha256 = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(content)));
+                    if (sourceReportSha256 != NasdaqConditionalH1TradeReport.OctoberDecisionReport)
+                        throw new ArgumentException("Conditional H1 decision bytes differ from the reproduced October report.");
+                    file = "nasdaq-conditional-h1-trade-simulation.json";
+                    content = JsonSerializer.Serialize(NasdaqConditionalH1TradeReport.Create(decisions), Json) + "\n";
+                }
                 NasdaqEvidenceReadinessCommand.Publish(args[6], new Dictionary<string, string>
                 {
-                    [file] = JsonSerializer.Serialize(new
-                    {
-                        Schema = "moneyway.nasdaq-conditional-h1-decision.v1", Candidate = NasdaqConditionalH1Decision.Id,
-                        Version = "1.0.0", PacketSha256 = args[4], packet.Provider, packet.Server, packet.Symbol,
-                        packet.Exposure, packet.ClockRepresentation, AvailabilityModel = Availability,
-                        HypothesisBasis = "ADR0029_FrozenOctoberOffsetsAndNativeSlotPhase",
-                        NativeOpeningPhaseSeconds = 0, AuthorizedSessions = packet.Sessions.Order().ToArray(),
-                        SourceInventory = packet.Frames.Select(frame => new { frame.Timeframe, frame.OriginalSha256, frame.MetadataSha256 }).ToArray(),
-                        Assumptions = new[] { "NoDatedQuoteOrTradeSchedule_AllH1SlotsRequired", "NoProspectiveAvailabilityClaim" },
-                        ReviewStatus = "PendingIndependentReview", CanonicalReady = false, CanonicalAdmissionPermitted = false,
-                        OperationalSignal = false, ExecutionReady = false, SimulatedOutcomes = "NotEvaluated", Decisions = decisions
-                    }, Json) + "\n"
+                    [file] = content
                 }, allowIdentical: true);
                 output.WriteLine(Path.Combine(args[6], file));
                 return 0;

@@ -147,7 +147,7 @@ public static class NasdaqSessionAttemptReservationV2
         => CheckStop(candidate.SelectedStop, candidate.Outcome.Direction == M5FvgDirection.Bullish,
             candidate.Outcome.AvailableAtUtc, m5, entryAt);
 
-    private static string? CheckStop(M5StructuralPivot? pivot, bool buy, DateTimeOffset signal, CandleSeries m5,
+    internal static string? CheckStop(M5StructuralPivot? pivot, bool buy, DateTimeOffset signal, CandleSeries m5,
         DateTimeOffset entryAt)
     {
         if (pivot is null || pivot.ConfirmedAtUtc > signal)

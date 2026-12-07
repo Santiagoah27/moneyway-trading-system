@@ -12,8 +12,14 @@ internal sealed record NasdaqConditionalH4(DateTimeOffset? LastCloseUtc, TimeSpa
 internal sealed record NasdaqConditionalH1Observation(int OffsetHours, string Result, string? Blocker,
     NasdaqConditionalWindow[] H1, NasdaqConditionalWindow M5, NasdaqConditionalWindow M1,
     IReadOnlyList<NasdaqLiquidityInventoryDecision> References, IReadOnlyList<NasdaqLiquidityResearchProgress> Paths,
-    IReadOnlyList<NasdaqDownstreamPath> Evidence, NasdaqConditionalH4 H4);
+    IReadOnlyList<NasdaqDownstreamPath> Evidence, NasdaqConditionalH4 H4)
+{
+    internal IReadOnlyDictionary<string, NasdaqDownstreamGeometry> Geometry { get; init; } =
+        new Dictionary<string, NasdaqDownstreamGeometry>();
+}
 internal sealed record NasdaqConditionalAgreement(string Status, string? FirstDivergence, bool Abstained);
+internal sealed record NasdaqConditionalH1Cut(DateOnly Date, DateTimeOffset AsOfUtc, NasdaqConditionalAgreement Agreement,
+    NasdaqConditionalH1Observation[] Observations);
 
 internal static class NasdaqConditionalH1Decision
 {
@@ -58,7 +64,7 @@ internal static class NasdaqConditionalH1Decision
         var episodeIds = control.Paths.Select(path => path.EpisodeId).ToHashSet(StringComparer.Ordinal);
         return new(offset, control.Realignments > 0 ? "RealignmentObserved" : "NoEligibleRealignment", null, h1, m5, m1,
             control.Inventory, control.Paths, replay.Baseline.DocumentaryPaths.Where(path => episodeIds.Contains(path.EpisodeId)).ToArray(),
-            h4 with { Decision = latest.H4 });
+            h4 with { Decision = latest.H4 }) { Geometry = replay.Baseline.GeometryByMarketRealignmentId };
 
         NasdaqConditionalH1Observation Block(string reason) =>
             new(offset, "NotEvaluated", reason, h1, m5, m1, [], [], [], h4);

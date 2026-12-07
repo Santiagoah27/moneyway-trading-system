@@ -152,7 +152,8 @@ public static class NasdaqResearchTradeSimulation
 
     internal static NasdaqResearchSimulationOutcome[] EvaluateLane(IReadOnlyList<NasdaqResearchSimulationOutcome> setups,
         DateTimeOffset windowStart, DateTimeOffset windowEnd, DateTimeOffset cutoff,
-        IReadOnlyDictionary<DateTimeOffset, Candle> closed, bool nextBarOpen = false, IReadOnlySet<string>? requiredFvg = null)
+        IReadOnlyDictionary<DateTimeOffset, Candle> closed, bool nextBarOpen = false, IReadOnlySet<string>? requiredFvg = null,
+        Func<NasdaqResearchSimulationOutcome, string?>? rejectBeforeExit = null)
     {
         var reservation = SessionReservation(setups, windowStart, windowEnd, cutoff);
         var first = reservation.ReservedAtUtc;
@@ -167,7 +168,9 @@ public static class NasdaqResearchTradeSimulation
             if (!FvgConfirmed(setup, requiredFvg))
                 return setup with { Reason = "RequiredContinuationFvgUnavailableAtRealignment" };
             var entry = EvaluateEntry(setup, windowEnd, cutoff, closed, nextBarOpen);
-            return entry.EntryUtc.HasValue ? ResolveOutcome(entry, cutoff, closed) : entry;
+            if (!entry.EntryUtc.HasValue) return entry;
+            var rejection = rejectBeforeExit?.Invoke(entry);
+            return rejection is null ? ResolveOutcome(entry, cutoff, closed) : setup with { Reason = rejection };
         }).ToArray();
     }
 
