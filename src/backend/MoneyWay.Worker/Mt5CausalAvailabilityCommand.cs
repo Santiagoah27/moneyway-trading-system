@@ -13,12 +13,12 @@ public sealed class Mt5CausalAvailabilityCommand
 {
     private const string Usage = "mt5-causal-availability --source <absolute-directory> --through-sequence <0..999999999999> "
         + "[--through-sha256 <required-for-nonempty-prefix>] [--report <new-absolute-file-outside-git-and-source>] "
-        + "[--view <observations|first-historical|receipt-cut|research-pivots|shadow|temporal-comparison>] [--details <0..128>] [--timeframe <M1|M5|H1|H4> --native-open <positive-native-raw>] "
+        + "[--view <observations|first-historical|receipt-cut|research-pivots|shadow|temporal-comparison|hypothesis-decision>] [--details <0..128>] [--timeframe <M1|M5|H1|H4> --native-open <positive-native-raw>] "
         + "[--anchor-sequence <N> --anchor-sha256 <hash>] [--observer-journal <absolute-NDJSON-file> --observer-journal-sha256 <hash>] "
         + "[--research-date <YYYY-MM-DD; requires anchor and journal pins>] "
         + "[--clock-request <absolute-json> --clock-request-sha256 <hash>; shadow only] "
         + "[--replay-decision-utc <ISO 8601 UTC>; requires clock request and decision receipt pin] "
-        + "[--comparison-request <absolute-json> --comparison-request-sha256 <hash>; temporal-comparison only]";
+        + "[--comparison-request <absolute-json> --comparison-request-sha256 <hash>; temporal-comparison or hypothesis-decision only]";
     private static readonly JsonSerializerOptions Json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
@@ -48,9 +48,10 @@ public sealed class Mt5CausalAvailabilityCommand
             var details = options.TryGetValue("--details", out var d) ? int.Parse(d, CultureInfo.InvariantCulture) : 16;
             var timeframe = options.GetValueOrDefault("--timeframe");
             var view = options.GetValueOrDefault("--view") ?? "observations";
-            if (view is not ("observations" or "first-historical" or "receipt-cut" or "research-pivots" or "shadow" or "temporal-comparison")) throw new ArgumentException();
+            if (view is not ("observations" or "first-historical" or "receipt-cut" or "research-pivots" or "shadow" or "temporal-comparison" or "hypothesis-decision")) throw new ArgumentException();
             var isShadow = view == "shadow";
-            var isComparison = view == "temporal-comparison";
+            var isHypothesis = view == "hypothesis-decision";
+            var isComparison = view == "temporal-comparison" || isHypothesis;
             var comparisonPath = options.GetValueOrDefault("--comparison-request");
             var comparisonHash = options.GetValueOrDefault("--comparison-request-sha256");
             var isResearch = view == "research-pivots" || isShadow || isComparison;
@@ -107,6 +108,21 @@ public sealed class Mt5CausalAvailabilityCommand
                 var journal = journalPath is null ? [] : ReadLabels(journalPath, journalHash!, clockPath is not null);
                 var labels = journal.Select(row => row.Receipt).ToArray();
                 var diagnostic = new Mt5ReceiptCutDiagnostic().Inspect(batch, Mt5ReceiptCutDiagnostic.SupportedSource, boundary, anchor, labels);
+                if (isHypothesis)
+                {
+                    var optionsWithRequiredFields = new JsonSerializerOptions(Json) { RespectRequiredConstructorParameters = true };
+                    var manifest = JsonSerializer.Deserialize<NasdaqHypothesisDecisionManifest>(
+                        NasdaqEvidenceSources.ReadPinned(comparisonPath!, comparisonHash!), optionsWithRequiredFields);
+                    if (manifest?.Support is not { Length: >= 1 and <= 16 } || manifest.Support.Any(item => item is null))
+                        throw new ArgumentException("Invalid hypothesis decision manifest.");
+                    foreach (var item in manifest.Support)
+                        _ = NasdaqEvidenceSources.ReadPinned(item.Path, item.Sha256);
+                    var decision = NasdaqHypothesisDecisionAdapter.Evaluate(manifest, diagnostic, labels, researchDate!.Value);
+                    var decisionHash = WriteReport(path, new { ManifestSha256 = comparisonHash, ObserverJournalSha256 = journalHash, Decision = decision });
+                    output.WriteLine(JsonSerializer.Serialize(new { Report = path, ReportSha256 = decisionHash,
+                        decision.Status, decision.Reason, decision.CanonicalReady }, Json));
+                    return decision.Status == "Abstained" ? 3 : 0;
+                }
                 if (isComparison)
                 {
                     var request = JsonSerializer.Deserialize<NasdaqTemporalComparisonRequest>(

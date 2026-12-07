@@ -83,7 +83,7 @@ internal static class NasdaqTemporalInterpretationComparator
     private static object Identity(NasdaqTemporalComparisonBar bar) =>
         (bar.NativeOpen, bar.Receipt, bar.Values, bar.ClosedAndVisible, bar.ObservedByHostUtcCandidate);
 
-    private static NasdaqTemporalComparisonArm Project(NasdaqTemporalHypothesis h, Mt5ReceiptCutReport cut,
+    internal static NasdaqTemporalComparisonArm Project(NasdaqTemporalHypothesis h, Mt5ReceiptCutReport cut,
         IReadOnlyList<NasdaqTemporalComparisonWindow> windows, DateTimeOffset frontier)
     {
         var rules = windows.OrderBy(w => w.Rule, StringComparer.Ordinal).Select(window =>
