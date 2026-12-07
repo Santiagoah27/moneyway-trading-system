@@ -35,9 +35,7 @@ internal static class NasdaqProspectiveShadowResearch
     {
         var research = NasdaqMt5ReceiptResearch.Evaluate(cut, journal, date, earliestAcquisitionDate);
         var blockers = research.Blockers.ToList();
-        if (NasdaqRetrospectiveScope.IsProtected(date) || cut.Samples.Select(sample => sample.OpenTimeNative)
-            .Concat(cut.Exclusions.Select(exclusion => exclusion.OpenTimeNative)).Any(open => NasdaqRetrospectiveScope.IsProtected(
-                DateOnly.ParseExact(open.Display[..10], "yyyy.MM.dd", CultureInfo.InvariantCulture))))
+        if (HasProtectedHistory(cut, date))
             blockers.Add("protected_shadow_date_or_native_history");
 
         var decision = blockers.Count > 0 ? "UnverifiedReceiptScopeOrIntegrity" : "UnverifiedNativeToBogotaAlignment";
@@ -60,4 +58,9 @@ internal static class NasdaqProspectiveShadowResearch
             NasdaqNativeH4ShadowResearch.Evaluate(h4, cut.Boundary.Sequence, nativeAmbiguous),
             cut.Samples.Where(sample => sample.FirstUsableHistorical.Receipt.Sequence == cut.Boundary.Sequence).ToArray(), arms);
     }
+
+    internal static bool HasProtectedHistory(Mt5ReceiptCutReport cut, DateOnly date) =>
+        NasdaqRetrospectiveScope.IsProtected(date) || cut.Samples.Select(sample => sample.OpenTimeNative)
+            .Concat(cut.Exclusions.Select(exclusion => exclusion.OpenTimeNative)).Any(open => NasdaqRetrospectiveScope.IsProtected(
+                DateOnly.ParseExact(open.Display[..10], "yyyy.MM.dd", CultureInfo.InvariantCulture)));
 }

@@ -32,6 +32,15 @@ internal static class NasdaqMt5ReceiptResearch
     internal static NasdaqMt5ReceiptResearchReport Evaluate(Mt5ReceiptCutReport cut,
         IReadOnlyList<Mt5LocalReceiptLabel> journal, DateOnly date, DateOnly? earliestAcquisitionDate = null)
     {
+        var blockers = ScopeBlockers(cut, journal, date, earliestAcquisitionDate);
+        return new(date, cut.Anchor, cut.Boundary, cut.PrefixManifestSha256, cut.Integrity, cut.Diagnostics, blockers.AsReadOnly(),
+            blockers.Count == 0 ? NasdaqEvidenceCoverage.Timeframes.Select(frame => EvaluateFrame(frame.Key,
+                (int)NasdaqEvidenceCoverage.Duration(frame.Value).TotalSeconds, cut)).ToArray() : []);
+    }
+
+    internal static List<string> ScopeBlockers(Mt5ReceiptCutReport cut,
+        IReadOnlyList<Mt5LocalReceiptLabel> journal, DateOnly date, DateOnly? earliestAcquisitionDate = null)
+    {
         var blockers = new List<string>();
         var startDate = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(
             NasdaqEvidenceReadinessCommand.ProspectiveStart, NasdaqSupervisedSessionPolicy.Zone).DateTime);
@@ -59,9 +68,7 @@ internal static class NasdaqMt5ReceiptResearch
             .Any(open => string.CompareOrdinal(open.Display[..10], floor) < 0))
             blockers.Add("pre_prospective_native_history_outside_research_scope");
 
-        return new(date, cut.Anchor, cut.Boundary, cut.PrefixManifestSha256, cut.Integrity, cut.Diagnostics, blockers.AsReadOnly(),
-            blockers.Count == 0 ? NasdaqEvidenceCoverage.Timeframes.Select(frame => EvaluateFrame(frame.Key,
-                (int)NasdaqEvidenceCoverage.Duration(frame.Value).TotalSeconds, cut)).ToArray() : []);
+        return blockers;
     }
 
     private static NasdaqNativeResearchFrame EvaluateFrame(string timeframe, int periodSeconds, Mt5ReceiptCutReport cut)

@@ -13,11 +13,12 @@ public sealed class Mt5CausalAvailabilityCommand
 {
     private const string Usage = "mt5-causal-availability --source <absolute-directory> --through-sequence <0..999999999999> "
         + "[--through-sha256 <required-for-nonempty-prefix>] [--report <new-absolute-file-outside-git-and-source>] "
-        + "[--view <observations|first-historical|receipt-cut|research-pivots|shadow>] [--details <0..128>] [--timeframe <M1|M5|H1|H4> --native-open <positive-native-raw>] "
+        + "[--view <observations|first-historical|receipt-cut|research-pivots|shadow|temporal-comparison>] [--details <0..128>] [--timeframe <M1|M5|H1|H4> --native-open <positive-native-raw>] "
         + "[--anchor-sequence <N> --anchor-sha256 <hash>] [--observer-journal <absolute-NDJSON-file> --observer-journal-sha256 <hash>] "
         + "[--research-date <YYYY-MM-DD; requires anchor and journal pins>] "
         + "[--clock-request <absolute-json> --clock-request-sha256 <hash>; shadow only] "
-        + "[--replay-decision-utc <ISO 8601 UTC>; requires clock request and decision receipt pin]";
+        + "[--replay-decision-utc <ISO 8601 UTC>; requires clock request and decision receipt pin] "
+        + "[--comparison-request <absolute-json> --comparison-request-sha256 <hash>; temporal-comparison only]";
     private static readonly JsonSerializerOptions Json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
@@ -36,7 +37,8 @@ public sealed class Mt5CausalAvailabilityCommand
                 if (i + 1 == args.Count || args[i] is not ("--source" or "--through-sequence" or "--through-sha256"
                     or "--report" or "--details" or "--timeframe" or "--native-open" or "--view" or "--research-date"
                     or "--anchor-sequence" or "--anchor-sha256" or "--observer-journal" or "--observer-journal-sha256"
-                    or "--clock-request" or "--clock-request-sha256" or "--replay-decision-utc") || !options.TryAdd(args[i], args[i + 1]))
+                    or "--clock-request" or "--clock-request-sha256" or "--replay-decision-utc"
+                    or "--comparison-request" or "--comparison-request-sha256") || !options.TryAdd(args[i], args[i + 1]))
                     throw new ArgumentException();
             }
             if (!options.TryGetValue("--source", out var source) || !Path.IsPathFullyQualified(source)
@@ -46,9 +48,12 @@ public sealed class Mt5CausalAvailabilityCommand
             var details = options.TryGetValue("--details", out var d) ? int.Parse(d, CultureInfo.InvariantCulture) : 16;
             var timeframe = options.GetValueOrDefault("--timeframe");
             var view = options.GetValueOrDefault("--view") ?? "observations";
-            if (view is not ("observations" or "first-historical" or "receipt-cut" or "research-pivots" or "shadow")) throw new ArgumentException();
+            if (view is not ("observations" or "first-historical" or "receipt-cut" or "research-pivots" or "shadow" or "temporal-comparison")) throw new ArgumentException();
             var isShadow = view == "shadow";
-            var isResearch = view == "research-pivots" || isShadow;
+            var isComparison = view == "temporal-comparison";
+            var comparisonPath = options.GetValueOrDefault("--comparison-request");
+            var comparisonHash = options.GetValueOrDefault("--comparison-request-sha256");
+            var isResearch = view == "research-pivots" || isShadow || isComparison;
             var isCut = view == "receipt-cut" || isResearch;
             var anchorSequence = options.GetValueOrDefault("--anchor-sequence");
             var anchorHash = options.GetValueOrDefault("--anchor-sha256");
@@ -72,7 +77,8 @@ public sealed class Mt5CausalAvailabilityCommand
                 || (!isCut && (anchorSequence is not null || journalPath is not null))
                 || isResearch != researchDate.HasValue || (isResearch && (anchorSequence is null || journalPath is null))
                 || (clockPath is null) != (clockHash is null) || (clockPath is not null && !isShadow)
-                || (isShadow && !options.ContainsKey("--report"))
+                || isComparison != (comparisonPath is not null) || isComparison != (comparisonHash is not null)
+                || ((isShadow || isComparison) && !options.ContainsKey("--report"))
                 || (isCut && (boundary.Sequence == 0 || timeframe is not null || options.ContainsKey("--details"))))
                 throw new ArgumentException();
             var anchor = anchorSequence is null ? null : new Mt5ReceiptPrefixBoundary(long.Parse(anchorSequence, CultureInfo.InvariantCulture), anchorHash);
@@ -101,6 +107,32 @@ public sealed class Mt5CausalAvailabilityCommand
                 var journal = journalPath is null ? [] : ReadLabels(journalPath, journalHash!, clockPath is not null);
                 var labels = journal.Select(row => row.Receipt).ToArray();
                 var diagnostic = new Mt5ReceiptCutDiagnostic().Inspect(batch, Mt5ReceiptCutDiagnostic.SupportedSource, boundary, anchor, labels);
+                if (isComparison)
+                {
+                    var request = JsonSerializer.Deserialize<NasdaqTemporalComparisonRequest>(
+                        NasdaqEvidenceSources.ReadPinned(comparisonPath!, comparisonHash!), Json);
+                    if (request is null || request.Schema != "moneyway.nasdaq-temporal-interpretation-request.v1" ||
+                        request.Hypotheses is null || request.RequiredHypothesisIds is null || request.Windows is null ||
+                        request.Hypotheses.Any(h => h is null) || request.Windows.Any(w => w is null))
+                        throw new ArgumentException("Invalid comparison request.");
+                    foreach (var hypothesis in request.Hypotheses)
+                        _ = NasdaqEvidenceSources.ReadPinned(hypothesis.ProvenancePath ??
+                            throw new ArgumentException("Hypothesis provenance is required."), hypothesis.ProvenanceSha256);
+                    var blockers = NasdaqMt5ReceiptResearch.ScopeBlockers(diagnostic, labels, researchDate!.Value);
+                    if (NasdaqProspectiveShadowResearch.HasProtectedHistory(diagnostic, researchDate.Value))
+                        blockers.Add("protected_shadow_date_or_native_history");
+                    var comparison = blockers.Count != 0
+                        ? new NasdaqTemporalComparison("InsufficientEvidence", request.AsOfUtc, anchor, boundary,
+                            diagnostic.PrefixManifestSha256, [], [], blockers.AsReadOnly())
+                            { ObservationContinuity = diagnostic.ObservationContinuity, PrefixDiagnostics = diagnostic.Diagnostics }
+                        : NasdaqTemporalInterpretationComparator.Compare(diagnostic, request.AsOfUtc,
+                            request.RequiredHypothesisIds, request.Hypotheses, request.Windows);
+                    var comparisonReportHash = WriteReport(path, new { ComparisonRequestSha256 = comparisonHash,
+                        ObserverJournalSha256 = journalHash, Comparison = comparison });
+                    output.WriteLine(JsonSerializer.Serialize(new { Report = path, ReportSha256 = comparisonReportHash,
+                        comparison.Verdict, comparison.CanonicalReady }, Json));
+                    return comparison.Verdict == "InsufficientEvidence" ? 3 : 0;
+                }
                 if (isShadow)
                 {
                     var clockRequest = clockPath is null ? null : ReadClockRequest(clockPath, clockHash!);
