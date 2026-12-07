@@ -27,7 +27,7 @@ public sealed record NasdaqConditionalLifecycleTrigger(string MarketEventId, M5C
 public sealed record NasdaqConditionalLifecycleTransition(DateTimeOffset AtUtc, NasdaqConditionalLifecycleState State,
     string Reason, Candle? Candle = null, long? NativeOpen = null, IReadOnlyList<string>? EvidenceIds = null);
 
-public sealed record NasdaqConditionalLifecycleProjection(DateOnly OperatingDate, DateTimeOffset AsOfUtc,
+public record NasdaqConditionalLifecycleProjection(DateOnly OperatingDate, DateTimeOffset AsOfUtc,
     string Provider, string Instrument, string SourceProvenance, NasdaqConditionalLifecycleOctober? OctoberDevelopment,
     IReadOnlyList<ContextualLiquidityReference> Inventory, ContextualLiquidityObservation? InitiatingTake,
     M5FvgDirection? Direction, NasdaqConditionalLifecycleTarget? ActiveTarget,
@@ -35,14 +35,14 @@ public sealed record NasdaqConditionalLifecycleProjection(DateOnly OperatingDate
     IReadOnlyList<string> OptionalContinuationFvgIds,
     IReadOnlyList<NasdaqConditionalLifecycleTransition> Transitions)
 {
-    public string CandidateId => NasdaqConditionalH1LifecycleProjector.CandidateId;
-    public string Version => "1.0.0";
+    public virtual string CandidateId => NasdaqConditionalH1LifecycleProjector.CandidateId;
+    public virtual string Version => "1.0.0";
     public string StrategyTimeZone => "America/Bogota";
     public string AvailabilityModel => "NominalBarCloseResearchOnly";
     public bool AuthenticatedTemporalAvailability => false;
     public bool CanonicalAdmissionPermitted => false;
     public bool OperationalSignal => false;
-    public string? SequenceId => InitiatingTake?.Id;
+    public virtual string? SequenceId => InitiatingTake?.Id;
     public string TraceId => FormattableString.Invariant(
         $"{CandidateId}/{Provider}/{Instrument}/{OperatingDate:yyyy-MM-dd}/{OctoberDevelopment?.AssumedOffsetHours}/{AsOfUtc:O}");
     public NasdaqConditionalLifecycleState State => Transitions[^1].State;
@@ -59,7 +59,10 @@ public sealed class NasdaqConditionalH1LifecycleProjector
         M5FvgProfile.MiddleCloseConfirmation, NasdaqTradingWindowAlignment.Opening, NasdaqTradingWindowAlignment.Closing);
     private const M1RealignmentProfile RealignmentProfile = M1RealignmentProfile.PullbackRangeReclaim;
 
-    public NasdaqConditionalLifecycleProjection Project(NasdaqConditionalLifecycleRequest request)
+    public NasdaqConditionalLifecycleProjection Project(NasdaqConditionalLifecycleRequest request) =>
+        Project(request, groupSameSideTakes: false);
+
+    internal NasdaqConditionalLifecycleProjection Project(NasdaqConditionalLifecycleRequest request, bool groupSameSideTakes)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(request.SourceProvenance);
         if (request.AsOfUtc.Offset != TimeSpan.Zero || request.AsOfUtc == default ||
@@ -78,6 +81,8 @@ public sealed class NasdaqConditionalH1LifecycleProjector
         var transitions = new List<NasdaqConditionalLifecycleTransition>();
         IReadOnlyList<ContextualLiquidityReference> inventory = [];
         ContextualLiquidityObservation? take = null;
+        NasdaqConditionalLifecycleTakeGroup? takeGroup = null;
+        IReadOnlyList<NasdaqConditionalLifecycleConfirmationBranch> confirmationBranches = [];
         M5FvgDirection? direction = null;
         NasdaqConditionalLifecycleTarget? target = null;
         NasdaqConditionalLifecycleTrigger? trigger = null;
@@ -89,10 +94,14 @@ public sealed class NasdaqConditionalH1LifecycleProjector
             transitions.Add(new(at, state, reason, candle,
                 candle?.OpenTimeUtc.AddHours(request.OctoberDevelopment?.AssumedOffsetHours ?? 0).ToUnixTimeSeconds(), evidence));
 
-        NasdaqConditionalLifecycleProjection Result() => new(request.OperatingDate, request.AsOfUtc,
-            request.H1.ProviderId.Value, request.H1.Symbol.Value, request.SourceProvenance, request.OctoberDevelopment,
-            inventory, take, direction, target, trigger, realignment,
-            Array.AsReadOnly(continuationFvgs.ToArray()), transitions.AsReadOnly());
+        NasdaqConditionalLifecycleProjection Result()
+        {
+            var projection = new NasdaqConditionalLifecycleProjection(request.OperatingDate, request.AsOfUtc,
+                request.H1.ProviderId.Value, request.H1.Symbol.Value, request.SourceProvenance, request.OctoberDevelopment,
+                inventory, take, direction, target, trigger, realignment,
+                Array.AsReadOnly(continuationFvgs.ToArray()), transitions.AsReadOnly());
+            return groupSameSideTakes ? new NasdaqConditionalLifecycleProjectionV2(projection, takeGroup, confirmationBranches) : projection;
+        }
 
         NasdaqConditionalLifecycleProjection Stop(DateTimeOffset at, string reason, Candle? candle = null,
             IReadOnlyList<string>? evidence = null)
@@ -142,22 +151,30 @@ public sealed class NasdaqConditionalH1LifecycleProjector
             group.Candle.CloseTimeUtc < end && group.PenetratedReferenceIds.Count > 0);
         if (first is null) return Finish();
         var start = first.Candle.CloseTimeUtc;
-        if (first.PenetratedReferenceIds.Count != 1)
+        var takeReferenceIds = first.PenetratedReferenceIds.ToHashSet(StringComparer.Ordinal);
+        if (!groupSameSideTakes && first.PenetratedReferenceIds.Count != 1)
             return Stop(start, "MultipleReferencesAtFirstTake", first.Candle, first.PenetratedReferenceIds);
-        var selected = contextual.EventSelections.Single(item =>
+        if (first.OppositeSidesPenetrated)
+            return Stop(start, "OppositeReferencesAtFirstTake", first.Candle, first.PenetratedReferenceIds);
+        var selections = contextual.EventSelections.Where(item =>
             item.PolicyId == CompareContextualSwingScUseCase.EventPolicyId("E2") &&
-            item.LiquidityReference.Id == first.PenetratedReferenceIds[0]);
-        take = selected.Event;
-        if (take is null || take.Candle.OpenTimeUtc != first.Candle.OpenTimeUtc)
+            takeReferenceIds.Contains(item.LiquidityReference.Id)).ToArray();
+        take = selections.Length == 1 ? selections[0].Event : null;
+        if (selections.Length != takeReferenceIds.Count ||
+            selections.Any(item => item.Event?.Candle.OpenTimeUtc != first.Candle.OpenTimeUtc))
             return Stop(start, "DecisiveTakeEvidenceUnavailable", first.Candle, first.PenetratedReferenceIds);
+        if (groupSameSideTakes)
+            takeGroup = NasdaqConditionalLifecycleTakeGroup.Create(first.Candle,
+                selections.Select(item => new NasdaqConditionalLifecycleTakeMember(item.LiquidityReference, item.Event!)));
 
-        var sell = selected.LiquidityReference.HighSide;
+        var takeId = takeGroup?.Id ?? take!.Id;
+        var sell = selections.All(item => item.LiquidityReference.HighSide);
         direction = sell ? M5FvgDirection.Bearish : M5FvgDirection.Bullish;
         var nearest = inventory.Where(reference => reference.HighSide != sell &&
             (sell ? reference.Price < first.Candle.Close : reference.Price > first.Candle.Close))
             .GroupBy(reference => reference.Price).MinBy(group => Math.Abs(group.Key - first.Candle.Close));
         if (nearest is null)
-            return Stop(start, "FavorableTargetUnavailable", first.Candle, [take.Id]);
+            return Stop(start, "FavorableTargetUnavailable", first.Candle, [takeId]);
         var references = Array.AsReadOnly(nearest.OrderBy(reference => reference.Id, StringComparer.Ordinal).ToArray());
         var referenceIds = Array.AsReadOnly(references.Select(reference => reference.Id).ToArray());
         var earliestHistory = references.Min(reference => reference.ObservationFromUtc);
@@ -168,24 +185,32 @@ public sealed class NasdaqConditionalH1LifecycleProjector
 
         var selectedSc = contextual with
         {
-            EventSelections = [selected],
-            Comparisons = contextual.Comparisons.Where(item => item.EventSelection == selected).ToArray()
+            EventSelections = Array.AsReadOnly(selections),
+            Comparisons = contextual.Comparisons.Where(item => selections.Contains(item.EventSelection)).ToArray()
         };
-        var sequence = new EvaluateM5ContextualSequenceUseCase().Execute(CandidateId, selectedSc, request.M5, [Configuration])
-            .Results.Single();
-        var sameClose = sequence.Confirmations.Where(item => item.Reason == "SameSweepClose" && item.WithinWindow)
-            .Select(item => CompareNasdaqOptionalFvgPathsUseCase.MarketTriggerId(item.Event)).Distinct(StringComparer.Ordinal).ToArray();
+        var sequences = new EvaluateM5ContextualSequenceUseCase().Execute(CandidateId, selectedSc, request.M5, [Configuration]).Results;
+        var sameCloseClaims = CollectClaims((_, item) => item.Reason == "SameSweepClose" && item.WithinWindow);
+        var sameClose = sameCloseClaims.SelectMany(claim => claim.Events)
+            .Select(CompareNasdaqOptionalFvgPathsUseCase.MarketTriggerId).Distinct(StringComparer.Ordinal).ToArray();
         if (sameClose.Length > 0)
+        {
+            if (groupSameSideTakes) confirmationBranches = DescribeClaims(sameCloseClaims);
             return Stop(start, "UnresolvedTakeTriggerOrder", first.Candle, sameClose);
+        }
 
         target = new(nearest.Key, references, start);
-        Record(start, NasdaqConditionalLifecycleState.WaitingForM5Confirmation, "DecisiveTakeAndTargetFixed", first.Candle, [take.Id, .. referenceIds]);
-        var firstTriggers = sequence.Confirmations.Where(item => item.Eligible && sequence.FirstEligibleIds.Contains(item.Event.Id))
-            .Select(item => item.Event).DistinctBy(CompareNasdaqOptionalFvgPathsUseCase.MarketTriggerId).ToArray();
+        Record(start, NasdaqConditionalLifecycleState.WaitingForM5Confirmation, "DecisiveTakeAndTargetFixed", first.Candle, [takeId, .. referenceIds]);
+        var firstAt = sequences.Min(sequence => sequence.FirstEligibleUtc);
+        var claims = CollectClaims((sequence, item) => item.Eligible && item.Event.ConfirmedAtUtc == firstAt &&
+            sequence.FirstEligibleIds.Contains(item.Event.Id));
+        var firstTriggers = claims.SelectMany(claim => claim.Events).DistinctBy(CompareNasdaqOptionalFvgPathsUseCase.MarketTriggerId).ToArray();
+        var branches = groupSameSideTakes ? DescribeClaims(claims) : [];
+        var equivalent = !groupSameSideTakes || NasdaqConditionalH1LifecycleProjectorV2.EquivalentConfirmations(branches);
         var confirmation = firstTriggers.FirstOrDefault();
-        var optionalFvgs = sequence.FvgDiagnostics.Where(item => item.Eligible && sequence.FirstEligibleIds.Contains(item.ConfirmationId))
+        var optionalFvgs = sequences.SelectMany(sequence =>
+                sequence.FvgDiagnostics.Where(item => item.Eligible && sequence.FirstEligibleIds.Contains(item.ConfirmationId)))
             .ToLookup(item => item.Zone.Formation.FormationUtc, item => item.Zone.Formation.Id);
-        var scan = firstTriggers.Length == 1
+        var scan = firstTriggers.Length == 1 && equivalent
             ? EvaluateM1RealignmentCandidateUseCase.Scan(new(request.OperatingDate, confirmation!.ConfirmedAtUtc,
                 direction.Value, opening, end), RealignmentProfile, visible,
                 request.M1.Candles.Where(candle => candle.CloseTimeUtc <= visible).ToArray())
@@ -201,10 +226,11 @@ public sealed class NasdaqConditionalH1LifecycleProjector
             var extends = waitingForTrigger && sweep?.CloseTimeUtc == at &&
                 (sell ? sweep.High > first.Candle.High : sweep.Low < first.Candle.Low);
             if (waitingForTrigger && group is not null && group.PenetratedReferenceIds.Any(id =>
-                id != take.ReferenceId && inventory.Any(reference => reference.Id == id && reference.HighSide == sell)))
+                !takeReferenceIds.Contains(id) && inventory.Any(reference => reference.Id == id && reference.HighSide == sell)))
                 extends = true;
 
             var confirms = confirmation?.ConfirmedAtUtc == at;
+            if (confirms && groupSameSideTakes) confirmationBranches = branches;
             var reclaims = scan?.FirstRealignmentUtc == at;
             var pullsBack = scan?.Attempts.FirstOrDefault(item => item.ObservedAtUtc == at);
             var opposite = inventory.Where(reference => reference.HighSide != sell &&
@@ -222,7 +248,7 @@ public sealed class NasdaqConditionalH1LifecycleProjector
                 {
                     if (confirms) evidence.AddRange(firstTriggers.Select(CompareNasdaqOptionalFvgPathsUseCase.MarketTriggerId));
                     if (reclaims) evidence.AddRange(scan!.FirstRealignmentIds);
-                    if (extends) evidence.AddRange(group?.PenetratedReferenceIds ?? [take.Id]);
+                    if (extends) evidence.AddRange(group?.PenetratedReferenceIds ?? [takeId]);
                     return Stop(at, "MaterialEventsAtSameCut", minute,
                         Array.AsReadOnly(evidence.Distinct(StringComparer.Ordinal).ToArray()));
                 }
@@ -237,6 +263,10 @@ public sealed class NasdaqConditionalH1LifecycleProjector
                 return Stop(at, "TriggerSourceEvidenceUnavailable", minute, [trigger.MarketEventId]);
             if (confirmation is not null && confirms)
             {
+                if (!equivalent)
+                    return Stop(at, "ConflictingGroupedConfirmationPaths", confirmation.EvidenceCandle,
+                        Array.AsReadOnly(branches.SelectMany(branch =>
+                            branch.Confirmations.Select(item => item.ConfirmationId).Prepend(branch.ObservationId)).ToArray()));
                 if (firstTriggers.Length != 1)
                     return Stop(at, "AmbiguousFirstTrigger", confirmation.EvidenceCandle,
                         Array.AsReadOnly(firstTriggers.Select(CompareNasdaqOptionalFvgPathsUseCase.MarketTriggerId).ToArray()));
@@ -255,13 +285,18 @@ public sealed class NasdaqConditionalH1LifecycleProjector
                 Record(at, NasdaqConditionalLifecycleState.EligibleForProtectionAndReservationEvaluation,
                     "FirstEligibleRealignmentObserved", minute, [realignment.Id, trigger!.MarketEventId]);
             }
-            if (group?.PenetratedReferenceIds.Contains(take.ReferenceId) == true)
+            if (group?.PenetratedReferenceIds.Any(takeReferenceIds.Contains) == true)
                 Record(at, transitions[^1].State, "CompatibleSameSideRepeat", group.Candle, group.PenetratedReferenceIds);
         }
         return Finish();
 
         Dictionary<DateTimeOffset, Candle> ClosedByOpen(CandleSeries series) => series.Candles
             .Where(candle => candle.CloseTimeUtc <= through).ToDictionary(candle => candle.OpenTimeUtc);
+
+        (ContextualScEventSelection Selection, M5SequenceConfirmation[] Events)[] CollectClaims(
+            Func<M5SequenceResult, M5ConfirmationDiagnostic, bool> include) =>
+            sequences.Select(sequence => (sequence.Episode.Selection,
+                sequence.Confirmations.Where(item => include(sequence, item)).Select(item => item.Event).ToArray())).ToArray();
 
         NasdaqConditionalLifecycleProjection Finish()
         {
@@ -271,6 +306,12 @@ public sealed class NasdaqConditionalH1LifecycleProjector
             return Result();
         }
     }
+
+    private static IReadOnlyList<NasdaqConditionalLifecycleConfirmationBranch> DescribeClaims(
+        IEnumerable<(ContextualScEventSelection Selection, M5SequenceConfirmation[] Events)> claims) =>
+        Array.AsReadOnly(claims.Select(claim =>
+            new NasdaqConditionalLifecycleConfirmationBranch(claim.Selection.LiquidityReference.Id, claim.Selection.Event!.Id,
+                Array.AsReadOnly(claim.Events.Select(NasdaqConditionalLifecycleConfirmationEvidence.From).ToArray()))).ToArray());
 
     private static bool Reached(Candle candle, decimal level, bool sell) => sell ? candle.Low <= level : candle.High >= level;
 
