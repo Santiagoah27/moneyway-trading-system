@@ -198,7 +198,7 @@ public sealed class NasdaqConditionalH1LifecycleProjectorV2Tests
     private static NasdaqConditionalLifecycleProjectionV2 Project(NasdaqConditionalLifecycleRequest request) =>
         new NasdaqConditionalH1LifecycleProjectorV2().Project(request);
 
-    private static NasdaqConditionalLifecycleRequest Fixture(bool sell = false, decimal londonLow = 92,
+    internal static NasdaqConditionalLifecycleRequest Fixture(bool sell = false, decimal londonLow = 92,
         bool literalFvg = false, Action<Dictionary<DateTimeOffset, Ohlc>>? edit = null)
     {
         var rows = Enumerable.Range(0, 580).ToDictionary(i => London.AddMinutes(i), _ => new Ohlc(105, 106, 104, 105));
@@ -228,7 +228,7 @@ public sealed class NasdaqConditionalH1LifecycleProjectorV2Tests
         }
     }
 
-    private sealed record Ohlc(decimal Open, decimal High, decimal Low, decimal Close);
+    internal sealed record Ohlc(decimal Open, decimal High, decimal Low, decimal Close);
     private static Candle Aggregate(Timeframe frame, Candle[] candles) =>
         CandleAt(frame, candles[0].OpenTimeUtc, new(candles[0].Open, candles.Max(item => item.High),
             candles.Min(item => item.Low), candles[^1].Close));
