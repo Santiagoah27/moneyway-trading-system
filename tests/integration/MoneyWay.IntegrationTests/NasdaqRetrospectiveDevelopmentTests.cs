@@ -24,6 +24,7 @@ public sealed class NasdaqRetrospectiveDevelopmentTests
     [Theory]
     [InlineData("--conditional-h1-decision")]
     [InlineData("--simulate-conditional-h1-trades")]
+    [InlineData("--simulate-conditional-h1-trades-v2")]
     public void ConditionalH1RejectsOtherPacketsBeforeReadingSources(string option)
     {
         using var error = new StringWriter();
@@ -35,15 +36,17 @@ public sealed class NasdaqRetrospectiveDevelopmentTests
         Assert.Contains("frozen October Development packet", error.ToString());
     }
 
-    [Fact]
-    public void ConditionalH1SimulationRejectsOutputInsideTheSealedPacketDirectory()
+    [Theory]
+    [InlineData("--simulate-conditional-h1-trades")]
+    [InlineData("--simulate-conditional-h1-trades-v2")]
+    public void ConditionalH1SimulationRejectsOutputInsideTheSealedPacketDirectory(string option)
     {
         var sealedDirectory = Path.Combine(Path.GetTempPath(), "sealed-packet-fixture");
         using var error = new StringWriter();
         var status = new NasdaqRetrospectiveDevelopmentCommand().Execute(
             ["nasdaq-retrospective-development", "--packet", Path.Combine(sealedDirectory, "packet.json"),
              "--sha256", NasdaqConditionalH1Decision.OctoberPacket, "--output", Path.Combine(sealedDirectory, "simulation"),
-             "--simulate-conditional-h1-trades"], TextWriter.Null, error);
+             option], TextWriter.Null, error);
         Assert.Equal(2, status);
         Assert.Contains("outside the sealed packet directory", error.ToString());
     }

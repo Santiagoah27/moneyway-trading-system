@@ -172,13 +172,15 @@ public sealed class NasdaqConditionalH1BracketEligibilityTests
         Assert.Equal(NasdaqBracketTargetAgreement.NotAssessed, result.TargetAgreement);
     }
 
-    private static NasdaqConditionalLifecycleRequest Bracket(bool sell = false) =>
+    internal static NasdaqConditionalLifecycleRequest Bracket(bool sell = false,
+        Action<Dictionary<DateTimeOffset, NasdaqConditionalH1LifecycleProjectorV2Tests.Ohlc>>? edit = null) =>
         NasdaqConditionalH1LifecycleProjectorV2Tests.Fixture(sell, edit: rows =>
         {
             rows[At(40)] = new(104, 105, 94, 102);
             for (var minute = 41; minute < 50; minute++)
                 rows[At(minute)] = new(102, 102, 102, 102);
             rows[At(50)] = new(102, 108, 102, 108);
+            edit?.Invoke(rows);
         }) with { AsOfUtc = At(51) };
 
     private static CandleSeries Prefix(CandleSeries series, DateTimeOffset cut) =>

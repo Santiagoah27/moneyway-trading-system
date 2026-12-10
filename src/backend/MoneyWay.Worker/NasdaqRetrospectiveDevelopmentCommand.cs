@@ -32,6 +32,7 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
         {
             var conditionalH1 = args.Count == 8 && args[7] == "--conditional-h1-decision";
             var simulateConditionalH1 = args.Count == 8 && args[7] == "--simulate-conditional-h1-trades";
+            var simulateConditionalH1V2 = args.Count == 8 && args[7] == "--simulate-conditional-h1-trades-v2";
             var comparePreparation = args.Count == 8 && args[7] == "--compare-h4-preparation";
             var compareScenarios = args.Count == 8 && args[7] == "--compare-h4-scenarios";
             var compareFakeout = args.Count == 8 && args[7] == "--compare-h4-fakeout";
@@ -46,14 +47,14 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
             var compareFvg = args.Count == 8 && args[7] == "--compare-fvg-confirmation";
             var diagnose = args.Count == 8 && args[7] == "--diagnose-trade-outcomes";
             var simulate = compareFvg || compareEntryTiming || diagnose || (args.Count == 8 && args[7] == "--simulate-trade-outcomes");
-            if (args.Count != (conditionalH1 || simulateConditionalH1 || comparePreparation || compareScenarios || compareFakeout || compareWickfill || comparePersistentState || simulate ? 8 : 7) || args[0] != "nasdaq-retrospective-development" || args[1] != "--packet"
+            if (args.Count != (conditionalH1 || simulateConditionalH1 || simulateConditionalH1V2 || comparePreparation || compareScenarios || compareFakeout || compareWickfill || comparePersistentState || simulate ? 8 : 7) || args[0] != "nasdaq-retrospective-development" || args[1] != "--packet"
                 || args[3] != "--sha256" || args[5] != "--output")
-                throw new ArgumentException("nasdaq-retrospective-development --packet <absolute-json> --sha256 <digest> --output <absolute-directory> [--compare-h4-preparation | --compare-h4-scenarios | --compare-h4-fakeout | --compare-h4-fakeout-context | --compare-h4-wickfill | --compare-h4-wickfill-context | --compare-h4-persistent-state | --compare-active-structural-stop | --compare-active-structural-target | --simulate-trade-outcomes | --diagnose-trade-outcomes | --compare-entry-timing | --compare-fvg-confirmation | --consolidated-research | --conditional-h1-decision | --simulate-conditional-h1-trades]");
+                throw new ArgumentException("nasdaq-retrospective-development --packet <absolute-json> --sha256 <digest> --output <absolute-directory> [--compare-h4-preparation | --compare-h4-scenarios | --compare-h4-fakeout | --compare-h4-fakeout-context | --compare-h4-wickfill | --compare-h4-wickfill-context | --compare-h4-persistent-state | --compare-active-structural-stop | --compare-active-structural-target | --simulate-trade-outcomes | --diagnose-trade-outcomes | --compare-entry-timing | --compare-fvg-confirmation | --consolidated-research | --conditional-h1-decision | --simulate-conditional-h1-trades | --simulate-conditional-h1-trades-v2]");
             if (consolidate && !NasdaqConsolidatedResearch.DevelopmentPackets.Contains(args[4], StringComparer.Ordinal))
                 throw new ArgumentException("Consolidated research requires one of the three pinned Development packets.");
-            if ((conditionalH1 || simulateConditionalH1) && args[4] != NasdaqConditionalH1Decision.OctoberPacket)
-                throw new ArgumentException("Conditional H1 V1 requires the frozen October Development packet.");
-            if (simulateConditionalH1)
+            if ((conditionalH1 || simulateConditionalH1 || simulateConditionalH1V2) && args[4] != NasdaqConditionalH1Decision.OctoberPacket)
+                throw new ArgumentException(simulateConditionalH1V2 ? "Conditional H1 V2 requires the frozen October Development packet." : "Conditional H1 V1 requires the frozen October Development packet.");
+            if (simulateConditionalH1 || simulateConditionalH1V2)
             {
                 var packetDirectory = Path.GetDirectoryName(Path.GetFullPath(args[2]))!;
                 var relativeOutput = Path.GetRelativePath(packetDirectory, Path.GetFullPath(args[6]));
@@ -81,6 +82,17 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
             if (scope.Sources is { } pins && packet.Frames.Any(frame =>
                 pins[frame.Timeframe] != new NasdaqRetrospectiveSourcePin(frame.OriginalSha256, frame.MetadataSha256)))
                 throw new ArgumentException("Packet source hashes do not match the reviewed Development authorization.");
+
+            if (simulateConditionalH1V2)
+            {
+                var projections = registry.ClockOffsetsHours.ToDictionary(offset => offset,
+                    offset => packet.Frames.Where(frame => frame.Timeframe != "H4").Select(frame => Project(frame, offset, scope)).ToArray());
+                const string file = "nasdaq-conditional-h1-trade-simulation-v2.json";
+                var content = JsonSerializer.Serialize(NasdaqConditionalH1TradeReportV2.Create(packet.Sessions, projections), Json) + "\n";
+                NasdaqEvidenceReadinessCommand.Publish(args[6], new Dictionary<string, string> { [file] = content }, allowIdentical: true);
+                output.WriteLine(Path.Combine(args[6], file));
+                return 0;
+            }
 
             if (conditionalH1 || simulateConditionalH1)
             {
