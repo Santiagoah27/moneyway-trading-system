@@ -13,7 +13,7 @@ public enum NasdaqConditionalLifecycleState
 /// <summary>A caller-declared projection of the verified sealed October Development packet.</summary>
 public sealed record NasdaqConditionalLifecycleOctober(string PacketSha256, int AssumedOffsetHours);
 
-/// <summary>Without an October projection this request is a synthetic fixture.</summary>
+/// <summary>Public replay supports October and synthetic fixtures. The Worker separately admits registered Development data.</summary>
 public sealed record NasdaqConditionalLifecycleRequest(DateOnly OperatingDate, DateTimeOffset AsOfUtc,
     CandleSeries H1, CandleSeries M5, CandleSeries M1, string SourceProvenance,
     NasdaqConditionalLifecycleOctober? OctoberDevelopment = null);
@@ -63,7 +63,7 @@ public sealed class NasdaqConditionalH1LifecycleProjector
         Project(request, groupSameSideTakes: false);
 
     internal NasdaqConditionalLifecycleProjection Project(NasdaqConditionalLifecycleRequest request, bool groupSameSideTakes,
-        bool reviseSweepAnchor = false)
+        bool reviseSweepAnchor = false, int? admittedOffsetHours = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(request.SourceProvenance);
         if (request.AsOfUtc.Offset != TimeSpan.Zero || request.AsOfUtc == default ||
@@ -95,7 +95,8 @@ public sealed class NasdaqConditionalH1LifecycleProjector
         void Record(DateTimeOffset at, NasdaqConditionalLifecycleState state, string reason, Candle? candle = null,
             IReadOnlyList<string>? evidence = null) =>
             transitions.Add(new(at, state, reason, candle,
-                candle?.OpenTimeUtc.AddHours(request.OctoberDevelopment?.AssumedOffsetHours ?? 0).ToUnixTimeSeconds(), evidence));
+                candle?.OpenTimeUtc.AddHours(request.OctoberDevelopment?.AssumedOffsetHours ?? admittedOffsetHours ?? 0)
+                    .ToUnixTimeSeconds(), evidence));
 
         NasdaqConditionalLifecycleProjection Result()
         {

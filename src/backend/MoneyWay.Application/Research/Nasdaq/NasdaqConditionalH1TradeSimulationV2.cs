@@ -32,6 +32,16 @@ public sealed class NasdaqConditionalH1TradeSimulationV2
     public NasdaqConditionalTradeSimulationV2Result EvaluateWithLifecycleV3(NasdaqConditionalLifecycleRequest request) =>
         Evaluate(request, new NasdaqConditionalH1LifecycleProjectorV3().Project);
 
+    internal static NasdaqConditionalTradeSimulationV2Result EvaluateAdmitted(NasdaqConditionalLifecycleRequest request,
+        int offsetHours, bool reviseSweepAnchor)
+    {
+        if (request.OctoberDevelopment is not null)
+            throw new ArgumentException("Use the original October execution path for the October packet.", nameof(request));
+        var projector = new NasdaqConditionalH1LifecycleProjector();
+        return Evaluate(request, cut => (NasdaqConditionalLifecycleProjectionV2)projector.Project(cut,
+            groupSameSideTakes: true, reviseSweepAnchor: reviseSweepAnchor, admittedOffsetHours: offsetHours));
+    }
+
     private static NasdaqConditionalTradeSimulationV2Result Evaluate(NasdaqConditionalLifecycleRequest request,
         Func<NasdaqConditionalLifecycleRequest, NasdaqConditionalLifecycleProjectionV2> project)
     {

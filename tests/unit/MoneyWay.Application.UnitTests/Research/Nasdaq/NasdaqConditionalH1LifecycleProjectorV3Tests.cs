@@ -163,6 +163,27 @@ public sealed class NasdaqConditionalH1LifecycleProjectorV3Tests
         Assert.Equal(control.ReservedAtUtc, revised.ReservedAtUtc);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AdmittedCompositionPreservesNativeOpenAndIgnoresFutureEvidence(bool revise)
+    {
+        var request = Extended() with { SourceProvenance = "Registered Development research fixture" };
+        for (var minute = 34; minute <= 52; minute++)
+        {
+            var cut = At(minute);
+            var full = request with { AsOfUtc = cut };
+            var prefix = full with { H1 = Prefix(full.H1, cut), M5 = Prefix(full.M5, cut), M1 = Prefix(full.M1, cut) };
+            var original = NasdaqConditionalH1TradeSimulationV2.EvaluateAdmitted(full, 3, revise);
+            var bounded = NasdaqConditionalH1TradeSimulationV2.EvaluateAdmitted(prefix, 3, revise);
+            Assert.Equal(JsonSerializer.Serialize(original), JsonSerializer.Serialize(bounded));
+            Assert.Equal(cut, original.Lifecycle.AsOfUtc);
+            Assert.Equal(request.SourceProvenance, original.Lifecycle.SourceProvenance);
+            Assert.All(original.Lifecycle.Transitions.Where(transition => transition.Candle is not null), transition =>
+                Assert.Equal(transition.Candle!.OpenTimeUtc.AddHours(3).ToUnixTimeSeconds(), transition.NativeOpen));
+        }
+    }
+
     private static NasdaqConditionalLifecycleRequest Extended(bool sell = false, Action<Dictionary<DateTimeOffset, Ohlc>>? edit = null) =>
         Fixture(sell, edit: rows =>
         {

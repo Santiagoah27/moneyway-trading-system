@@ -77,4 +77,14 @@ internal sealed record NasdaqRetrospectiveAuthorization(string Schema, int[] Clo
         scope.Validate(ClockOffsetsHours, legacy);
         return scope;
     }
+
+    internal NasdaqRetrospectiveScope SelectPinnedDevelopment(string datasetId, string packetSha256)
+    {
+        var scope = Datasets.SingleOrDefault(item => item.DatasetId == datasetId)
+            ?? throw new ArgumentException("The named dataset is not registered for Development comparison.");
+        if (scope.PacketSha256 != packetSha256)
+            throw new ArgumentException("The packet hash does not match the named Development dataset.");
+        scope.Validate(ClockOffsetsHours, legacy: false);
+        return scope;
+    }
 }

@@ -23,7 +23,7 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
 
     internal sealed record RawBar(long OriginalTime, decimal Open, decimal High, decimal Low, decimal Close, decimal TickVolume);
     internal sealed record RawFrame(string Timeframe, string OriginalSha256, string MetadataSha256, RawBar[] Bars);
-    private sealed record Packet(string Schema, string Provider, string Server, bool Demo, string Symbol,
+    internal sealed record Packet(string Schema, string Provider, string Server, bool Demo, string Symbol,
         string ClockRepresentation, NasdaqEvidenceExposure Exposure, DateOnly[] Sessions, RawFrame[] Frames);
 
     public int Execute(IReadOnlyList<string> args, TextWriter output, TextWriter error)
@@ -33,6 +33,7 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
             var conditionalH1 = args.Count == 8 && args[7] == "--conditional-h1-decision";
             var simulateConditionalH1 = args.Count == 8 && args[7] == "--simulate-conditional-h1-trades";
             var simulateConditionalH1V2 = args.Count == 8 && args[7] == "--simulate-conditional-h1-trades-v2";
+            var compareLifecycles = args.Count >= 8 && args[7] == "--compare-conditional-h1-lifecycles";
             var comparePreparation = args.Count == 8 && args[7] == "--compare-h4-preparation";
             var compareScenarios = args.Count == 8 && args[7] == "--compare-h4-scenarios";
             var compareFakeout = args.Count == 8 && args[7] == "--compare-h4-fakeout";
@@ -47,14 +48,17 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
             var compareFvg = args.Count == 8 && args[7] == "--compare-fvg-confirmation";
             var diagnose = args.Count == 8 && args[7] == "--diagnose-trade-outcomes";
             var simulate = compareFvg || compareEntryTiming || diagnose || (args.Count == 8 && args[7] == "--simulate-trade-outcomes");
-            if (args.Count != (conditionalH1 || simulateConditionalH1 || simulateConditionalH1V2 || comparePreparation || compareScenarios || compareFakeout || compareWickfill || comparePersistentState || simulate ? 8 : 7) || args[0] != "nasdaq-retrospective-development" || args[1] != "--packet"
+            if (args.Count != (compareLifecycles ? 14 : conditionalH1 || simulateConditionalH1 || simulateConditionalH1V2 ||
+                    comparePreparation || compareScenarios || compareFakeout || compareWickfill || comparePersistentState || simulate ? 8 : 7)
+                || args[0] != "nasdaq-retrospective-development" || args[1] != "--packet"
                 || args[3] != "--sha256" || args[5] != "--output")
-                throw new ArgumentException("nasdaq-retrospective-development --packet <absolute-json> --sha256 <digest> --output <absolute-directory> [--compare-h4-preparation | --compare-h4-scenarios | --compare-h4-fakeout | --compare-h4-fakeout-context | --compare-h4-wickfill | --compare-h4-wickfill-context | --compare-h4-persistent-state | --compare-active-structural-stop | --compare-active-structural-target | --simulate-trade-outcomes | --diagnose-trade-outcomes | --compare-entry-timing | --compare-fvg-confirmation | --consolidated-research | --conditional-h1-decision | --simulate-conditional-h1-trades | --simulate-conditional-h1-trades-v2]");
+                throw new ArgumentException(compareLifecycles ? NasdaqHistoricalLifecycleComparison.Arguments
+                    : "nasdaq-retrospective-development --packet <absolute-json> --sha256 <digest> --output <absolute-directory> [--compare-h4-preparation | --compare-h4-scenarios | --compare-h4-fakeout | --compare-h4-fakeout-context | --compare-h4-wickfill | --compare-h4-wickfill-context | --compare-h4-persistent-state | --compare-active-structural-stop | --compare-active-structural-target | --simulate-trade-outcomes | --diagnose-trade-outcomes | --compare-entry-timing | --compare-fvg-confirmation | --consolidated-research | --conditional-h1-decision | --simulate-conditional-h1-trades | --simulate-conditional-h1-trades-v2]");
             if (consolidate && !NasdaqConsolidatedResearch.DevelopmentPackets.Contains(args[4], StringComparer.Ordinal))
                 throw new ArgumentException("Consolidated research requires one of the three pinned Development packets.");
             if ((conditionalH1 || simulateConditionalH1 || simulateConditionalH1V2) && args[4] != NasdaqConditionalH1Decision.OctoberPacket)
                 throw new ArgumentException(simulateConditionalH1V2 ? "Conditional H1 V2 requires the frozen October Development packet." : "Conditional H1 V1 requires the frozen October Development packet.");
-            if (simulateConditionalH1 || simulateConditionalH1V2)
+            if (simulateConditionalH1 || simulateConditionalH1V2 || compareLifecycles)
             {
                 var packetDirectory = Path.GetDirectoryName(Path.GetFullPath(args[2]))!;
                 var relativeOutput = Path.GetRelativePath(packetDirectory, Path.GetFullPath(args[6]));
@@ -62,15 +66,15 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
                     !relativeOutput.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal))
                     throw new ArgumentException("Simulation reports must be outside the sealed packet directory.");
             }
+            var registry = NasdaqRetrospectiveAuthorization.Load();
+            var declaredOffsets = compareLifecycles ? NasdaqHistoricalLifecycleComparison.ReadHypotheses(args, registry.ClockOffsetsHours) : [];
+            var explicitScope = compareLifecycles ? registry.SelectPinnedDevelopment(args[9], args[4]) : null;
             var packet = JsonSerializer.Deserialize<Packet>(NasdaqEvidenceSources.ReadPinned(args[2], args[4]), Json)
                 ?? throw new ArgumentException("A raw research packet is required.");
-            if (packet.Schema != SourceSchema || packet.Provider != "OANDA Global Markets Limited"
-                || packet.Server != "OANDA_Global-Demo-1" || !packet.Demo || packet.Symbol != "US100"
-                || packet.ClockRepresentation != "UnshiftedCopyRatesRangeIntegers" || packet.Exposure != NasdaqEvidenceExposure.Development
-                || packet.Sessions is not { Length: > 0 })
-                throw new ArgumentException("Only raw, unshifted US100 Demo coordinates and explicit Development dates are allowed.");
-            var registry = NasdaqRetrospectiveAuthorization.Load();
+            ValidateIdentity(packet);
             var scope = registry.Resolve(args[4], packet.Sessions);
+            if (compareLifecycles && scope != explicitScope)
+                throw new ArgumentException("The packet does not match the selected Development scope.");
             if (comparePersistentState && scope.PacketSha256 is null &&
                 args[4] != "6b1bd98440f1a7237905230b2cbafdcfcdc01ff3cb5d29321bc91cba7b24f34b")
                 throw new ArgumentException("Persistent state research requires the frozen October packet or a reviewed Development packet.");
@@ -82,6 +86,15 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
             if (scope.Sources is { } pins && packet.Frames.Any(frame =>
                 pins[frame.Timeframe] != new NasdaqRetrospectiveSourcePin(frame.OriginalSha256, frame.MetadataSha256)))
                 throw new ArgumentException("Packet source hashes do not match the reviewed Development authorization.");
+
+            if (compareLifecycles)
+            {
+                const string file = "nasdaq-historical-lifecycle-comparison-v1.json";
+                var content = JsonSerializer.Serialize(NasdaqHistoricalLifecycleComparison.Create(scope, packet.Frames, declaredOffsets), Json) + "\n";
+                NasdaqEvidenceReadinessCommand.Publish(args[6], new Dictionary<string, string> { [file] = content }, allowIdentical: true);
+                output.WriteLine(Path.Combine(args[6], file));
+                return 0;
+            }
 
             if (simulateConditionalH1V2)
             {
@@ -684,6 +697,15 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
             }).ToArray()
         })
     };
+
+    internal static void ValidateIdentity(Packet packet)
+    {
+        if (packet.Schema != SourceSchema || packet.Provider != "OANDA Global Markets Limited"
+            || packet.Server != "OANDA_Global-Demo-1" || !packet.Demo || packet.Symbol != "US100"
+            || packet.ClockRepresentation != "UnshiftedCopyRatesRangeIntegers" || packet.Exposure != NasdaqEvidenceExposure.Development
+            || packet.Sessions is not { Length: > 0 })
+            throw new ArgumentException("Only raw, unshifted US100 Demo coordinates and explicit Development dates are allowed.");
+    }
 
     internal static CandleSeries Project(RawFrame frame, int offset, NasdaqRetrospectiveScope scope)
     {
