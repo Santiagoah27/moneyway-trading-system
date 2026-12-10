@@ -59,9 +59,16 @@ public sealed class CompareContextualSwingScUseCase
         NasdaqClosureAwareInventory? preparedInventory = null)
     {
         var tracking = new TrackContextualLiquidityUseCase().Execute(h1, m5, day, startUtc, cutoffUtc, origin, provenance, structural, preparedInventory);
+        var events = tracking.References.SelectMany(r => EventPolicies.Select(p => Select(tracking, r, p))).ToArray();
+        return EvaluateSelections(tracking, m5, events);
+    }
+
+    internal static ContextualSwingScReport EvaluateSelections(ContextualLiquidityTrackingResult tracking, CandleSeries m5,
+        ContextualScEventSelection[] events)
+    {
+        var cutoffUtc = tracking.CutoffUtc;
         var visible = m5.Candles.Where(c => c.CloseTimeUtc <= cutoffUtc && c.CloseTimeUtc == c.OpenTimeUtc.AddMinutes(5)
             && c.OpenTimeUtc.Ticks % TimeSpan.FromMinutes(5).Ticks == 0).ToArray();
-        var events = tracking.References.SelectMany(r => EventPolicies.Select(p => Select(tracking, r, p))).ToArray();
         var results = new List<ContextualSwingScComparison>(); var breaks = new StructuralBodyCloseBreakCalculator();
         foreach (var selected in events)
         {
@@ -76,7 +83,8 @@ public sealed class CompareContextualSwingScUseCase
                 var init = anchor is null ? null : new M5ImpulseInitialization("EXP-NQ-CONTEXT-SWING-CONFIRMED-V1/preparation-anchor", m5.ProviderId, m5.Symbol, M5,
                     anchor.OpenTimeUtc, anchor.CloseTimeUtc, "Explicit experimental 08:00 anchor, not a mentor-selected structural seed.");
                 detector = new CompareM5SwingHypothesesUseCase().ExecuteInclusive(new("contextual-confirmed-prefix", prefix,
-                    upward ? M5ImpulseDirection.Descending : M5ImpulseDirection.Ascending, ev.Candle.OpenTimeUtc, init, origin, provenance)).Results.ToArray();
+                    upward ? M5ImpulseDirection.Descending : M5ImpulseDirection.Ascending, ev.Candle.OpenTimeUtc, init,
+                    tracking.DataOrigin, tracking.Provenance)).Results.ToArray();
             }
             foreach (var family in SwingFamilies)
                 foreach (var variant in family == Confirmed ? CompareM5SwingHypothesesUseCase.InclusiveAlgorithms.Select(a => (M5SwingHypothesisDefinition?)a) : new M5SwingHypothesisDefinition?[] { null })

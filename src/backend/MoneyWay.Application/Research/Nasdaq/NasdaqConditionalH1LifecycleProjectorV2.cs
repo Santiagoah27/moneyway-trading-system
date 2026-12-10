@@ -35,7 +35,7 @@ public sealed record NasdaqConditionalLifecycleConfirmationEvidence(string Confi
 public sealed record NasdaqConditionalLifecycleConfirmationBranch(string ReferenceId, string ObservationId,
     IReadOnlyList<NasdaqConditionalLifecycleConfirmationEvidence> Confirmations);
 
-public sealed record NasdaqConditionalLifecycleProjectionV2 : NasdaqConditionalLifecycleProjection
+public record NasdaqConditionalLifecycleProjectionV2 : NasdaqConditionalLifecycleProjection
 {
     internal NasdaqConditionalLifecycleProjectionV2(NasdaqConditionalLifecycleProjection projection,
         NasdaqConditionalLifecycleTakeGroup? takeGroup, IReadOnlyList<NasdaqConditionalLifecycleConfirmationBranch> branches)

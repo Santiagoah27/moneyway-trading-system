@@ -6,7 +6,8 @@ public sealed record NasdaqConditionalTradeSimulationV2Result(NasdaqConditionalL
     NasdaqConditionalH1BracketEvaluation? SignalBracket, DateTimeOffset? ReservedAtUtc,
     NasdaqConditionalLifecycleProjectionV2? PreEntryLifecycle, NasdaqResearchSimulationOutcome? Outcome)
 {
-    public string CandidateId => NasdaqConditionalH1TradeSimulationV2.Id;
+    public string CandidateId => Lifecycle is NasdaqConditionalLifecycleProjectionV3
+        ? NasdaqConditionalH1TradeSimulationV2.LifecycleV3ComparisonId : NasdaqConditionalH1TradeSimulationV2.Id;
     public string Version => "2.0.0";
     public string PriceEvidence => "ModeledOHLC";
     public bool AuthenticatedTemporalAvailability => false;
@@ -23,8 +24,16 @@ public sealed record NasdaqConditionalTradeSimulationV2Result(NasdaqConditionalL
 public sealed class NasdaqConditionalH1TradeSimulationV2
 {
     public const string Id = "EXP-NQ-CONDITIONAL-H1-TRADE-SIMULATION-V2";
+    public const string LifecycleV3ComparisonId = "EXP-NQ-CONDITIONAL-H1-LIFECYCLE-V3-SIMULATION-V2";
 
-    public NasdaqConditionalTradeSimulationV2Result Evaluate(NasdaqConditionalLifecycleRequest request)
+    public NasdaqConditionalTradeSimulationV2Result Evaluate(NasdaqConditionalLifecycleRequest request) =>
+        Evaluate(request, new NasdaqConditionalH1LifecycleProjectorV2().Project);
+
+    public NasdaqConditionalTradeSimulationV2Result EvaluateWithLifecycleV3(NasdaqConditionalLifecycleRequest request) =>
+        Evaluate(request, new NasdaqConditionalH1LifecycleProjectorV3().Project);
+
+    private static NasdaqConditionalTradeSimulationV2Result Evaluate(NasdaqConditionalLifecycleRequest request,
+        Func<NasdaqConditionalLifecycleRequest, NasdaqConditionalLifecycleProjectionV2> project)
     {
         if (request.AsOfUtc.Offset != TimeSpan.Zero || request.AsOfUtc == default)
             throw new ArgumentException("An explicit UTC observation cutoff is required.", nameof(request));
@@ -32,14 +41,14 @@ public sealed class NasdaqConditionalH1TradeSimulationV2
         var opening = Boundary(NasdaqTradingWindowAlignment.Opening);
         var end = Boundary(NasdaqTradingWindowAlignment.Closing);
         var cutoff = request.AsOfUtc < end ? request.AsOfUtc : end;
-        var projector = new NasdaqConditionalH1LifecycleProjectorV2();
-        var lifecycle = projector.Project(request with { AsOfUtc = cutoff });
+        var lifecycle = project(request with { AsOfUtc = cutoff });
         // The lifecycle retains its sole first realignment even if a later transition cancels it.
         // Use that timestamp to locate the signal, then replay the signal and pre-entry cuts independently.
         if (lifecycle.Realignment?.ConfirmedAtUtc is not { } signalAt)
             return new(lifecycle, null, null, null, null);
 
-        var bracket = new NasdaqConditionalH1BracketEligibility().Evaluate(request with { AsOfUtc = signalAt });
+        var bracket = NasdaqConditionalH1BracketEligibility.Evaluate(project(request with { AsOfUtc = signalAt }),
+            request.H1, request.M5);
         if (!bracket.BracketEligible)
             return new(lifecycle, bracket, null, null, null);
 
@@ -61,7 +70,7 @@ public sealed class NasdaqConditionalH1TradeSimulationV2
         NasdaqConditionalLifecycleProjectionV2? preEntry = null;
         if (entryAt <= cutoff && entryAt < end)
         {
-            preEntry = projector.Project(request with { AsOfUtc = entryAt });
+            preEntry = project(request with { AsOfUtc = entryAt });
             if (closed.ContainsKey(reservedAt))
             {
                 if (!SameEligibleLineage(signal, preEntry))
