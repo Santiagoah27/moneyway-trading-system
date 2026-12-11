@@ -19,7 +19,7 @@ public sealed class Mt5CausalAvailabilityCommand
         + "[--clock-request <absolute-json> --clock-request-sha256 <hash>; shadow only] "
         + "[--replay-decision-utc <ISO 8601 UTC>; requires clock request and decision receipt pin] "
         + "[--comparison-request <absolute-json> --comparison-request-sha256 <hash>; required for comparison, hypothesis and conditional replay views]";
-    private static readonly JsonSerializerOptions Json = new()
+    internal static readonly JsonSerializerOptions Json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
         WriteIndented = true,
@@ -538,7 +538,7 @@ public sealed class Mt5CausalAvailabilityCommand
             quotes, hypothesis is null ? null : batch);
     }
 
-    private static IReadOnlyList<Mt5ExecutionCapture>? ReadClosureResearchEvidence(NasdaqConditionalClosurePolicy policy)
+    internal static IReadOnlyList<Mt5ExecutionCapture>? ReadClosureResearchEvidence(NasdaqConditionalClosurePolicy policy)
     {
         if (policy.Provenance is null || policy.Quotes is { Length: > 16 }) return null;
         try
@@ -631,6 +631,11 @@ public sealed class Mt5CausalAvailabilityCommand
         file.ReadExactly(bytes);
         if (!Convert.ToHexStringLower(SHA256.HashData(bytes)).Equals(expectedHash, StringComparison.OrdinalIgnoreCase))
             throw new JsonException("Observer journal hash mismatch.");
+        return ParseLabels(bytes, includeMonotonic);
+    }
+
+    internal static NasdaqResearchClockLabel[] ParseLabels(byte[] bytes, bool includeMonotonic)
+    {
         using var lines = new StreamReader(new MemoryStream(bytes));
         var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
         var labels = new List<NasdaqResearchClockLabel>();

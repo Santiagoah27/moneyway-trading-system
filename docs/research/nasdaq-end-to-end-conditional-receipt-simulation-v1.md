@@ -67,3 +67,52 @@ The existing web interface displays that pinned report. A newly sealed
 prefix can be replayed and published as a separate report without
 altering old snapshots or launching the collector or observer. The Demo
 can use the sealed December 11 journal and the synthetic position tests.
+
+## Automatic Demo publication
+
+Run the existing Worker host with a pinned, session-specific manifest.
+The host follows the existing observer's append-only
+`receipt-discoveries.ndjson`. It processes only complete lines and verifies
+their receipt hashes and predecessor chain. It takes preparation from
+the first actual discovery in the existing preparation window and uses
+each receipt's recorded discovery time for its cut.
+
+The manifest uses the following fields. Use absolute local paths and
+the existing explicit `closure` policy with its provenance pin. The
+Worker takes the exact receipt anchor and deadline from the
+supervisor's `observer-launch.json` alongside the journal. It can start
+before the supervisor has published either file.
+
+```json
+{
+  "schema": "moneyway.nasdaq-conditional-demo-observer.v1",
+  "date": "2026-12-11",
+  "source_directory": "C:/absolute/collector-directory",
+  "observer_journal": "C:/absolute/observer/receipt-discoveries.ndjson",
+  "closure": {
+    "version": "EXP-NQ-CONDITIONAL-PROVIDER-CLOSURE-RESEARCH-ADMISSION-V1",
+    "development_date": "2026-12-11",
+    "native_minus_utc_seconds": 7200,
+    "closed_from_native": 1796947200,
+    "closed_through_native": 1796950800,
+    "provenance": { "path": "C:/absolute/provenance.md", "sha256": "<sha256>" }
+  }
+}
+```
+
+Set `NasdaqConditionalDemo__ManifestPath`,
+`NasdaqConditionalDemo__ManifestSha256` and
+`NasdaqConditionalDemo__PublicationDirectory` for the Worker.
+Set the same manifest hash and publication directory for the Development
+API. In automatic mode leave `NasdaqConditionalDemo__ReportPath` unset.
+Use a dedicated local output directory per manifest, outside Git and
+the source and observer directories. Give the Worker write access and
+the API read access. No changes to the observer command are needed.
+
+The API route remains `GET /api/nasdaq/conditional-demo`. The Worker
+writes each report by content hash and replaces the latest pointer only
+after the report is durable. It verifies previously published journal
+bytes on restart and reconstructs the position history from the same
+prefix when a new receipt arrives. A partial, altered or unverified
+prefix cannot replace the last valid report. The original pinned-file
+mode remains available for frozen reports.

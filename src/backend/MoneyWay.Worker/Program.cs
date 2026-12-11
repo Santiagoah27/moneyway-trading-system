@@ -103,6 +103,8 @@ internal static class WorkerEntryPoint
 
         var builder = Host.CreateApplicationBuilder(args);
         builder.Services.AddHostedService<Worker>();
+        if (builder.Configuration["NasdaqConditionalDemo:ManifestPath"] is not null)
+            builder.Services.AddHostedService<NasdaqConditionalDemoObserver>();
 
         var host = builder.Build();
         host.Run();

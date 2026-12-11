@@ -21,7 +21,8 @@ internal static class NasdaqConditionalDemoReplay
 
     internal static NasdaqConditionalDemoReport Run(NasdaqConditionalReceiptSimulationRequest request, Mt5ReceiptBatch batch,
         IReadOnlyList<Mt5LocalReceiptLabel> labels, DateOnly date, Mt5ReceiptCutReport finalCut,
-        IReadOnlyList<Mt5ExecutionCapture> quotes)
+        IReadOnlyList<Mt5ExecutionCapture> quotes, NasdaqConditionalDemoReport? prior = null,
+        Dictionary<string, NasdaqConditionalReceiptSimulationLane>? carriedLanes = null, CancellationToken cancellation = default)
     {
         var latest = NasdaqConditionalReceiptSimulation.Evaluate(request, finalCut, labels, date, batch, quotes);
         if (latest.Blocker == "VerifiedDevelopmentReceiptFrontierRequired" || latest.Blocker == "ReceiptDiscoveryOrderInvalid" ||
@@ -29,18 +30,20 @@ internal static class NasdaqConditionalDemoReplay
             return new(date, request.Boundary, 0, [], latest);
 
         var inspector = new Mt5ReceiptCutDiagnostic();
-        var previous = new Dictionary<string, NasdaqConditionalReceiptSimulationLane>(StringComparer.Ordinal);
-        var progress = new List<NasdaqConditionalDemoUpdate>();
-        var lastUpdate = new Dictionary<string, NasdaqConditionalDemoUpdate>(StringComparer.Ordinal);
+        var previous = carriedLanes ?? new Dictionary<string, NasdaqConditionalReceiptSimulationLane>(StringComparer.Ordinal);
+        var progress = prior?.Progress.ToList() ?? [];
+        var lastUpdate = progress.GroupBy(update => update.CandidateId, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.Last(), StringComparer.Ordinal);
         var count = 0;
         var prefix = new List<Mt5LocalReceiptLabel>();
         var records = batch.Records.OrderBy(record => record.FileName, StringComparer.Ordinal).ToArray();
         var recordCount = 0;
         foreach (var row in labels.Where(row => row.Sequence > request.Anchor.Sequence && row.Sequence <= request.Boundary.Sequence))
         {
+            cancellation.ThrowIfCancellationRequested();
             prefix.Add(row);
             count++;
-            if (row.Sequence < request.Preparation.Boundary.Sequence) continue;
+            if (row.Sequence < request.Preparation.Boundary.Sequence || row.Sequence <= prior?.Boundary.Sequence) continue;
             var boundary = new Mt5ReceiptPrefixBoundary(row.Sequence, row.Sha256);
             while (recordCount < records.Length &&
                 string.CompareOrdinal(records[recordCount].FileName, boundary.RecordFile) <= 0)
