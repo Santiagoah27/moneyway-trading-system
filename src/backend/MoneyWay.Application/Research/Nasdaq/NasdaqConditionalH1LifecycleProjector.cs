@@ -63,7 +63,7 @@ public sealed class NasdaqConditionalH1LifecycleProjector
         Project(request, groupSameSideTakes: false);
 
     internal NasdaqConditionalLifecycleProjection Project(NasdaqConditionalLifecycleRequest request, bool groupSameSideTakes,
-        bool reviseSweepAnchor = false, int? admittedOffsetHours = null)
+        bool reviseSweepAnchor = false, int? admittedOffsetSeconds = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(request.SourceProvenance);
         if (request.AsOfUtc.Offset != TimeSpan.Zero || request.AsOfUtc == default ||
@@ -95,7 +95,7 @@ public sealed class NasdaqConditionalH1LifecycleProjector
         void Record(DateTimeOffset at, NasdaqConditionalLifecycleState state, string reason, Candle? candle = null,
             IReadOnlyList<string>? evidence = null) =>
             transitions.Add(new(at, state, reason, candle,
-                candle?.OpenTimeUtc.AddHours(request.OctoberDevelopment?.AssumedOffsetHours ?? admittedOffsetHours ?? 0)
+                candle?.OpenTimeUtc.AddSeconds(request.OctoberDevelopment?.AssumedOffsetHours * 3600 ?? admittedOffsetSeconds ?? 0)
                     .ToUnixTimeSeconds(), evidence));
 
         NasdaqConditionalLifecycleProjection Result()

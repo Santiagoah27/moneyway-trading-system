@@ -50,11 +50,16 @@ internal static class NasdaqCausalPreparationReplay
             DateOnly.FromDateTime(local.DateTime) != shadow.DeclaredDevelopmentDate)
             return Block("InvalidDecisionDateOrClock");
         var downstream = request.DecisionConsumer is not null;
+        var lifecycleVersion = request.DecisionConsumer?.LifecycleResearchVersion;
         var effectivePolicy = clockOnly ? null : request.EffectivePreparation;
         var closureAware = effectivePolicy?.ClosureAwareCoverage is not null;
         var effective = effectivePolicy?.EffectiveAsOfUtc ?? preparation;
         if (downstream && request.DecisionConsumer!.Version != NasdaqProspectiveDecisionConsumer.Version)
             return Block("UnsupportedProspectiveDecisionPolicy");
+        if (lifecycleVersion is not null &&
+            (lifecycleVersion != NasdaqProspectiveLifecycleResearch.CandidateId ||
+             request.DecisionConsumer is { Quote: not null } or { Entry: not null } or { RequireContinuationFvg: true }))
+            return Block("InvalidProspectiveLifecycleResearchPolicy");
         if (decision < preparation || (!clockOnly && ((!downstream && decision >= window.Candidate!.StartUtc) ||
             (downstream && (decision < window.Candidate!.StartUtc || decision >= window.Candidate.EndUtc)))))
             return Block(downstream ? "OutsideTradingWindow" : "OnlyPreparationDecisionsSupported");
@@ -67,6 +72,8 @@ internal static class NasdaqCausalPreparationReplay
             request.From.Offset != TimeSpan.Zero || request.Through.Offset != TimeSpan.Zero ||
             request.From >= request.Through || decision < request.From || decision > request.Through)
             return Block("ExplicitCausalPolicyAndDecisionScopeRequired");
+        if (lifecycleVersion is not null && string.IsNullOrWhiteSpace(policy.Basis?.Sha256))
+            return Block("ExplicitLifecycleTemporalProvenanceRequired");
         if (shadow.Evidence is not { Integrity: Mt5ReceiptStatus.Validated, CutLocalReceiptClockLabel: { } cutTime } cut ||
             cutTime.AddMilliseconds(request.HostDeviationBudgetMs) > decision)
             return Block("ReceiptCutNotObservableAtDecision");
@@ -195,6 +202,8 @@ internal static class NasdaqCausalPreparationReplay
         var h4Complete = (warmup is not null || supportStart <= h4Start) &&
             Enumerable.Range(0, 10).All(index => h4.Candles.Any(row => row.OpenTimeUtc == h4Start.AddHours(index * 4)));
         var h1Complete = actualSessions.All(session => session.IsComplete);
+        if (lifecycleVersion is not null && !h1Complete)
+            return Result("Abstained", "RequiredH1InventoryUnavailable_NoQuoteClosureWaiver", []);
         if (closureAware && !h1Complete)
             return Result("Abstained", "ClosureAwareH1InventoryUnavailable", []);
         if (!h4Complete && !h1Complete)
@@ -205,7 +214,8 @@ internal static class NasdaqCausalPreparationReplay
             var evaluation = NasdaqProspectiveDecisionConsumer.Evaluate(decision, shadow.DeclaredDevelopmentDate,
                 window.Candidate!, londonStart,
                 request.DecisionConsumer!, series, h4Complete ? h4Start : null, h1Complete, cut, discoveries, sample => Project(sample),
-                offset, uncertainty, request.HostDeviationBudgetMs, warmup, lowerBoundary, inventory, lowerWarmup);
+                offset, uncertainty, request.HostDeviationBudgetMs, warmup, lowerBoundary, inventory, lowerWarmup,
+                effective, policy.Basis?.Sha256 ?? string.Empty);
             return Result(evaluation.Status, evaluation.Reason, []) with { DecisionConsumer = evaluation };
         }
 

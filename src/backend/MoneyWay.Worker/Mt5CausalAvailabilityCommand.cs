@@ -293,6 +293,8 @@ public sealed class Mt5CausalAvailabilityCommand
         if ((request.DecisionConsumer is not null || request.EffectivePreparation is not null) &&
             (request.CausalPolicy is null || replayDecision is null))
             throw new ArgumentException("The prospective decision consumer requires a causal policy and a replay decision cutoff.");
+        if (request.DecisionConsumer is { LifecycleResearchVersion: not null, Entry: not null })
+            throw new ArgumentException("Prospective lifecycle research does not admit entry policies.");
         if (request.CausalPolicy is not null && replayDecision is { } at)
         {
             if (request.DecisionConsumer?.Entry is { } entry)

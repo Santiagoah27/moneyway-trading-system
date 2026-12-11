@@ -156,6 +156,30 @@ public sealed class NasdaqProspectiveClockResearchTests
         Assert.Null(diagnostic.NetR);
         Assert.False(diagnostic.CanonicalAdmissionPermitted);
         Assert.False(diagnostic.OperationalSignal);
+        Assert.Null(diagnostic.LifecycleResearch);
+        var lifecycleRequest = downstream with
+        {
+            DecisionConsumer = downstream.DecisionConsumer with { LifecycleResearchVersion = NasdaqProspectiveLifecycleResearch.CandidateId }
+        };
+        var paired = NasdaqCausalPreparationReplay.Evaluate(decision, lifecycleRequest, postPreparation, journal, points);
+        var lifecycle = Assert.IsType<NasdaqProspectiveLifecycleReport>(paired.DecisionConsumer?.LifecycleResearch);
+        Assert.Equal("ResearchDecisionEvaluated", paired.Status);
+        Assert.Equal(decision, lifecycle.AsOfUtc);
+        Assert.Equal(policy.Basis.Sha256, lifecycle.ClockBasisSha256);
+        Assert.Empty(paired.DecisionConsumer!.Arms);
+        Assert.Equal(diagnostic.Prefix.Where(bar => bar.Timeframe != "H4"), lifecycle.Evidence.Select(item => item.Candle));
+        Assert.All(lifecycle.Lanes, lane => Assert.Equal(NasdaqConditionalLifecycleState.WaitingForLiquidityTake, lane.NominalProjection!.State));
+        Assert.Equal(JsonSerializer.Serialize(paired), JsonSerializer.Serialize(NasdaqCausalPreparationReplay.Evaluate(
+            decision, lifecycleRequest, postPreparation, [.. journal, suffix with { Receipt = suffix.Receipt with
+                { Sequence = decisionReceipt.Sequence + 1, ObservedAtHostUtcCandidate = decision.AddMinutes(1) } }], points)));
+        Assert.Equal("ExplicitCausalPolicyAndDecisionScopeRequired", NasdaqCausalPreparationReplay.Evaluate(decision,
+            lifecycleRequest with { CausalPolicy = null }, postPreparation, journal, points).Reason);
+        Assert.Equal("InvalidProspectiveLifecycleResearchPolicy", NasdaqCausalPreparationReplay.Evaluate(decision,
+            lifecycleRequest with { DecisionConsumer = lifecycleRequest.DecisionConsumer with { RequireContinuationFvg = true } },
+            postPreparation, journal, points).Reason);
+        Assert.Equal("LowerTimeframeAvailabilityGapOrAmbiguousBoundary", NasdaqCausalPreparationReplay.Evaluate(decision,
+            lifecycleRequest, postPreparation with { Evidence = postPreparation.Evidence! with
+                { Samples = [.. shadow.Evidence.Samples, .. lower.Skip(1)] } }, journal, points).Reason);
         Assert.Equal("ReceiptCutNotObservableAtDecision", NasdaqCausalPreparationReplay.Evaluate(
             decision.AddSeconds(-1), downstream, postPreparation, journal, points).Reason);
         Assert.Equal("LowerTimeframeAvailabilityGapOrAmbiguousBoundary", NasdaqCausalPreparationReplay.Evaluate(

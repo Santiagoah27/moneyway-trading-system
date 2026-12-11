@@ -13,7 +13,9 @@ internal sealed record NasdaqProspectiveDecisionPolicy(string Version, bool Requ
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     NasdaqProspectiveEntryRequest? Entry = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    string? LowerTimeframeBoundaryVersion = null);
+    string? LowerTimeframeBoundaryVersion = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    string? LifecycleResearchVersion = null);
 
 internal sealed record NasdaqProspectiveDecisionCandle(string Timeframe, Mt5NativeTimestamp NativeOpen,
     DateTimeOffset NominalClose, DateTimeOffset? EarliestOpen, DateTimeOffset? LatestClose, DateTimeOffset AvailableBy,
@@ -48,6 +50,8 @@ internal sealed record NasdaqProspectiveDecisionResearch(string Status, string? 
     public bool IndependentDatasetQualified => false;
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<string>? HistoricalConsumedLiquidity { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NasdaqProspectiveLifecycleReport? LifecycleResearch { get; init; }
 }
 
 internal static class NasdaqProspectiveDecisionConsumer
@@ -59,7 +63,8 @@ internal static class NasdaqProspectiveDecisionConsumer
         DateTimeOffset? h4Start, bool h1Complete, Mt5ReceiptCutReport cut, IReadOnlyDictionary<long, Mt5LocalReceiptLabel> discoveries,
         Func<Mt5ReceiptCutSample, Candle?> project, int offset, decimal uncertainty, int hostBudget,
         NasdaqQualifiedWarmupTrace? warmup, NasdaqLowerTimeframeBoundaryTrace? lowerBoundary,
-        NasdaqClosureAwareInventory? inventory, NasdaqLowerWarmupSnapshot? lowerWarmup)
+        NasdaqClosureAwareInventory? inventory, NasdaqLowerWarmupSnapshot? lowerWarmup,
+        DateTimeOffset effectivePreparation, string clockBasisSha256)
     {
         var prefix = new List<NasdaqProspectiveDecisionCandle>();
         var radius = (double)uncertainty;
@@ -131,6 +136,12 @@ internal static class NasdaqProspectiveDecisionConsumer
 
         if (at.AddMilliseconds(-radius) < window.StartUtc || at.AddMilliseconds(radius) >= window.EndUtc)
             return Result("Abstained", "AmbiguousDecisionWindowBoundary");
+        if (policy.LifecycleResearchVersion is not null)
+        {
+            var lifecycle = NasdaqProspectiveLifecycleResearch.Evaluate(at, date, effectivePreparation,
+                clockBasisSha256, offset, radius, byTimeframe, prefix, discoveries);
+            return Result(lifecycle.Status, lifecycle.Reason) with { LifecycleResearch = lifecycle };
+        }
         var m5 = byTimeframe.Single(series => series.Timeframe == NasdaqEvidenceCoverage.Timeframes["M5"]);
         var comparison = new CompareNasdaqH4LiquidityUseCase().CompareScenarios(new("prospective-receipt-decision-v1", date, at,
             byTimeframe, h4Start, "CausalProspectiveEstimate", PreparedInventory: inventory));

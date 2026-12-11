@@ -39,7 +39,7 @@ public sealed class NasdaqConditionalH1TradeSimulationV2
             throw new ArgumentException("Use the original October execution path for the October packet.", nameof(request));
         var projector = new NasdaqConditionalH1LifecycleProjector();
         return Evaluate(request, cut => (NasdaqConditionalLifecycleProjectionV2)projector.Project(cut,
-            groupSameSideTakes: true, reviseSweepAnchor: reviseSweepAnchor, admittedOffsetHours: offsetHours));
+            groupSameSideTakes: true, reviseSweepAnchor: reviseSweepAnchor, admittedOffsetSeconds: checked(offsetHours * 3600)));
     }
 
     private static NasdaqConditionalTradeSimulationV2Result Evaluate(NasdaqConditionalLifecycleRequest request,
