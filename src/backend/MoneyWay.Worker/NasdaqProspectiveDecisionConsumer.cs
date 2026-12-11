@@ -15,7 +15,9 @@ internal sealed record NasdaqProspectiveDecisionPolicy(string Version, bool Requ
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     string? LowerTimeframeBoundaryVersion = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    string? LifecycleResearchVersion = null);
+    string? LifecycleResearchVersion = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    NasdaqProspectiveFeasibilityRequest? EntryFeasibility = null);
 
 internal sealed record NasdaqProspectiveDecisionCandle(string Timeframe, Mt5NativeTimestamp NativeOpen,
     DateTimeOffset NominalClose, DateTimeOffset? EarliestOpen, DateTimeOffset? LatestClose, DateTimeOffset AvailableBy,

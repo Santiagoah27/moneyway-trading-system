@@ -290,18 +290,44 @@ public sealed class Mt5CausalAvailabilityCommand
         IReadOnlyList<NasdaqResearchClockLabel> journal, string source, string path, TextWriter output, DateTimeOffset? replayDecision,
         DateOnly? earliestPointDate)
     {
+        var lifecycleResearch = request.DecisionConsumer?.LifecycleResearchVersion == NasdaqProspectiveLifecycleResearch.CandidateId;
         if ((request.DecisionConsumer is not null || request.EffectivePreparation is not null) &&
-            (request.CausalPolicy is null || replayDecision is null))
+            (replayDecision is null || (request.CausalPolicy is null && !lifecycleResearch)))
             throw new ArgumentException("The prospective decision consumer requires a causal policy and a replay decision cutoff.");
         if (request.DecisionConsumer is { LifecycleResearchVersion: not null, Entry: not null })
             throw new ArgumentException("Prospective lifecycle research does not admit entry policies.");
-        if (request.CausalPolicy is not null && replayDecision is { } at)
+        if (replayDecision is { } at && (request.CausalPolicy is not null || lifecycleResearch))
         {
+            if (request.CausalPolicy is null)
+                return WriteCausalResult(EvaluateCausal(request, shadow, batch, journal, at, earliestPointDate));
+            if (request.DecisionConsumer?.EntryFeasibility is { } feasibility)
+            {
+                if (request.DecisionConsumer is not { Version: NasdaqProspectiveDecisionConsumer.Version,
+                    LifecycleResearchVersion: NasdaqProspectiveLifecycleResearch.CandidateId, RequireContinuationFvg: false,
+                    Quote: null, Entry: null } || feasibility.Version != NasdaqProspectiveEntryFeasibility.Version ||
+                    feasibility.PolicyBasis is null || feasibility.Decision?.Boundary is null || shadow.Anchor is null ||
+                    feasibility.DeclaredAtUtc > request.CausalPolicy.DeclaredAtHostUtcCandidate ||
+                    feasibility.Quote is { Evidence: null } or { Response: null } or { ReviewBasis: null })
+                    throw new ArgumentException("Feasibility research requires an explicit lifecycle policy, pinned decision and prior policy basis.");
+                var basis = ReadEvidence<NasdaqProspectiveFeasibilityBasis>(feasibility.PolicyBasis);
+                if (basis != new NasdaqProspectiveFeasibilityBasis(feasibility.Version, shadow.DeclaredDevelopmentDate,
+                    NasdaqProspectiveLifecycleResearch.CandidateId, feasibility.DeclaredAtUtc, NasdaqClosureAwareInventory.ProfileId))
+                    throw new ArgumentException("Feasibility policy basis does not match the lifecycle comparison and reviewed risk profile.");
+
+                var current = EvaluateCausal(request, shadow, batch, journal, at, earliestPointDate);
+                var original = Replay(feasibility.Decision, null, clockOnly: false);
+                var result = NasdaqProspectiveEntryFeasibility.Evaluate(feasibility, new(at, shadow.Boundary), request.HostDeviationBudgetMs,
+                    original, current, ReadQuote);
+                var feasibilityHash = WriteShadowReport(path, new { SourceDirectory = source, ClockRequestSha256 = requestHash,
+                    shadow.Anchor, shadow.Boundary, Decision = original, Observation = current, Feasibility = result });
+                output.WriteLine(JsonSerializer.Serialize(new { Report = path, ReportSha256 = feasibilityHash, result.Status, result.Reason }, Json));
+                return result.Status == "ConditionallyFeasible" ? 0 : 3;
+            }
             if (request.DecisionConsumer?.Entry is { } entry)
             {
                 if (!NasdaqProspectiveEntry.AuthorizesProfile(entry, request.EffectivePreparation, request.DecisionConsumer))
                     throw new ArgumentException("The entry policy does not match the owner-approved Closure-Aware V2 research profile.");
-                if (shadow.Anchor is not { } anchor || request.DecisionConsumer.Quote is not null ||
+                if (shadow.Anchor is null || request.DecisionConsumer.Quote is not null ||
                     entry.PolicyBasis is null || entry.Attempts is null || entry.Attempts.Any(item =>
                         item is null || item.Decision?.Boundary is null || item.Entry?.Boundary is null ||
                         item.Quote?.Evidence is null || item.Quote.Response is null) ||
@@ -348,9 +374,6 @@ public sealed class Mt5CausalAvailabilityCommand
                 output.WriteLine(JsonSerializer.Serialize(new { Report = path, ReportSha256 = entryHash, Status = status }, Json));
                 return result.ReservedAtUtc.HasValue ? 0 : 3;
 
-                (Mt5CorrelatedExecutionInput? Input, string Status) ReadQuote(NasdaqProspectiveQuoteBinding binding, DateTimeOffset cutoff) =>
-                    NasdaqProspectiveDecisionConsumer.ReadQuote(binding, binding.RealignmentId, cutoff, request.HostDeviationBudgetMs);
-
                 NasdaqProspectiveExecutableRange? ReadCoverage(NasdaqEvidenceFile pin)
                 {
                     var coverage = ReadEvidence<NasdaqProspectiveExecutableRange>(pin);
@@ -359,27 +382,29 @@ public sealed class Mt5CausalAvailabilityCommand
                             coverage.ThroughNativeQuoteTimeMs, coverage.Low, coverage.High, Gaps: 0) ? coverage : null;
                 }
 
-                NasdaqCausalPreparationResult? Replay(NasdaqProspectiveEntryCut cut, NasdaqProspectiveQuoteBinding? quote, bool clockOnly)
-                {
-                    if (!shadow.DiscoveryPrefix.Any(row => row.Sequence == cut.Boundary.Sequence &&
-                        row.Sha256 == cut.Boundary.RecordSha256) || cut.AsOfUtc > at)
-                        return null;
-                    var labels = journal.Where(row => row.Receipt.Sequence <= cut.Boundary.Sequence).ToArray();
-                    var discoveries = labels.Select(row => row.Receipt).ToArray();
-                    var cutBatch = new LocalMt5CollectorReceiptReader().ReadDiagnosticRange(source, anchor, cut.Boundary);
-                    var evidence = new Mt5ReceiptCutDiagnostic().Inspect(cutBatch, Mt5ReceiptCutDiagnostic.SupportedSource,
-                        cut.Boundary, anchor, discoveries);
-                    var cutShadow = NasdaqProspectiveShadowResearch.Evaluate(evidence, discoveries, shadow.DeclaredDevelopmentDate,
-                        earliestPointDate);
-                    return EvaluateCausal(request with { DecisionConsumer = request.DecisionConsumer with { Quote = quote, Entry = null } },
-                        cutShadow, cutBatch, labels, cut.AsOfUtc, earliestPointDate, clockOnly);
-                }
             }
-            var resultAtCut = EvaluateCausal(request, shadow, batch, journal, at, earliestPointDate);
-            var causalHash = WriteShadowReport(path, new { SourceDirectory = source, ClockRequestSha256 = requestHash,
-                shadow.Anchor, shadow.Boundary, ClockRequest = request, Decision = resultAtCut });
-            output.WriteLine(JsonSerializer.Serialize(new { Report = path, ReportSha256 = causalHash, resultAtCut.Status, resultAtCut.Reason }, Json));
-            return resultAtCut.Status is "ResearchPreparationEvaluated" or "ResearchDecisionEvaluated" ? 0 : 3;
+            return WriteCausalResult(EvaluateCausal(request, shadow, batch, journal, at, earliestPointDate));
+
+            (Mt5CorrelatedExecutionInput? Input, string Status) ReadQuote(NasdaqProspectiveQuoteBinding binding, DateTimeOffset cutoff) =>
+                NasdaqProspectiveDecisionConsumer.ReadQuote(binding, binding.RealignmentId, cutoff, request.HostDeviationBudgetMs);
+
+            NasdaqCausalPreparationResult? Replay(NasdaqProspectiveEntryCut cut, NasdaqProspectiveQuoteBinding? quote, bool clockOnly)
+            {
+                if (shadow.Anchor is not { } anchor || !shadow.DiscoveryPrefix.Any(row => row.Sequence == cut.Boundary.Sequence &&
+                    row.Sha256 == cut.Boundary.RecordSha256) || cut.AsOfUtc > at)
+                    return null;
+                var labels = journal.Where(row => row.Receipt.Sequence <= cut.Boundary.Sequence).ToArray();
+                var discoveries = labels.Select(row => row.Receipt).ToArray();
+                var cutBatch = new LocalMt5CollectorReceiptReader().ReadDiagnosticRange(source, anchor, cut.Boundary);
+                var evidence = new Mt5ReceiptCutDiagnostic().Inspect(cutBatch, Mt5ReceiptCutDiagnostic.SupportedSource,
+                    cut.Boundary, anchor, discoveries);
+                var cutShadow = NasdaqProspectiveShadowResearch.Evaluate(evidence, discoveries, shadow.DeclaredDevelopmentDate,
+                    earliestPointDate);
+                return EvaluateCausal(request with
+                {
+                    DecisionConsumer = request.DecisionConsumer! with { Quote = quote, Entry = null, EntryFeasibility = null }
+                }, cutShadow, cutBatch, labels, cut.AsOfUtc, earliestPointDate, clockOnly);
+            }
         }
         NasdaqResearchClockAssessment assessment = new("Abstained", "InvalidOrUnboundClockEvidence", null, null, [], 0, []);
         try
@@ -408,6 +433,17 @@ public sealed class Mt5CausalAvailabilityCommand
             ClockRequest = request, ClockJournal = clockJournal, ClockAssessment = assessment });
         output.WriteLine(JsonSerializer.Serialize(new { Report = path, ReportSha256 = hash, assessment.Status, assessment.Reason }, Json));
         return assessment.Status == "Abstained" ? 3 : 0;
+
+        int WriteCausalResult(NasdaqCausalPreparationResult result)
+        {
+            object report = request.DecisionConsumer?.EntryFeasibility is not null
+                ? new { SourceDirectory = source, ClockRequestSha256 = requestHash, shadow.Anchor, shadow.Boundary, Decision = result }
+                : new { SourceDirectory = source, ClockRequestSha256 = requestHash, shadow.Anchor, shadow.Boundary,
+                    ClockRequest = request, Decision = result };
+            var causalHash = WriteShadowReport(path, report);
+            output.WriteLine(JsonSerializer.Serialize(new { Report = path, ReportSha256 = causalHash, result.Status, result.Reason }, Json));
+            return result.Status is "ResearchPreparationEvaluated" or "ResearchDecisionEvaluated" ? 0 : 3;
+        }
     }
 
     private static NasdaqCausalPreparationResult EvaluateCausal(NasdaqResearchClockRequest request, NasdaqProspectiveShadowReport shadow,

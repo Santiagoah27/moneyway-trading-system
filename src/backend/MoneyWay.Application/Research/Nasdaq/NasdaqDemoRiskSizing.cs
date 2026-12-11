@@ -29,6 +29,15 @@ public sealed record NasdaqDemoRiskSizingResult(string Status, NasdaqDemoSizingB
     public bool OperationalSignal => false;
 }
 
+internal sealed record NasdaqDemoSizingGeometry(string EventId, M5FvgDirection Direction, DateTimeOffset SignalUtc,
+    decimal QuotePrice, decimal Stop, string? StopPivotId, decimal? Target);
+
+internal sealed record NasdaqDemoSizingInputs(DateTimeOffset AsOfUtc, NasdaqDemoSizingBasis Basis,
+    NasdaqExecutableStructuralProtectionResult Protection, NasdaqDemoRiskAllowance Allowance,
+    decimal ObservedRemainingDirectionalLots, NasdaqProtectionEvidenceWindow Capacity,
+    NasdaqDemoContract? SyntheticContract = null, Mt5CorrelatedExecutionInput? Correlated = null,
+    NasdaqDemoConversion? Conversion = null, NasdaqDemoRiskCostAllowance? Costs = null, decimal? HypotheticalGapExit = null);
+
 /// <summary>Sizes the existing reserved event for observation-only research. It never changes the reservation.</summary>
 public static class NasdaqDemoRiskSizing
 {
@@ -43,9 +52,9 @@ public static class NasdaqDemoRiskSizing
         var limits = request.Allowance;
         var id = request.Reservation.ReservationEventId;
         NasdaqDemoRiskSizingResult Block(string reason) => new(reason, request.Basis, id);
-        if (at.Offset != TimeSpan.Zero || !Enum.IsDefined(request.Basis) || limits.Budget <= 0 || limits.MaximumExposureLots < 0 ||
-            limits.MaximumMarginLots < 0 || !limits.Window.IsUsableAt(at) || !request.Capacity.IsUsableAt(at) ||
-            request.ObservedRemainingDirectionalLots < 0)
+        var inputs = new NasdaqDemoSizingInputs(at, request.Basis, request.Protection, limits, request.ObservedRemainingDirectionalLots,
+            request.Capacity, request.SyntheticContract, request.Correlated, request.Conversion, request.Costs, request.HypotheticalGapExit);
+        if (!ValidLimits(inputs))
             return Block("RiskOrExposureEvidenceUnavailable");
 
         // Use the applicable entry evidence without consuming a subsequent exit or resolved result.
@@ -63,15 +72,40 @@ public static class NasdaqDemoRiskSizing
                 visible != request.Reservation.EntryEvidenceCloseUtc)
             return Block("UniqueVisibleReservedEntryRequired");
 
-        var direction = row.Direction == M5FvgDirection.Bullish ? 1 : -1;
-        var entry = row.EntryPrice!.Value;
-        var stop = row.Stop!.Value;
+        return Size(inputs, new(id, row.Direction, row.AvailableAtUtc, row.EntryPrice.Value, row.Stop.Value, row.StopPivotId, row.Target));
+    }
+
+    internal static NasdaqDemoRiskSizingResult EvaluateQuoteFeasibility(NasdaqDemoSizingInputs inputs, NasdaqDemoSizingGeometry geometry)
+    {
+        if (!ValidLimits(inputs))
+            return new("RiskOrExposureEvidenceUnavailable", inputs.Basis, geometry.EventId);
+        if (inputs.Basis != NasdaqDemoSizingBasis.QualifiedQuote ||
+            inputs.Correlated?.Qualification is not { } qualification || qualification.QualificationAvailableByUtc > inputs.AsOfUtc)
+            return new("QualifiedQuoteProtectionUnavailable", inputs.Basis, geometry.EventId);
+        return Size(inputs, geometry);
+    }
+
+    private static bool ValidLimits(NasdaqDemoSizingInputs inputs) =>
+        inputs.AsOfUtc.Offset == TimeSpan.Zero && Enum.IsDefined(inputs.Basis) && inputs.Allowance.Budget > 0 &&
+        inputs.Allowance.MaximumExposureLots >= 0 && !(inputs.Allowance.MaximumMarginLots < 0) &&
+        inputs.Allowance.Window.IsUsableAt(inputs.AsOfUtc) && inputs.Capacity.IsUsableAt(inputs.AsOfUtc) &&
+        inputs.ObservedRemainingDirectionalLots >= 0;
+
+    private static NasdaqDemoRiskSizingResult Size(NasdaqDemoSizingInputs request, NasdaqDemoSizingGeometry geometry)
+    {
+        var at = request.AsOfUtc;
+        var limits = request.Allowance;
+        var id = geometry.EventId;
+        NasdaqDemoRiskSizingResult Block(string reason) => new(reason, request.Basis, id);
+        var direction = geometry.Direction == M5FvgDirection.Bullish ? 1 : -1;
+        var entry = geometry.QuotePrice;
+        var stop = geometry.Stop;
         var distance = direction * (entry - stop);
         if (distance <= 0) return Block("InitialRiskNotPositive");
         var protection = request.Protection;
         if (protection.AsOfUtc != at || protection.Structure is not { Status: NasdaqStructuralProtectionStatus.Valid,
-            Selected: { } pivot, Reference: { } reference } || pivot.Price != stop || pivot.Id != row.StopPivotId ||
-            pivot.ConfirmedAtUtc > row.AvailableAtUtc || reference.AsOfUtc != row.AvailableAtUtc || reference.Direction != row.Direction ||
+            Selected: { } pivot, Reference: { } reference } || pivot.Price != stop || pivot.Id != geometry.StopPivotId ||
+            pivot.ConfirmedAtUtc > geometry.SignalUtc || reference.AsOfUtc != geometry.SignalUtc || reference.Direction != geometry.Direction ||
             reference.CloseReference.Candle.ProviderId != limits.Source.Provider || reference.CloseReference.Candle.Symbol != limits.Source.Symbol)
             return Block("StructuralProtectionUnavailable");
 
@@ -113,7 +147,7 @@ public static class NasdaqDemoRiskSizing
             if (!NasdaqDemoExecutionCosts.FitsVolume(spec, lots) || Loss(lots) > limits.Budget)
                 return Block("NoAdmissibleVolume");
             var modeled = Loss(lots);
-            var reward = row.Target is { } target && direction * (target - entry) > 0 && target % spec.TickSize == 0
+            var reward = geometry.Target is { } target && direction * (target - entry) > 0 && target % spec.TickSize == 0
                 ? Money(direction * (target - entry)) * lots : null;
             var gap = request.HypotheticalGapExit is { } gapExit && gapExit > 0 && direction * (stop - gapExit) > 0
                 ? -Money(direction * (gapExit - entry)) * lots + fixedCost + (costs?.PerLot ?? 0m) * lots : null;

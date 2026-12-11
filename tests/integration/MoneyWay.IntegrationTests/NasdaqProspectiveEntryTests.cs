@@ -320,11 +320,11 @@ public sealed class NasdaqProspectiveEntryTests
             new("basis", q.BasisSha256), q));
     }
 
-    private static Mt5CorrelatedExecutionInput Quote(DateTimeOffset at, string? scenario, decimal bid = 100m, decimal ask = 101m,
-        bool monetary = false, bool tinyLots = false)
+    internal static Mt5CorrelatedExecutionInput Quote(DateTimeOffset at, string? scenario, decimal bid = 100m, decimal ask = 101m,
+        bool monetary = false, bool tinyLots = false, int offsetHours = 2, string contractSize = "2")
     {
         var nonce = new string('a', 64);
-        var native = at.AddHours(2).AddSeconds(scenario == "same-quote" ? -12 : -4).ToUnixTimeMilliseconds();
+        var native = at.AddHours(offsetHours).AddSeconds(scenario == "same-quote" ? -12 : -4).ToUnixTimeMilliseconds();
         var request = new string('b', 64);
         var response = new
         {
@@ -360,7 +360,7 @@ public sealed class NasdaqProspectiveEntryTests
             var spec = new Dictionary<string, object> { ["tick_size"] = Read(start, "2.5000000000000000E-001"),
                 ["point"] = Read(start + 2, "5.0000000000000000E-001"), ["stops_level"] = Read(start + 4, "2") };
             if (!monetary) return spec;
-            var fields = new Dictionary<string, string> { ["calculation_mode"] = "SYMBOL_CALC_MODE_CFDINDEX", ["contract_size"] = "2",
+            var fields = new Dictionary<string, string> { ["calculation_mode"] = "SYMBOL_CALC_MODE_CFDINDEX", ["contract_size"] = contractSize,
                 ["tick_value_profit"] = "0.5", ["tick_value_loss"] = "0.6", ["profit_currency"] = "USD", ["account_currency"] = "USD",
                 ["volume_min"] = tinyLots ? "0.01" : "0.1", ["volume_max"] = "2", ["volume_step"] = tinyLots ? "0.01" : "0.1", ["volume_limit"] = "3" };
             var phase = fields.ToDictionary(item => item.Key, item => (object)new { before_ms = start + 5, after_ms = start + 5,

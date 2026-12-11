@@ -121,8 +121,8 @@ public sealed class NasdaqProspectiveLifecycleResearchTests
         Assert.Equal(NasdaqConditionalLifecycleState.EligibleForProtectionAndReservationEvaluation, v3.NominalProjection.State);
     }
 
-    private static NasdaqProspectiveLifecycleReport Observe(DateTimeOffset at,
-        DateTimeOffset? delayedSupport = null, bool missingH1 = false, bool futureTargetReach = false, bool extensions = false)
+    internal static NasdaqProspectiveLifecycleReport Observe(DateTimeOffset at,
+        DateTimeOffset? delayedSupport = null, bool missingH1 = false, bool futureTargetReach = false, bool extensions = false, bool sell = false)
     {
         var london = Preparation.AddHours(-6);
         var flat = new Prices(105, 106, 104, 105);
@@ -148,9 +148,9 @@ public sealed class NasdaqProspectiveLifecycleResearchTests
             rows[At(51)] = new(102, 107, 102, 106);
         }
         if (futureTargetReach) rows[At(52)] = new(105, 120, 104, 105);
-        var minutes = rows.OrderBy(row => row.Key).Select(row => CandleAt(One, row.Key, row.Value)).ToArray();
+        var minutes = rows.OrderBy(row => row.Key).Select(row => CandleAt(One, row.Key, Mirror(row.Value))).ToArray();
         var hours = Enumerable.Range(0, missingH1 ? 8 : 9).Select(index => CandleAt(Hour, london.AddHours(index - 9),
-            index == 0 ? new(105, 130, 90, 105) : flat))
+            Mirror(index == 0 ? new(105, 130, 90, 105) : flat)))
             .Concat(minutes.Take(360).Chunk(60).Select(chunk => Aggregate(Hour, chunk)));
         var prefix = new List<NasdaqProspectiveDecisionCandle>();
         var discoveries = new Dictionary<long, Mt5LocalReceiptLabel>();
@@ -158,6 +158,9 @@ public sealed class NasdaqProspectiveLifecycleResearchTests
             Admit("M5", Five, minutes.Chunk(5).Select(chunk => Aggregate(Five, chunk))), Admit("M1", One, minutes) };
         return NasdaqProspectiveLifecycleResearch.Evaluate(at, Date, Preparation, new string('a', 64),
             Offset, 500, series, prefix, discoveries);
+
+        Prices Mirror(Prices prices) =>
+            sell ? new(200 - prices.Open, 200 - prices.Low, 200 - prices.High, 200 - prices.Close) : prices;
 
         CandleSeries Admit(string name, Timeframe frame, IEnumerable<Candle> candles)
         {

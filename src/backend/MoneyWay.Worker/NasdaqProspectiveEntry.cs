@@ -61,6 +61,8 @@ internal sealed record NasdaqProspectiveEntryResult(string Version, string Arm, 
 internal static class NasdaqProspectiveEntry
 {
     internal const string Version = "EXP-NQ-CAUSAL-PROSPECTIVE-ENTRY-V1";
+    internal const decimal ResearchRiskBudgetUsd = 1m;
+    internal const decimal ResearchExposureCapLots = 0.01m;
 
     internal static bool AuthorizesProfile(NasdaqProspectiveEntryRequest entry, NasdaqEffectivePreparationPolicy? effective,
         NasdaqProspectiveDecisionPolicy decision) => effective?.ClosureAwareCoverage is not null
@@ -95,8 +97,10 @@ internal static class NasdaqProspectiveEntry
                     var (attempt, (trace, quote)) = assessed[index];
                     if (trace.ModeledPosition is not { } position) continue;
                     var risk = AssessRisk(attempt, trace, quote, position, cut.Key);
-                    var approved = attempt.Risk?.Allowance is { Currency: "USD", Budget: 1m, MaximumExposureLots: > 0 and <= 0.01m } &&
-                        risk.AdmissibleLots is > 0 and <= 0.01m && risk.ModeledRisk is > 0 and <= 1m && risk.MarginCapApplied;
+                    var approved = attempt.Risk?.Allowance is
+                        { Currency: "USD", Budget: ResearchRiskBudgetUsd, MaximumExposureLots: > 0 and <= ResearchExposureCapLots } &&
+                        risk.AdmissibleLots is > 0 and <= ResearchExposureCapLots &&
+                        risk.ModeledRisk is > 0 and <= ResearchRiskBudgetUsd && risk.MarginCapApplied;
                     assessed[index] = (attempt, (approved ? trace with { Risk = risk } : trace with
                     {
                         Status = "ClosureAwareResearchRiskUnavailable", Risk = risk, ModeledPosition = null, EntryId = null
@@ -182,12 +186,8 @@ internal static class NasdaqProspectiveEntry
                 CaptureAvailableByUtc = qualified.CaptureAvailableByUtc, QualificationAvailableByUtc = qualified.QualificationAvailableByUtc,
                 EvidenceSha256 = qualified.EvidenceSha256, ResponseSha256 = qualified.ResponseSha256, ReviewBasisSha256 = qualified.BasisSha256
             };
-            if (earliestQuote <= attempt.Decision.AsOfUtc ||
-                capture.RequestHostUtcCandidate.AddMilliseconds(-hostBudgetMs) <= attempt.Decision.AsOfUtc)
-                return (trace with { Status = "PostDecisionQuoteObservationUnproven" }, null);
-            if (nominalQuote.AddMilliseconds((double)uncertainty) > qualified.ObservationUpperUtc ||
-                capture.ReceiptHostUtcCandidate.AddMilliseconds(hostBudgetMs) > qualified.CaptureAvailableByUtc)
-                return (trace with { Status = "QuoteQualificationBoundsInconsistent" }, null);
+            if (QuoteClockBlock(attempt.Decision.AsOfUtc, hostBudgetMs, (double)uncertainty, capture, qualified, nominalQuote) is { } clockBlock)
+                return (trace with { Status = clockBlock }, null);
             var buy = target.Direction == M5FvgDirection.Bullish;
             var currentTarget = Target(current);
             if (currentTarget is null || currentTarget.TargetPrice != target.TargetPrice || currentTarget.Direction != target.Direction ||
@@ -213,6 +213,18 @@ internal static class NasdaqProspectiveEntry
             item?.Protection.SingleOrDefault(row => row.Profile == request.StopProfile);
         StructuralTargetEvaluation? Target(NasdaqProspectiveDecisionEvent item) =>
             item.Targets.SingleOrDefault(row => row.Profile.Id == request.TargetProfile);
+    }
+
+    internal static string? QuoteClockBlock(DateTimeOffset decision, int hostBudgetMs, double uncertainty,
+        Mt5ExecutionCapture capture, Mt5ExecutionReplayQualification qualification, DateTimeOffset nominalQuote)
+    {
+        if (nominalQuote.AddMilliseconds(-uncertainty) <= decision ||
+            capture.RequestHostUtcCandidate.AddMilliseconds(-hostBudgetMs) <= decision)
+            return "PostDecisionQuoteObservationUnproven";
+        if (nominalQuote.AddMilliseconds(uncertainty) > qualification.ObservationUpperUtc ||
+            capture.ReceiptHostUtcCandidate.AddMilliseconds(hostBudgetMs) > qualification.CaptureAvailableByUtc)
+            return "QuoteQualificationBoundsInconsistent";
+        return null;
     }
 
     private static NasdaqDemoRiskSizingResult AssessRisk(NasdaqProspectiveEntryAttempt attempt, NasdaqProspectiveEntryTrace trace,
