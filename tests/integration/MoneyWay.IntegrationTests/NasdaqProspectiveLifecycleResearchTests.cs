@@ -142,9 +142,44 @@ public sealed class NasdaqProspectiveLifecycleResearchTests
         Assert.All(control.Lanes, lane => Assert.Equal("RequiredH1InventoryUnavailable_NoQuoteClosureWaiver", lane.Blocker));
     }
 
+    [Fact]
+    public void ConditionalReceiptSimulationReplaysOneTradeAndRejectsLateSignalDiscovery()
+    {
+        NasdaqConditionalReceiptSimulationLane[]? lanes = null;
+        Observe(At(53).AddSeconds(3), futureTargetReach: true, omitAsiaOpening: true, useConditionalClosure: true,
+            simulation: value => lanes = value);
+        Assert.NotNull(lanes);
+        Assert.All(lanes, lane =>
+        {
+            Assert.Equal(At(51), lane.Simulation!.ReservedAtUtc);
+            var outcome = lane.Simulation.Outcome!;
+            Assert.Equal(At(52), outcome.EntryUtc);
+            Assert.Equal(105m, outcome.EntryPrice);
+            Assert.Equal(NasdaqResearchTradeStatus.TakeProfit, outcome.Status);
+            Assert.Equal(15m / 11m, outcome.GrossR);
+            Assert.Equal(At(53).AddSeconds(2), lane.OutcomeObservedByHostUtcCandidate);
+            Assert.False(lane.Simulation.ProspectiveExecutionEligible);
+        });
+        var serialized = JsonSerializer.Serialize(lanes);
+        Observe(At(53).AddSeconds(3), futureTargetReach: true, omitAsiaOpening: true, useConditionalClosure: true,
+            simulation: value => Assert.Equal(serialized, JsonSerializer.Serialize(value)));
+        Observe(At(53).AddSeconds(3), futureTargetReach: true, omitAsiaOpening: true, useConditionalClosure: true,
+            delayedSignal: At(52).AddSeconds(1), simulation: value => Assert.All(value, lane =>
+            {
+                Assert.Null(lane.Simulation!.Outcome!.EntryUtc);
+                Assert.Equal("SignalReceiptNotObservableBeforeModeledEntry", lane.Simulation.Outcome.Reason);
+            }));
+        Observe(At(53).AddSeconds(3), futureTargetReach: true, omitAsiaOpening: true, useConditionalClosure: true,
+            delayedSupport: At(54), simulation: value => Assert.All(value, lane => Assert.Null(lane.Simulation)));
+        Observe(At(52).AddSeconds(3), futureTargetReach: true, omitAsiaOpening: true, useConditionalClosure: true,
+            simulation: value => Assert.All(value, lane =>
+                Assert.Equal("EntryMinuteUnavailable", lane.Simulation!.Outcome!.Reason)));
+    }
+
     internal static NasdaqProspectiveLifecycleReport Observe(DateTimeOffset at,
         DateTimeOffset? delayedSupport = null, bool missingH1 = false, bool futureTargetReach = false, bool extensions = false, bool sell = false,
-        bool omitAsiaOpening = false, bool useConditionalClosure = false)
+        bool omitAsiaOpening = false, bool useConditionalClosure = false,
+        Action<NasdaqConditionalReceiptSimulationLane[]>? simulation = null, DateTimeOffset? delayedSignal = null)
     {
         var london = Preparation.AddHours(-6);
         var flat = new Prices(105, 106, 104, 105);
@@ -185,9 +220,12 @@ public sealed class NasdaqProspectiveLifecycleResearchTests
         var closure = useConditionalClosure ? NasdaqConditionalProviderClosure.Declare(new(
             NasdaqConditionalProviderClosure.CandidateId, Date, offset, start.ToUnixTimeSeconds() + offset,
             start.AddHours(1).ToUnixTimeSeconds() + offset, new("fixture", new string('c', 64))), Date) : null;
+        var admission = closure is null ? null :
+            NasdaqConditionalProviderClosure.Inventory(closure, series[0], Date, effective, Preparation, new HashSet<DateTimeOffset>());
+        simulation?.Invoke(NasdaqConditionalReceiptSimulation.Simulate(Date, at, effective, Preparation.AddHours(3.5),
+            admission!, series, prefix, discoveries));
         return NasdaqProspectiveLifecycleResearch.Evaluate(at, Date, effective, new string('a', 64),
-            offset, 500, series, prefix, discoveries, closure is null ? null :
-                NasdaqConditionalProviderClosure.Inventory(closure, series[0], Date, effective, Preparation, new HashSet<DateTimeOffset>()));
+            offset, 500, series, prefix, discoveries, admission);
 
         Prices Mirror(Prices prices) =>
             sell ? new(200 - prices.Open, 200 - prices.Low, 200 - prices.High, 200 - prices.Close) : prices;
@@ -198,7 +236,8 @@ public sealed class NasdaqProspectiveLifecycleResearchTests
             foreach (var candle in candles)
             {
                 var discovery = name == "H1" ? Preparation : name == "M1" && candle.CloseTimeUtc == At(41)
-                    ? delayedSupport ?? candle.CloseTimeUtc.AddSeconds(1) : candle.CloseTimeUtc.AddSeconds(1);
+                    ? delayedSupport ?? candle.CloseTimeUtc.AddSeconds(1) : name == "M1" && candle.CloseTimeUtc == At(51)
+                    ? delayedSignal ?? candle.CloseTimeUtc.AddSeconds(1) : candle.CloseTimeUtc.AddSeconds(1);
                 var availableBy = discovery.AddSeconds(1);
                 if (availableBy > at) continue;
                 admitted.Add(candle);

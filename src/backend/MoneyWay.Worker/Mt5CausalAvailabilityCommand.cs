@@ -13,12 +13,12 @@ public sealed class Mt5CausalAvailabilityCommand
 {
     private const string Usage = "mt5-causal-availability --source <absolute-directory> --through-sequence <0..999999999999> "
         + "[--through-sha256 <required-for-nonempty-prefix>] [--report <new-absolute-file-outside-git-and-source>] "
-        + "[--view <observations|first-historical|receipt-cut|research-pivots|shadow|temporal-comparison|hypothesis-decision>] [--details <0..128>] [--timeframe <M1|M5|H1|H4> --native-open <positive-native-raw>] "
+        + "[--view <observations|first-historical|receipt-cut|research-pivots|shadow|temporal-comparison|hypothesis-decision|conditional-receipt-simulation>] [--details <0..128>] [--timeframe <M1|M5|H1|H4> --native-open <positive-native-raw>] "
         + "[--anchor-sequence <N> --anchor-sha256 <hash>] [--observer-journal <absolute-NDJSON-file> --observer-journal-sha256 <hash>] "
         + "[--research-date <YYYY-MM-DD; requires anchor and journal pins>] "
         + "[--clock-request <absolute-json> --clock-request-sha256 <hash>; shadow only] "
         + "[--replay-decision-utc <ISO 8601 UTC>; requires clock request and decision receipt pin] "
-        + "[--comparison-request <absolute-json> --comparison-request-sha256 <hash>; temporal-comparison or hypothesis-decision only]";
+        + "[--comparison-request <absolute-json> --comparison-request-sha256 <hash>; temporal-comparison, hypothesis-decision or conditional-receipt-simulation]";
     private static readonly JsonSerializerOptions Json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
@@ -48,10 +48,12 @@ public sealed class Mt5CausalAvailabilityCommand
             var details = options.TryGetValue("--details", out var d) ? int.Parse(d, CultureInfo.InvariantCulture) : 16;
             var timeframe = options.GetValueOrDefault("--timeframe");
             var view = options.GetValueOrDefault("--view") ?? "observations";
-            if (view is not ("observations" or "first-historical" or "receipt-cut" or "research-pivots" or "shadow" or "temporal-comparison" or "hypothesis-decision")) throw new ArgumentException();
+            if (view is not ("observations" or "first-historical" or "receipt-cut" or "research-pivots" or "shadow" or "temporal-comparison" or
+                "hypothesis-decision" or NasdaqConditionalReceiptSimulation.View)) throw new ArgumentException();
             var isShadow = view == "shadow";
             var isHypothesis = view == "hypothesis-decision";
-            var isComparison = view == "temporal-comparison" || isHypothesis;
+            var isSimulation = view == NasdaqConditionalReceiptSimulation.View;
+            var isComparison = view == "temporal-comparison" || isHypothesis || isSimulation;
             var comparisonPath = options.GetValueOrDefault("--comparison-request");
             var comparisonHash = options.GetValueOrDefault("--comparison-request-sha256");
             var isResearch = view == "research-pivots" || isShadow || isComparison;
@@ -108,6 +110,19 @@ public sealed class Mt5CausalAvailabilityCommand
                 var journal = journalPath is null ? [] : ReadLabels(journalPath, journalHash!, clockPath is not null);
                 var labels = journal.Select(row => row.Receipt).ToArray();
                 var diagnostic = new Mt5ReceiptCutDiagnostic().Inspect(batch, Mt5ReceiptCutDiagnostic.SupportedSource, boundary, anchor, labels);
+                if (isSimulation)
+                {
+                    var manifest = JsonSerializer.Deserialize<NasdaqConditionalReceiptSimulationRequest>(
+                        NasdaqEvidenceSources.ReadPinned(comparisonPath!, comparisonHash!),
+                        new JsonSerializerOptions(Json) { RespectRequiredConstructorParameters = true });
+                    if (manifest is not { Preparation.Boundary: not null, Closure: not null, Anchor: not null, Boundary: not null } ||
+                        ReadClosureResearchEvidence(manifest.Closure) is not { } quotes)
+                        throw new ArgumentException("Explicit conditional simulation manifest and pinned closure evidence required.");
+                    var simulation = NasdaqConditionalReceiptSimulation.Evaluate(manifest, diagnostic, labels, researchDate!.Value, batch, quotes);
+                    var simulationHash = WriteReport(path, new { ManifestSha256 = comparisonHash, ObserverJournalSha256 = journalHash, Simulation = simulation });
+                    output.WriteLine(JsonSerializer.Serialize(new { Report = path, ReportSha256 = simulationHash, simulation.Blocker }, Json));
+                    return simulation.Blocker is null ? 0 : 3;
+                }
                 if (isHypothesis)
                 {
                     var optionsWithRequiredFields = new JsonSerializerOptions(Json) { RespectRequiredConstructorParameters = true };

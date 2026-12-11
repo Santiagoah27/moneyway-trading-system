@@ -42,8 +42,11 @@ public sealed class NasdaqConditionalH1TradeSimulationV2
             groupSameSideTakes: true, reviseSweepAnchor: reviseSweepAnchor, admittedOffsetSeconds: checked(offsetHours * 3600)));
     }
 
-    private static NasdaqConditionalTradeSimulationV2Result Evaluate(NasdaqConditionalLifecycleRequest request,
-        Func<NasdaqConditionalLifecycleRequest, NasdaqConditionalLifecycleProjectionV2> project)
+    internal static NasdaqConditionalTradeSimulationV2Result Evaluate(NasdaqConditionalLifecycleRequest request,
+        Func<NasdaqConditionalLifecycleRequest, NasdaqConditionalLifecycleProjectionV2> project,
+        NasdaqPreparedH1Inventory? conditionalInventory = null,
+        Func<DateTimeOffset, bool>? signalObservable = null,
+        Func<DateTimeOffset, DateTimeOffset, string?>? entryEvidenceBlock = null)
     {
         if (request.AsOfUtc.Offset != TimeSpan.Zero || request.AsOfUtc == default)
             throw new ArgumentException("An explicit UTC observation cutoff is required.", nameof(request));
@@ -54,11 +57,11 @@ public sealed class NasdaqConditionalH1TradeSimulationV2
         var lifecycle = project(request with { AsOfUtc = cutoff });
         // The lifecycle retains its sole first realignment even if a later transition cancels it.
         // Use that timestamp to locate the signal, then replay the signal and pre-entry cuts independently.
-        if (lifecycle.Realignment?.ConfirmedAtUtc is not { } signalAt)
+        if (lifecycle.Realignment?.ConfirmedAtUtc is not { } signalAt || signalObservable?.Invoke(signalAt) == false)
             return new(lifecycle, null, null, null, null);
 
         var bracket = NasdaqConditionalH1BracketEligibility.Evaluate(project(request with { AsOfUtc = signalAt }),
-            request.H1, request.M5);
+            request.H1, request.M5, conditionalInventory);
         if (!bracket.BracketEligible)
             return new(lifecycle, bracket, null, null, null);
 
@@ -80,6 +83,8 @@ public sealed class NasdaqConditionalH1TradeSimulationV2
         NasdaqConditionalLifecycleProjectionV2? preEntry = null;
         if (entryAt <= cutoff && entryAt < end)
         {
+            if (entryEvidenceBlock?.Invoke(reservedAt, entryAt) is { } receiptBlock)
+                return Result(setup with { Status = NasdaqResearchTradeStatus.Unresolved, Reason = receiptBlock });
             preEntry = project(request with { AsOfUtc = entryAt });
             if (closed.ContainsKey(reservedAt))
             {
@@ -100,7 +105,9 @@ public sealed class NasdaqConditionalH1TradeSimulationV2
         }
 
         var entry = NasdaqResearchTradeSimulation.EvaluateEntry(setup, end, cutoff, closed, nextBarOpen: false);
-        return Result(entry.EntryUtc.HasValue ? NasdaqResearchTradeSimulation.ResolveOutcome(entry, cutoff, closed) : entry);
+        var exitCut = conditionalInventory is null ? cutoff : request.AsOfUtc;
+        return Result(entry.EntryUtc.HasValue ? NasdaqResearchTradeSimulation.ResolveOutcome(entry, exitCut,
+            exitCut == cutoff ? closed : NasdaqResearchTradeSimulation.ReadClosedMinutes(request.M1, exitCut)) : entry);
 
         NasdaqConditionalTradeSimulationV2Result Result(NasdaqResearchSimulationOutcome outcome) =>
             new(lifecycle, bracket, reservedAt, preEntry, outcome);
