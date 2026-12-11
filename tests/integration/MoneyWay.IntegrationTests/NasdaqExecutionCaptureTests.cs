@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using MoneyWay.Application.Strategies.Nasdaq.MentorSessions;
 using MoneyWay.Infrastructure.Strategies.Nasdaq;
 
@@ -35,6 +36,45 @@ public sealed class NasdaqExecutionCaptureTests : IDisposable
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent.Create(body) };
         request.Headers.Add("X-MoneyWay-Local-Capture", "1"); return await client.SendAsync(request);
+    }
+
+    [Fact]
+    public async Task ConfiguredDevelopmentApisKeepEvidenceInIndependentTemporaryDirectories()
+    {
+        const string route = "/api/nasdaq/execution-evidence";
+        var secondRoot = Path.Combine(root, "second");
+        using var first = App();
+        using var second = App().WithWebHostBuilder(b =>
+            b.UseSetting("NasdaqExecutionEvidence:Directory", secondRoot));
+        using var firstClient = first.CreateClient();
+        using var secondClient = second.CreateClient();
+        using var saved = await Post(firstClient, route, new { submissionId = Guid.NewGuid(), evidence = Draft() });
+        Assert.Equal(HttpStatusCode.Created, saved.StatusCode);
+        var record = (await saved.Content.ReadFromJsonAsync<NasdaqSupervisedExecutionEvidenceView>())!;
+        using var absent = await secondClient.GetAsync($"{route}/{record.Record.RecordId}");
+        Assert.Equal(HttpStatusCode.NotFound, absent.StatusCode);
+        using var other = await Post(secondClient, route, new { submissionId = Guid.NewGuid(), evidence = Draft() });
+        Assert.Equal(HttpStatusCode.Created, other.StatusCode);
+        var otherRecord = (await other.Content.ReadFromJsonAsync<NasdaqSupervisedExecutionEvidenceView>())!;
+        using var alsoAbsent = await firstClient.GetAsync($"{route}/{otherRecord.Record.RecordId}");
+        Assert.Equal(HttpStatusCode.NotFound, alsoAbsent.StatusCode);
+        Assert.Single(Directory.GetFiles(secondRoot, "*.json"));
+        Assert.Single(Directory.GetFiles(root, "*.json"));
+    }
+
+    [Fact]
+    public void DevelopmentRejectsTheOperationalDefaultAndItsAliasesBeforeUse()
+    {
+        var operational = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "MoneyWay", "supervised-execution-evidence");
+        foreach (var directory in new[] { operational, Path.Combine(operational, "..", Path.GetFileName(operational)),
+                     Path.Combine(operational, "nested"), Path.GetDirectoryName(operational)! })
+        {
+            using var rejected = App().WithWebHostBuilder(b => b.UseSetting("NasdaqExecutionEvidence:Directory", directory));
+            Assert.Throws<InvalidOperationException>(() => rejected.Services.GetRequiredService<LocalNasdaqExecutionEvidenceStore>());
+        }
+        using var production = App("Production").WithWebHostBuilder(b => b.UseSetting("NasdaqExecutionEvidence:Directory", operational));
+        Assert.NotNull(production.Services.GetRequiredService<LocalNasdaqExecutionEvidenceStore>());
     }
     [Fact]
     public void EntryOnlyExitOnlyAndApproximateCaptureRemainIncompleteAndRetrospective()

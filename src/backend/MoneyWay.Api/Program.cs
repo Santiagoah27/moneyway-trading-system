@@ -11,9 +11,24 @@ builder.Services.AddSingleton<EvaluateStrategyUseCase>();
 builder.Services.AddSingleton<StrategyDefinitionCatalog>();
 builder.Services.AddSingleton<EvaluateRegisteredStrategyUseCase>();
 builder.Services.AddSingleton<ReadNasdaqHistoricalReport>();
-builder.Services.AddSingleton(_ => new LocalNasdaqExecutionEvidenceStore(
-    builder.Configuration["NasdaqExecutionEvidence:Directory"] ?? Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MoneyWay", "supervised-execution-evidence")));
+builder.Services.AddSingleton(s =>
+{
+    var localData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MoneyWay");
+    var operational = Path.Combine(localData, "supervised-execution-evidence");
+    var development = builder.Environment.IsDevelopment();
+    var directory = builder.Configuration["NasdaqExecutionEvidence:Directory"] ??
+        (development ? Path.Combine(localData, "dev", "supervised-execution-evidence") : operational);
+    var store = new LocalNasdaqExecutionEvidenceStore(directory);
+    if (development)
+    {
+        var effective = Path.GetFullPath(directory);
+        if (ContainsDirectory(operational, effective) || ContainsDirectory(effective, operational))
+            throw new InvalidOperationException("Development execution evidence must be separate from the operational default directory.");
+        s.GetRequiredService<ILogger<LocalNasdaqExecutionEvidenceStore>>()
+            .LogInformation("Development execution evidence directory: {Directory}", effective);
+    }
+    return store;
+});
 builder.Services.AddSingleton(s => new ReadNasdaqSupervisedDiagnostic(s.GetRequiredService<LocalNasdaqExecutionEvidenceStore>(),
     s.GetRequiredService<ReadNasdaqHistoricalReport>(), builder.Configuration["NasdaqHistoricalDemo:ReportPath"],
     builder.Configuration["NasdaqHistoricalDemo:ExpectedSha256"], s.GetRequiredService<ReadNasdaqHistoricalEvidencePackages>()));
@@ -51,5 +66,12 @@ app.MapStrategyEvaluationEndpoints();
 app.MapStrategyDefinitionEndpoints();
 
 app.Run();
+
+static bool ContainsDirectory(string directory, string other)
+{
+    var relative = Path.GetRelativePath(directory, other);
+    return !Path.IsPathRooted(relative) && relative != ".." &&
+        !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal);
+}
 
 public partial class Program;

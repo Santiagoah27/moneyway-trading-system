@@ -86,11 +86,9 @@ instalación documenta los lanzadores. El
 describe los contratos de entrada y salida.
 
 Antes de ejecutar desarrollo en paralelo, separa los puertos y los destinos
-de lectura y escritura de cada entorno. En particular, configura un
-`NasdaqExecutionEvidence__Directory` de desarrollo independiente. Si no se
-configura, la API usa `%LOCALAPPDATA%/MoneyWay/supervised-execution-evidence`,
-un almacén de archivos que dos instancias del mismo usuario pueden compartir.
-Mantén los recibos originales de MT5 como evidencia de solo lectura.
+de lectura y escritura de cada entorno. Para la API, sigue el
+[arranque aislado de DEV](#arranque-aislado-de-dev). Mantén los recibos
+originales de MT5 como evidencia de solo lectura.
 
 ## Prerequisites
 
@@ -113,6 +111,47 @@ Run the API at `http://localhost:5080`:
 ```powershell
 dotnet run --project src/backend/MoneyWay.Api
 ```
+
+### Arranque aislado de DEV
+
+Con la Demo desplegada en el puerto 5080, inicia la API de DEV en otro puerto:
+
+```powershell
+dotnet run --project src/backend/MoneyWay.Api --launch-profile http -- --urls http://localhost:5081
+```
+
+Los perfiles `http` y `https` establecen `Development`. Para iniciar sin
+perfil, establece `ASPNETCORE_ENVIRONMENT=Development` y asegura que
+`DOTNET_ENVIRONMENT`, si existe, sea también `Development`. Sin la
+selección de entorno, la API arranca en `Production` y las rutas de
+evidencia supervisada de DEV quedan deshabilitadas.
+
+La API en `Development` usa por defecto
+`%LOCALAPPDATA%/MoneyWay/dev/supervised-execution-evidence`. La instalación
+congelada de la Demo 1.0 usa
+`%LOCALAPPDATA%/MoneyWay/supervised-execution-evidence` al iniciar sin
+una ruta explícita. El Worker de publicaciones condicionales usa su propia
+configuración y no consume este almacén.
+
+La clave `NasdaqExecutionEvidence:Directory` admite una ruta local absoluta
+dedicada. La línea de comandos tiene prioridad sobre
+`NasdaqExecutionEvidence__Directory`, seguida por secretos locales de
+desarrollo si se configuraron, `appsettings.Development.json`,
+`appsettings.json` y el valor predeterminado. Los valores se leen como rutas
+literales, por lo que conviene expandir las variables con PowerShell al
+configurarlas. DEV rechaza una ruta que coincida con el almacén operativo por
+defecto o que sea su ancestro o descendiente. El almacén rechaza enlaces y
+junctions al acceder al disco. Para una ruta operativa personalizada, verifica
+aparte que cualquier ruta explícita de DEV sea independiente.
+
+Para ver la ruta efectiva, consulta la API de DEV con un identificador de
+sesión sintético y revisa el mensaje `Development execution evidence directory`
+en su log. La primera consulta puede crear el archivo de bloqueo en DEV.
+Compara la ruta del log con la ruta operativa y comprueba que sus directorios
+y ancestros no tengan el atributo `ReparsePoint`. Haz las comprobaciones
+de lectura y escritura con dos directorios temporales, sin enviar datos a
+la API de la Demo. Si usas el frontend de desarrollo, comprueba también
+que su URL de API apunte a DEV.
 
 Available bootstrap endpoints:
 
