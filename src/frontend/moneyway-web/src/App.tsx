@@ -179,6 +179,11 @@ function ProductHome() {
                 <a href="#nasdaq-historical-demo">
                     Abrir demo histórica Nasdaq
                 </a>
+                <p>
+                    <a href="#nasdaq-conditional-demo">
+                        Abrir demo condicional Nasdaq
+                    </a>
+                </p>
                 <p className="purpose">
                     A safe foundation for deterministic strategy evaluation and
                     evidence-backed analysis.
@@ -215,7 +220,12 @@ function ProductHome() {
                 </dl>
             </section>
             <NasdaqHistoricalDemo apiBaseUrl={apiBaseUrl} />
-            <NasdaqConditionalDemo apiBaseUrl={apiBaseUrl} />
+            <NasdaqConditionalDemo
+                apiBaseUrl={apiBaseUrl}
+                evidenceSource={
+                    import.meta.env.VITE_NASDAQ_CONDITIONAL_DEMO_EVIDENCE
+                }
+            />
             <section aria-labelledby="definitions-heading">
                 <h2 id="definitions-heading">Strategy Definitions</h2>
                 {definitionsState === "loading" && (

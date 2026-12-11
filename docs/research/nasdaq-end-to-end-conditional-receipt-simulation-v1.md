@@ -116,3 +116,32 @@ bytes on restart and reconstructs the position history from the same
 prefix when a new receipt arrives. A partial, altered or unverified
 prefix cannot replace the last valid report. The original pinned-file
 mode remains available for frozen reports.
+
+## Demo UI acceptance
+
+Open `http://localhost:5173/#nasdaq-conditional-demo` or follow **Abrir
+demo condicional Nasdaq** from the MoneyWay home page. The view checks
+the API again five seconds after each completed request.
+
+For a frozen report, run the Development API with
+`NasdaqConditionalDemo__ReportPath` set to the selected JSON and
+`NasdaqConditionalDemo__ExpectedSha256` set to its SHA-256. Keep
+`NasdaqConditionalDemo__PublicationDirectory` unset for this check.
+Run the existing React app on port 5173 with
+`VITE_NASDAQ_CONDITIONAL_DEMO_EVIDENCE=recorded` for the sealed
+December report or `synthetic` for the simulator fixtures. Set this
+before starting Vite. This frontend setting declares the source for
+the operator. The report does not carry a source classification.
+
+- December 11 · Receipt 13081, 589 receipts, M1 coverage abstention
+  for both candidates, and zero hypothetical entries.
+- Synthetic open · Entry 105, stop 94 and target 120.
+- Synthetic TP · Exit 120 and +1.3636 gross R.
+- Synthetic SL · Exit 94 and -1.0000 gross R.
+
+For the refresh check, use the existing automatic publication mode
+and append eligible discoveries from an offline copy of the observer
+journal. Keep the view open and verify that its receipt advances
+without reloading the page. With no report the view shows that nothing
+has been published. If a refresh fails after a successful read it
+identifies the displayed result as the last available report.
