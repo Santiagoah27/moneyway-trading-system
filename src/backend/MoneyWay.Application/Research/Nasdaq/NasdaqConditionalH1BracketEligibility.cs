@@ -32,7 +32,7 @@ public sealed class NasdaqConditionalH1BracketEligibility
         Evaluate(new NasdaqConditionalH1LifecycleProjectorV2().Project(request), request.H1, request.M5);
 
     internal static NasdaqConditionalH1BracketEvaluation Evaluate(NasdaqConditionalLifecycleProjectionV2 lifecycle,
-        CandleSeries h1, CandleSeries m5)
+        CandleSeries h1, CandleSeries m5, NasdaqPreparedH1Inventory? conditionalInventory = null)
     {
         if (lifecycle.State != NasdaqConditionalLifecycleState.EligibleForProtectionAndReservationEvaluation)
             return Rejected("LifecycleNotEligible");
@@ -42,9 +42,11 @@ public sealed class NasdaqConditionalH1BracketEligibility
 
         var cutoff = lifecycle.AsOfUtc;
         var stop = EvaluateStop(m5, signal, direction, lifecycle.SourceProvenance);
-        var sessions = new NasdaqSessionLiquidityCalculator().CalculateExplicitSessions(h1, lifecycle.OperatingDate, cutoff);
+        conditionalInventory?.VerifyReplay(h1, lifecycle.OperatingDate, cutoff);
+        var sessions = conditionalInventory?.Sessions ??
+            new NasdaqSessionLiquidityCalculator().CalculateExplicitSessions(h1, lifecycle.OperatingDate, cutoff);
         var takeProfit = NasdaqStructuralTakeProfitCandidate.Sessions(new(signal), direction, m5, sessions,
-            lifecycle.SourceProvenance, []);
+            lifecycle.SourceProvenance, [], conditionalClosure: conditionalInventory is not null);
         var agreement = CompareTarget(lifecycle, h1, takeProfit);
         var rejections = new List<string>();
         if (stop.Status != NasdaqStructuralProtectionStatus.Valid)

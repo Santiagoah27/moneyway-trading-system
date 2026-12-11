@@ -56,9 +56,14 @@ public sealed class CompareContextualSwingScUseCase
 
     public ContextualSwingScReport Execute(CandleSeries h1, CandleSeries m5, DateOnly day, DateTimeOffset startUtc, DateTimeOffset cutoffUtc,
         M5ResearchDataOrigin origin, string provenance, IReadOnlyList<ContextualStructuralReference>? structural = null,
-        NasdaqClosureAwareInventory? preparedInventory = null)
+        NasdaqClosureAwareInventory? preparedInventory = null) =>
+        ExecutePrepared(h1, m5, day, startUtc, cutoffUtc, origin, provenance, structural, preparedInventory?.Data);
+
+    internal ContextualSwingScReport ExecutePrepared(CandleSeries h1, CandleSeries m5, DateOnly day, DateTimeOffset startUtc,
+        DateTimeOffset cutoffUtc, M5ResearchDataOrigin origin, string provenance, IReadOnlyList<ContextualStructuralReference>? structural,
+        NasdaqPreparedH1Inventory? preparedInventory)
     {
-        var tracking = new TrackContextualLiquidityUseCase().Execute(h1, m5, day, startUtc, cutoffUtc, origin, provenance, structural, preparedInventory);
+        var tracking = new TrackContextualLiquidityUseCase().ExecutePrepared(h1, m5, day, startUtc, cutoffUtc, origin, provenance, structural, preparedInventory);
         var events = tracking.References.SelectMany(r => EventPolicies.Select(p => Select(tracking, r, p))).ToArray();
         return EvaluateSelections(tracking, m5, events);
     }

@@ -17,7 +17,9 @@ internal sealed record NasdaqProspectiveDecisionPolicy(string Version, bool Requ
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     string? LifecycleResearchVersion = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    NasdaqProspectiveFeasibilityRequest? EntryFeasibility = null);
+    NasdaqProspectiveFeasibilityRequest? EntryFeasibility = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    NasdaqConditionalClosurePolicy? ConditionalProviderClosure = null);
 
 internal sealed record NasdaqProspectiveDecisionCandle(string Timeframe, Mt5NativeTimestamp NativeOpen,
     DateTimeOffset NominalClose, DateTimeOffset? EarliestOpen, DateTimeOffset? LatestClose, DateTimeOffset AvailableBy,
@@ -66,7 +68,8 @@ internal static class NasdaqProspectiveDecisionConsumer
         Func<Mt5ReceiptCutSample, Candle?> project, int offset, decimal uncertainty, int hostBudget,
         NasdaqQualifiedWarmupTrace? warmup, NasdaqLowerTimeframeBoundaryTrace? lowerBoundary,
         NasdaqClosureAwareInventory? inventory, NasdaqLowerWarmupSnapshot? lowerWarmup,
-        DateTimeOffset effectivePreparation, string clockBasisSha256)
+        DateTimeOffset effectivePreparation, string clockBasisSha256,
+        NasdaqConditionalClosureAdmission? conditionalClosure = null)
     {
         var prefix = new List<NasdaqProspectiveDecisionCandle>();
         var radius = (double)uncertainty;
@@ -141,7 +144,7 @@ internal static class NasdaqProspectiveDecisionConsumer
         if (policy.LifecycleResearchVersion is not null)
         {
             var lifecycle = NasdaqProspectiveLifecycleResearch.Evaluate(at, date, effectivePreparation,
-                clockBasisSha256, offset, radius, byTimeframe, prefix, discoveries);
+                clockBasisSha256, offset, radius, byTimeframe, prefix, discoveries, conditionalClosure);
             return Result(lifecycle.Status, lifecycle.Reason) with { LifecycleResearch = lifecycle };
         }
         var m5 = byTimeframe.Single(series => series.Timeframe == NasdaqEvidenceCoverage.Timeframes["M5"]);

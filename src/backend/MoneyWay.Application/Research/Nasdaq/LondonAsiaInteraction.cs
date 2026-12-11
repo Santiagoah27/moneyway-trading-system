@@ -47,7 +47,11 @@ public sealed record LondonAsiaInteractionResult(DateOnly OperatingDate, string 
 public sealed class AnalyzeLondonAsiaInteractionUseCase
 {
     public LondonAsiaInteractionResult Execute(CandleSeries source, DateOnly operatingDate, DateTimeOffset cutoffUtc,
-        M5ResearchDataOrigin dataOrigin, string sourceProvenance, NasdaqClosureAwareInventory? preparedInventory = null)
+        M5ResearchDataOrigin dataOrigin, string sourceProvenance, NasdaqClosureAwareInventory? preparedInventory = null) =>
+        ExecutePrepared(source, operatingDate, cutoffUtc, dataOrigin, sourceProvenance, preparedInventory?.Data);
+
+    internal LondonAsiaInteractionResult ExecutePrepared(CandleSeries source, DateOnly operatingDate, DateTimeOffset cutoffUtc,
+        M5ResearchDataOrigin dataOrigin, string sourceProvenance, NasdaqPreparedH1Inventory? preparedInventory)
     {
         ArgumentNullException.ThrowIfNull(source);
         if (source.Timeframe != new Timeframe(1, TimeframeUnit.Hour)) throw new ArgumentException("Exact H1 required; no lower-timeframe ordering refinement.");

@@ -63,7 +63,7 @@ public sealed class NasdaqConditionalH1LifecycleProjector
         Project(request, groupSameSideTakes: false);
 
     internal NasdaqConditionalLifecycleProjection Project(NasdaqConditionalLifecycleRequest request, bool groupSameSideTakes,
-        bool reviseSweepAnchor = false, int? admittedOffsetSeconds = null)
+        bool reviseSweepAnchor = false, int? admittedOffsetSeconds = null, NasdaqPreparedH1Inventory? conditionalInventory = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(request.SourceProvenance);
         if (request.AsOfUtc.Offset != TimeSpan.Zero || request.AsOfUtc == default ||
@@ -134,7 +134,8 @@ public sealed class NasdaqConditionalH1LifecycleProjector
             return Result();
         }
 
-        var sessions = new NasdaqSessionLiquidityCalculator().CalculateExplicitSessions(request.H1, request.OperatingDate, preparation);
+        var sessions = conditionalInventory?.Sessions ??
+            new NasdaqSessionLiquidityCalculator().CalculateExplicitSessions(request.H1, request.OperatingDate, preparation);
         if (sessions.Any(session => !session.IsComplete))
             return Stop(preparation, "RequiredH1InventoryUnavailable_NoQuoteClosureWaiver");
         var london = sessions.Single(session => session.Session == "London").StartUtc;
@@ -142,15 +143,16 @@ public sealed class NasdaqConditionalH1LifecycleProjector
         var minutes = ClosedByOpen(request.M1);
         var fiveMinutes = ClosedByOpen(request.M5);
         var issue = FirstCoverageIssue(london, through, minutes, fiveMinutes);
-        if (issue is not null && issue.At <= preparation)
+        var preparedAt = conditionalInventory?.EffectiveAsOfUtc ?? preparation;
+        if (issue is not null && issue.At <= preparedAt)
             return Stop(preparation, issue.Reason);
         // Evidence at and after the first uncovered cut cannot establish or replace a sequence.
         var visible = issue is null ? through : issue.At.AddTicks(-1);
-        var contextual = new CompareContextualSwingScUseCase().Execute(request.H1, request.M5, request.OperatingDate,
-            london, visible, M5ResearchDataOrigin.RetrospectiveDocumentary, request.SourceProvenance);
+        var contextual = new CompareContextualSwingScUseCase().ExecutePrepared(request.H1, request.M5, request.OperatingDate,
+            london, visible, M5ResearchDataOrigin.RetrospectiveDocumentary, request.SourceProvenance, null, conditionalInventory);
         var tracking = contextual.Tracking;
         inventory = Array.AsReadOnly(tracking.References.Select(item => item.Reference).ToArray());
-        Record(preparation, NasdaqConditionalLifecycleState.Prepared, "CompletePreparation");
+        Record(preparedAt, NasdaqConditionalLifecycleState.Prepared, "CompletePreparation");
         if (visible < opening) return Finish();
         Record(opening, NasdaqConditionalLifecycleState.WaitingForLiquidityTake, "EntryWindowOpened");
 

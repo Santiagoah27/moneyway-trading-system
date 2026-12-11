@@ -121,8 +121,30 @@ public sealed class NasdaqProspectiveLifecycleResearchTests
         Assert.Equal(NasdaqConditionalLifecycleState.EligibleForProtectionAndReservationEvaluation, v3.NominalProjection.State);
     }
 
+    [Fact]
+    public void ConditionalInventoryReusesLifecycleAndBracketWithOnlyTheActualH1Candles()
+    {
+        var cut = At(51).AddSeconds(3);
+        var conditional = Observe(cut, omitAsiaOpening: true, useConditionalClosure: true);
+        Assert.Equal(NasdaqConditionalProviderClosure.CandidateId, conditional.CompositionId);
+        Assert.False(conditional.QualifiedProspectiveDecision);
+        Assert.False(conditional.CanonicalAdmissionPermitted);
+        Assert.DoesNotContain(conditional.Evidence, row => row.Candle is { Timeframe: "H1" } &&
+            row.Candle.NativeOpen.Raw == Preparation.AddHours(-15).ToUnixTimeSeconds() + 7200);
+        Assert.All(conditional.Lanes, lane =>
+        {
+            Assert.Equal(NasdaqConditionalLifecycleState.EligibleForProtectionAndReservationEvaluation, lane.NominalProjection!.State);
+            Assert.True(lane.Bracket!.StructurallyEligible, lane.Bracket.Blocker);
+            Assert.Equal(NasdaqBracketTargetAgreement.ExactMatch, lane.Bracket.NominalGeometry!.TargetAgreement);
+            Assert.Equal(120m, lane.Bracket.NominalGeometry.TakeProfit!.TargetPrice);
+        });
+        var control = Observe(cut, omitAsiaOpening: true);
+        Assert.All(control.Lanes, lane => Assert.Equal("RequiredH1InventoryUnavailable_NoQuoteClosureWaiver", lane.Blocker));
+    }
+
     internal static NasdaqProspectiveLifecycleReport Observe(DateTimeOffset at,
-        DateTimeOffset? delayedSupport = null, bool missingH1 = false, bool futureTargetReach = false, bool extensions = false, bool sell = false)
+        DateTimeOffset? delayedSupport = null, bool missingH1 = false, bool futureTargetReach = false, bool extensions = false, bool sell = false,
+        bool omitAsiaOpening = false, bool useConditionalClosure = false)
     {
         var london = Preparation.AddHours(-6);
         var flat = new Prices(105, 106, 104, 105);
@@ -149,15 +171,23 @@ public sealed class NasdaqProspectiveLifecycleResearchTests
         }
         if (futureTargetReach) rows[At(52)] = new(105, 120, 104, 105);
         var minutes = rows.OrderBy(row => row.Key).Select(row => CandleAt(One, row.Key, Mirror(row.Value))).ToArray();
-        var hours = Enumerable.Range(0, missingH1 ? 8 : 9).Select(index => CandleAt(Hour, london.AddHours(index - 9),
-            Mirror(index == 0 ? new(105, 130, 90, 105) : flat)))
+        var hours = Enumerable.Range(0, missingH1 ? 8 : 9).Where(index => !omitAsiaOpening || index != 0)
+            .Select(index => CandleAt(Hour, london.AddHours(index - 9),
+                Mirror(index == (omitAsiaOpening ? 1 : 0) ? new(105, 130, 90, 105) : flat)))
             .Concat(minutes.Take(360).Chunk(60).Select(chunk => Aggregate(Hour, chunk)));
         var prefix = new List<NasdaqProspectiveDecisionCandle>();
         var discoveries = new Dictionary<long, Mt5LocalReceiptLabel>();
+        var offset = useConditionalClosure ? 7200 : Offset;
         var series = new[] { Admit("H1", Hour, hours),
             Admit("M5", Five, minutes.Chunk(5).Select(chunk => Aggregate(Five, chunk))), Admit("M1", One, minutes) };
-        return NasdaqProspectiveLifecycleResearch.Evaluate(at, Date, Preparation, new string('a', 64),
-            Offset, 500, series, prefix, discoveries);
+        var effective = useConditionalClosure ? Preparation.AddSeconds(2) : Preparation;
+        var start = Preparation.AddHours(-15);
+        var closure = useConditionalClosure ? NasdaqConditionalProviderClosure.Declare(new(
+            NasdaqConditionalProviderClosure.CandidateId, Date, offset, start.ToUnixTimeSeconds() + offset,
+            start.AddHours(1).ToUnixTimeSeconds() + offset, new("fixture", new string('c', 64))), Date) : null;
+        return NasdaqProspectiveLifecycleResearch.Evaluate(at, Date, effective, new string('a', 64),
+            offset, 500, series, prefix, discoveries, closure is null ? null :
+                NasdaqConditionalProviderClosure.Inventory(closure, series[0], Date, effective, Preparation, new HashSet<DateTimeOffset>()));
 
         Prices Mirror(Prices prices) =>
             sell ? new(200 - prices.Open, 200 - prices.Low, 200 - prices.High, 200 - prices.Close) : prices;
@@ -175,7 +205,7 @@ public sealed class NasdaqProspectiveLifecycleResearchTests
                 var sequence = (long)prefix.Count + 1;
                 var sha = sequence.ToString("x64");
                 discoveries.Add(sequence, new(sequence, sha, discovery));
-                prefix.Add(new(name, new(candle.OpenTimeUtc.ToUnixTimeSeconds() + Offset, "fixture"),
+                prefix.Add(new(name, new(candle.OpenTimeUtc.ToUnixTimeSeconds() + offset, "fixture"),
                     candle.CloseTimeUtc, candle.OpenTimeUtc.AddMilliseconds(-500), candle.CloseTimeUtc.AddMilliseconds(500),
                     availableBy, sequence, sha, new string('b', 64)));
             }

@@ -64,7 +64,8 @@ internal static class NasdaqStructuralTakeProfitCandidate
     }
 
     internal static StructuralTargetEvaluation Sessions(M1RealignmentCloseReference close, M5FvgDirection direction,
-        CandleSeries m5, IReadOnlyList<NasdaqSessionReference> sessions, string provenance, IReadOnlyList<M5FvgClosure> closures)
+        CandleSeries m5, IReadOnlyList<NasdaqSessionReference> sessions, string provenance, IReadOnlyList<M5FvgClosure> closures,
+        bool conditionalClosure = false)
     {
         var kind = TargetKind(direction);
         var candidates = sessions.Select(s => Endpoint(s));
@@ -78,7 +79,8 @@ internal static class NasdaqStructuralTakeProfitCandidate
             var id = FormattableString.Invariant($"{source.Provider}/{source.Instrument}/{source.StrategyVersion}/{source.OperatingDate:yyyy-MM-dd}/{source.Session}/{kind}");
             var missing = source.MissingOpensUtc.Where(t => cutoff - t >= TimeSpan.FromHours(1)).ToArray();
             var exact = (source.SourceAuthority == "AuditedExactH1" || source.SourceTimeframe == "1h" &&
-                        source.ResearchCoveragePolicy == NasdaqClosureAwareInventory.PolicyId) &&
+                        (source.ResearchCoveragePolicy == NasdaqClosureAwareInventory.PolicyId ||
+                         conditionalClosure && source.ResearchCoveragePolicy == NasdaqPreparedH1Inventory.ConditionalClosureId)) &&
                         source.Provider == m5.ProviderId.Value && source.Instrument == m5.Symbol.Value;
             var sourcePrice = high ? source.High : source.Low;
             var extremes = high ? source.HighCandles : source.LowCandles;

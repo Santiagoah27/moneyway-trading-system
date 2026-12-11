@@ -16,19 +16,28 @@ public sealed class NasdaqClosureAwareInventory
     public string Policy => PolicyId;
     public string CandidateProfile => ProfileId;
     public string ProfileSelection => "OwnerApprovedSupervisedProspectiveResearchOnly";
-    public DateTimeOffset EffectiveAsOfUtc { get; }
-    public IReadOnlyList<NasdaqSessionReference> Sessions { get; }
-    public IReadOnlyList<NasdaqClosureAwareSlot> Slots { get; }
+    public DateTimeOffset EffectiveAsOfUtc => Data.EffectiveAsOfUtc;
+    public IReadOnlyList<NasdaqSessionReference> Sessions => Data.Sessions;
+    public IReadOnlyList<NasdaqClosureAwareSlot> Slots => Data.Slots;
+    internal NasdaqPreparedH1Inventory Data { get; }
 
-    private NasdaqClosureAwareInventory(DateTimeOffset effective, NasdaqSessionReference[] sessions, NasdaqClosureAwareSlot[] slots)
-    {
-        EffectiveAsOfUtc = effective;
-        Sessions = Array.AsReadOnly(sessions);
-        Slots = Array.AsReadOnly(slots);
-    }
+    private NasdaqClosureAwareInventory(NasdaqPreparedH1Inventory data) => Data = data;
 
     public static NasdaqClosureAwareInventory Evaluate(CandleSeries hourly, DateOnly date, DateTimeOffset effective,
-        IReadOnlyList<NasdaqCoverageInterval> quoted, IReadOnlySet<DateTimeOffset> conflictingSlots)
+        IReadOnlyList<NasdaqCoverageInterval> quoted, IReadOnlySet<DateTimeOffset> conflictingSlots) =>
+        new(NasdaqPreparedH1Inventory.Build(hourly, date, effective, quoted, conflictingSlots, PolicyId, ProfileId));
+
+    internal void VerifyReplay(CandleSeries source, DateOnly date, DateTimeOffset cutoff) => Data.VerifyReplay(source, date, cutoff);
+}
+
+/// <summary>Internal research inputs, with no admission or simulation interface.</summary>
+internal sealed record NasdaqPreparedH1Inventory(DateTimeOffset EffectiveAsOfUtc, IReadOnlyList<NasdaqSessionReference> Sessions,
+    IReadOnlyList<NasdaqClosureAwareSlot> Slots)
+{
+    internal const string ConditionalClosureId = "EXP-NQ-CONDITIONAL-PROVIDER-CLOSURE-RESEARCH-ADMISSION-V1";
+
+    internal static NasdaqPreparedH1Inventory Build(CandleSeries hourly, DateOnly date, DateTimeOffset effective,
+        IReadOnlyList<NasdaqCoverageInterval> quoted, IReadOnlySet<DateTimeOffset> conflictingSlots, string policyId, string profileId)
     {
         if (hourly.Timeframe != new Timeframe(1, TimeframeUnit.Hour)) throw new ArgumentException("Exact H1 required.", nameof(hourly));
         var windows = new NasdaqSessionLiquidityCalculator().CalculateExplicitSessions(hourly, date, effective);
@@ -38,7 +47,7 @@ public sealed class NasdaqClosureAwareInventory
             throw new ArgumentException("Ordered, disjoint UTC quote coverage within the preparation scope is required.", nameof(quoted));
         var slots = new List<NasdaqClosureAwareSlot>(15);
         var sessions = windows.Select(Window).ToArray();
-        return new(effective, sessions, [.. slots]);
+        return new(effective, Array.AsReadOnly(sessions), slots.AsReadOnly());
 
         NasdaqSessionReference Window(NasdaqSessionReference window)
         {
@@ -48,7 +57,9 @@ public sealed class NasdaqClosureAwareInventory
                 var close = open.AddHours(1);
                 var duration = quoted.Sum(interval => Math.Max(0, (Min(close, interval.EndUtc) - Max(open, interval.StartUtc)).Ticks));
                 var candle = window.SourceCandles.SingleOrDefault(row => row.OpenTimeUtc == open);
-                var coverage = duration == 0 ? "ConfirmedClosed" : duration == TimeSpan.TicksPerHour ? "FullyQuoted" : "PartiallyQuoted";
+                var coverage = policyId == ConditionalClosureId
+                    ? duration == 0 ? "HypothesizedClosed" : "StrictH1Required"
+                    : duration == 0 ? "ConfirmedClosed" : duration == TimeSpan.TicksPerHour ? "FullyQuoted" : "PartiallyQuoted";
                 var conflict = conflictingSlots.Contains(open) || (duration == 0 && candle is not null);
                 var eligible = !conflict && duration > 0 && candle is not null;
                 windowSlots.Add(new(window.Session, open, close, conflict ? "Unresolved" : coverage,
@@ -62,7 +73,7 @@ public sealed class NasdaqClosureAwareInventory
                 windowSlots.Any(slot => slot.Status == "ConflictingEvidence") ? "ConflictingCoverageEvidence" : missing.Length > 0 ?
                 "IncompleteCoverage" : eligibleCandles.Length == 0 ? "NoQuotedCandles" : "Complete";
             var (high, low, highs, lows) = NasdaqSessionLiquidityCalculator.Extremes(eligibleCandles, status == "Complete");
-            return window with { StrategyVersion = ProfileId, ResearchCoveragePolicy = PolicyId, CoverageStatus = status,
+            return window with { StrategyVersion = profileId, ResearchCoveragePolicy = policyId, CoverageStatus = status,
                 ExpectedCount = windowSlots.Count(slot => slot.Status != "OmittedClosure"), SourceCandles = Array.AsReadOnly(eligibleCandles),
                 MissingOpensUtc = Array.AsReadOnly(missing), High = high, Low = low, HighCandles = highs, LowCandles = lows };
         }

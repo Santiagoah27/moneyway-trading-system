@@ -92,14 +92,19 @@ public sealed class TrackContextualLiquidityUseCase
         "EXP-NQ-LIQ-CONTEXT-V1/" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { Day = day, category, provider, symbol, Price = price.ToString(CultureInfo.InvariantCulture), Sources = sources, provenance }))));
     public ContextualLiquidityTrackingResult Execute(CandleSeries sessionSource, CandleSeries observations, DateOnly day,
         DateTimeOffset rangeStartUtc, DateTimeOffset cutoffUtc, M5ResearchDataOrigin origin, string provenance,
-        IReadOnlyList<ContextualStructuralReference>? structural = null, NasdaqClosureAwareInventory? preparedInventory = null)
+        IReadOnlyList<ContextualStructuralReference>? structural = null, NasdaqClosureAwareInventory? preparedInventory = null) =>
+        ExecutePrepared(sessionSource, observations, day, rangeStartUtc, cutoffUtc, origin, provenance, structural, preparedInventory?.Data);
+
+    internal ContextualLiquidityTrackingResult ExecutePrepared(CandleSeries sessionSource, CandleSeries observations, DateOnly day,
+        DateTimeOffset rangeStartUtc, DateTimeOffset cutoffUtc, M5ResearchDataOrigin origin, string provenance,
+        IReadOnlyList<ContextualStructuralReference>? structural, NasdaqPreparedH1Inventory? preparedInventory)
     {
         ArgumentNullException.ThrowIfNull(sessionSource); ArgumentNullException.ThrowIfNull(observations);
         if (sessionSource.Timeframe != H1 || observations.Timeframe != M5 || sessionSource.ProviderId != observations.ProviderId || sessionSource.Symbol != observations.Symbol)
             throw new ArgumentException("Homogeneous provider/instrument with exact H1 references and M5 observations required.");
         if (rangeStartUtc.Offset != TimeSpan.Zero || cutoffUtc.Offset != TimeSpan.Zero || rangeStartUtc > cutoffUtc || rangeStartUtc.Ticks % TimeSpan.FromMinutes(5).Ticks != 0)
             throw new ArgumentException("Ordered explicit UTC research bounds and grid-aligned M5 range start required.");
-        var context = new AnalyzeLondonAsiaInteractionUseCase().Execute(sessionSource, day, cutoffUtc, origin, provenance, preparedInventory);
+        var context = new AnalyzeLondonAsiaInteractionUseCase().ExecutePrepared(sessionSource, day, cutoffUtc, origin, provenance, preparedInventory);
         var prep = context.London.EndUtc; var opening = prep.AddMinutes(30);
         if (rangeStartUtc < context.London.StartUtc || cutoffUtc > prep.AddDays(1)) throw new ArgumentException("Bounded operating-day experiment starts no earlier than London; no implicit trading-window cutoff.");
         var inventory = new List<ContextualLiquidityReference>(); var unavailable = new List<string>();

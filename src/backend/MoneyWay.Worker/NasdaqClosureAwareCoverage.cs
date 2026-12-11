@@ -54,6 +54,11 @@ internal static class NasdaqClosureAwareCoverage
 
     internal static IReadOnlySet<DateTimeOffset> FindConflicts(NasdaqClosureAwareTrace schedule, Mt5ReceiptCutReport cut,
         IReadOnlyDictionary<long, Mt5LocalReceiptLabel> discoveries, DateTimeOffset start, DateTimeOffset end,
+        DateTimeOffset effective, DateTimeOffset supportStart, double liveRadius, int offset, int hostBudget) =>
+        FindConflicts(schedule.QuotedUtc, cut, discoveries, start, end, effective, supportStart, liveRadius, offset, hostBudget);
+
+    internal static IReadOnlySet<DateTimeOffset> FindConflicts(IReadOnlyList<NasdaqCoverageInterval> quoted, Mt5ReceiptCutReport cut,
+        IReadOnlyDictionary<long, Mt5LocalReceiptLabel> discoveries, DateTimeOffset start, DateTimeOffset end,
         DateTimeOffset effective, DateTimeOffset supportStart, double liveRadius, int offset, int hostBudget)
     {
         var conflicting = new HashSet<DateTimeOffset>();
@@ -63,16 +68,16 @@ internal static class NasdaqClosureAwareCoverage
             var opens = frame.Select(sample => DateTimeOffset.FromUnixTimeSeconds(sample.OpenTimeNative.Raw - offset))
                 .Where(open => open < end && open + period > start).Order().ToArray();
             foreach (var open in opens)
-                if (QuotedTicks(open, open + period, schedule.QuotedUtc) == 0 ||
+                if (QuotedTicks(open, open + period, quoted) == 0 ||
                     frame.Key == "H1" && (open - start).Ticks % period.Ticks != 0)
                     Mark(open, open + period);
 
             // A lower-frame gap is known only when both neighboring closed samples were observable at this cut.
             if (frame.Key is "M1" or "M5")
                 foreach (var (left, right) in opens.Zip(opens.Skip(1)))
-                    if (left + period < right && QuotedTicks(left + period, right, schedule.QuotedUtc) > 0)
-                        foreach (var quoted in schedule.QuotedUtc)
-                            Mark(Max(left + period, quoted.StartUtc), Min(right, quoted.EndUtc));
+                    if (left + period < right && QuotedTicks(left + period, right, quoted) > 0)
+                        foreach (var interval in quoted)
+                            Mark(Max(left + period, interval.StartUtc), Min(right, interval.EndUtc));
         }
         return conflicting;
 

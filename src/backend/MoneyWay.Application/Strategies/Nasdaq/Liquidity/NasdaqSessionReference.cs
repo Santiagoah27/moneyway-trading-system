@@ -14,6 +14,7 @@ public sealed record NasdaqSessionReference(string StrategyVersion, DateOnly Ope
     public bool IsComplete => CoverageStatus == "Complete";
     public DateTimeOffset? AvailableAtUtc => IsComplete ? EvaluatedAtUtc : null;
     public string AvailabilityMeaning => "Observable in supplied replay/source prefix; not authenticated provider publication";
-    public string SourceAuthority => ResearchCoveragePolicy is not null ? "ResearchQualifiedExactH1" :
+    public string SourceAuthority => ResearchCoveragePolicy == MoneyWay.Application.Research.Nasdaq.NasdaqPreparedH1Inventory.ConditionalClosureId
+        ? "ConditionalProviderClosureResearch" : ResearchCoveragePolicy is not null ? "ResearchQualifiedExactH1" :
         SourceTimeframe == "1h" ? "AuditedExactH1" : "ExplicitNonAuthoritativeComparison";
 }

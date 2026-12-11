@@ -296,6 +296,11 @@ public sealed class Mt5CausalAvailabilityCommand
             throw new ArgumentException("The prospective decision consumer requires a causal policy and a replay decision cutoff.");
         if (request.DecisionConsumer is { LifecycleResearchVersion: not null, Entry: not null })
             throw new ArgumentException("Prospective lifecycle research does not admit entry policies.");
+        if (request.DecisionConsumer is { ConditionalProviderClosure: not null } closureDecision &&
+            (closureDecision.LifecycleResearchVersion != NasdaqProspectiveLifecycleResearch.CandidateId ||
+                closureDecision is { EntryFeasibility: not null } or { Entry: not null } or { Quote: not null } ||
+                request.EffectivePreparation?.ClosureAwareCoverage is not null))
+            throw new ArgumentException("Conditional provider closure requires an isolated lifecycle research request.");
         if (replayDecision is { } at && (request.CausalPolicy is not null || lifecycleResearch))
         {
             if (request.CausalPolicy is null)
@@ -503,7 +508,34 @@ public sealed class Mt5CausalAvailabilityCommand
             ? ReadClosureManifest(closurePin) : null;
         var lowerWarmup = grid is not null && request.EffectivePreparation?.LowerTimeframeWarmup?.Manifest is { } lowerPin
             ? ReadLowerWarmup(lowerPin) : null;
-        return NasdaqCausalPreparationReplay.Evaluate(at, request, shadow, journal, points, clockOnly, grid, snapshot, closure, lowerWarmup);
+        var hypothesis = request.DecisionConsumer?.ConditionalProviderClosure;
+        var quotes = hypothesis is null ? null : ReadClosureResearchEvidence(hypothesis);
+        return NasdaqCausalPreparationReplay.Evaluate(at, request, shadow, journal, points, clockOnly, grid, snapshot, closure, lowerWarmup,
+            quotes, hypothesis is null ? null : batch);
+    }
+
+    private static IReadOnlyList<Mt5ExecutionCapture>? ReadClosureResearchEvidence(NasdaqConditionalClosurePolicy policy)
+    {
+        if (policy.Provenance is null || policy.Quotes is { Length: > 16 }) return null;
+        try
+        {
+            _ = NasdaqEvidenceSources.ReadPinned(policy.Provenance.Path, policy.Provenance.Sha256);
+            var captures = new List<Mt5ExecutionCapture>();
+            foreach (var pin in policy.Quotes ?? [])
+            {
+                if (pin is not { Evidence: not null, Response: not null }) return null;
+                var evidence = Mt5CorrelatedExecutionEvidence.Read(
+                    NasdaqEvidenceSources.ReadPinned(pin.Evidence.Path, pin.Evidence.Sha256), pin.Evidence.Sha256,
+                    NasdaqEvidenceSources.ReadPinned(pin.Response.Path, pin.Response.Sha256), pin.Response.Sha256);
+                if (evidence.CaptureDiagnostic is not { Capture: { } capture }) return null;
+                captures.Add(capture);
+            }
+            return captures.AsReadOnly();
+        }
+        catch (Exception error) when (error is IOException or ArgumentException or InvalidOperationException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     internal static NasdaqLowerWarmupInput? ReadLowerWarmup(NasdaqEvidenceFile pin)

@@ -34,6 +34,8 @@ internal sealed record NasdaqProspectiveLifecycleReport(string Status, string? R
     public bool QualifiedProspectiveDecision => false;
     public bool CanonicalAdmissionPermitted => false;
     public bool OperationalSignal => false;
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? CompositionId { get; init; }
 }
 
 internal static class NasdaqProspectiveLifecycleResearch
@@ -42,12 +44,15 @@ internal static class NasdaqProspectiveLifecycleResearch
 
     internal static NasdaqProspectiveLifecycleReport Evaluate(DateTimeOffset at, DateOnly date, DateTimeOffset effective,
         string clockBasisSha256, int offset, double radius, IReadOnlyList<CandleSeries> series,
-        IReadOnlyList<NasdaqProspectiveDecisionCandle> prefix, IReadOnlyDictionary<long, Mt5LocalReceiptLabel> discoveries)
+        IReadOnlyList<NasdaqProspectiveDecisionCandle> prefix, IReadOnlyDictionary<long, Mt5LocalReceiptLabel> discoveries,
+        NasdaqConditionalClosureAdmission? conditionalClosure = null)
     {
+        var conditionalInventory = conditionalClosure?.Inventory;
         var evidence = new List<NasdaqProspectiveLifecycleCandle>();
         NasdaqProspectiveLifecycleLane[] lanes = [];
         NasdaqProspectiveLifecycleReport Report(string status, string? reason) =>
-            new(status, reason, at, effective, clockBasisSha256, offset, radius, evidence.ToArray(), lanes);
+            new(status, reason, at, effective, clockBasisSha256, offset, radius, evidence.ToArray(), lanes)
+            { CompositionId = conditionalInventory is null ? null : NasdaqConditionalProviderClosure.CandidateId };
 
         foreach (var bar in prefix.Where(bar => bar.Timeframe is "H1" or "M5" or "M1"))
         {
@@ -60,7 +65,9 @@ internal static class NasdaqProspectiveLifecycleResearch
         var h1 = Series("H1");
         var m5 = Series("M5");
         var m1 = Series("M1");
-        var request = new NasdaqConditionalLifecycleRequest(date, at, h1, m5, m1, CandidateId + "/" + clockBasisSha256);
+        var provenance = conditionalClosure is null ? CandidateId + "/" + clockBasisSha256 :
+            NasdaqConditionalProviderClosure.CandidateId + "/" + conditionalClosure.Trace.ProvenanceSha256 + "/" + clockBasisSha256;
+        var request = new NasdaqConditionalLifecycleRequest(date, at, h1, m5, m1, provenance);
         var byClose = evidence.ToDictionary(item => (item.Candle.Timeframe, item.Candle.NominalClose));
         // A recovered slot can delay the availability of all dependent transitions.
         var frontier = effective;
@@ -80,7 +87,7 @@ internal static class NasdaqProspectiveLifecycleResearch
 
         NasdaqConditionalLifecycleProjectionV2 Project(NasdaqConditionalLifecycleRequest input, bool revisions) =>
             (NasdaqConditionalLifecycleProjectionV2)new NasdaqConditionalH1LifecycleProjector().Project(input,
-                groupSameSideTakes: true, reviseSweepAnchor: revisions, admittedOffsetSeconds: offset);
+                groupSameSideTakes: true, reviseSweepAnchor: revisions, admittedOffsetSeconds: offset, conditionalInventory: conditionalInventory);
 
         NasdaqProspectiveLifecycleLane Review(NasdaqConditionalLifecycleProjectionV2 projection, bool revisions)
         {
@@ -139,7 +146,7 @@ internal static class NasdaqProspectiveLifecycleResearch
                 signalProjection.Realignment?.Id != projection.Realignment.Id ||
                 signalProjection.Trigger?.MarketEventId != projection.Trigger?.MarketEventId)
                 return new(at, signalAvailableBy, null, "ExactReceiptBoundLifecycleRealignmentUnavailable");
-            var bracket = NasdaqConditionalH1BracketEligibility.Evaluate(signalProjection, exact.H1, exact.M5);
+            var bracket = NasdaqConditionalH1BracketEligibility.Evaluate(signalProjection, exact.H1, exact.M5, conditionalInventory);
             var blocker = bracket.BracketEligible
                 ? NasdaqSessionAttemptReservationV2.CheckStop(bracket.StopLoss?.Selected,
                     projection.Direction == M5FvgDirection.Bullish, signalCut, m5, at)

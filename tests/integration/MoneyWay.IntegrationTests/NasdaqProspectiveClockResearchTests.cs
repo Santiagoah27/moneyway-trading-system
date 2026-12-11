@@ -492,6 +492,8 @@ public sealed class NasdaqProspectiveClockResearchTests
             DecisionConsumer = closureRequest.DecisionConsumer! with { RequireContinuationFvg = true }
         }, witness: reviewed, snapshot: noFirstHour, samples: lower, closureManifest: manifest).Reason);
         Assert.Equal("OmittedClosure", closure.ClosureAwareInventory!.Slots[0].Status);
+        Assert.Equal("ConfirmedClosed", closure.ClosureAwareInventory.Slots[0].Coverage);
+        Assert.Null(closure.ConditionalProviderClosure);
         Assert.Equal("PartiallyQuoted", closure.ClosureAwareInventory.Slots[1].Coverage);
         Assert.Equal("ClosureAwareH1InventoryUnavailable", Closure(snapshot: record).Reason);
         Assert.Equal("AsiaLondonWarmupOrBoundaryUnavailable", Evaluate(at: downstream, configuration: configured,
@@ -526,6 +528,53 @@ public sealed class NasdaqProspectiveClockResearchTests
         Assert.Equal("ClosureAwareH1InventoryUnavailable", Closure(samples: [earlyM1, laterM1, .. lower]).Reason);
         Assert.Equal(JsonSerializer.Serialize(closure), JsonSerializer.Serialize(Closure(samples:
             [.. lower, Sample("M1", asia, journal[^1].Receipt)])));
+
+        var hypothesis = new NasdaqConditionalClosurePolicy(NasdaqConditionalProviderClosure.CandidateId,
+            seed.DeclaredDevelopmentDate, 7200, Native(asia), Native(asia.AddHours(1)), file);
+        var conditionalRequest = configured with
+        {
+            DecisionConsumer = configured.DecisionConsumer! with
+            {
+                LifecycleResearchVersion = NasdaqProspectiveLifecycleResearch.CandidateId,
+                ConditionalProviderClosure = hypothesis
+            }
+        };
+        var conditional = Conditional();
+        Assert.Equal("ResearchDecisionEvaluated", conditional.Status);
+        var conditionalTrace = Assert.IsType<NasdaqConditionalClosureTrace>(conditional.ConditionalProviderClosure);
+        Assert.False(conditionalTrace.VerifiedQuoteClosure);
+        Assert.False(conditionalTrace.QualifiedAdmissionPermitted);
+        Assert.Null(conditional.ClosureSchedule);
+        Assert.Null(conditional.ClosureAwareInventory);
+        Assert.Equal(new[] { 8, 6 }, conditional.H1Sessions.Select(session => session.SourceCandles.Count));
+        Assert.Single(conditionalTrace.Slots!, slot => slot is { Coverage: "HypothesizedClosed", Candle: null });
+        Assert.Equal(NasdaqConditionalProviderClosure.CandidateId, conditional.DecisionConsumer!.LifecycleResearch!.CompositionId);
+        Assert.Empty(conditional.DecisionConsumer.Arms);
+        Assert.Equal(JsonSerializer.Serialize(conditional), JsonSerializer.Serialize(Conditional()));
+        Assert.Equal("InvalidConditionalProviderClosurePolicy", Conditional(config: closureRequest with
+            { DecisionConsumer = conditionalRequest.DecisionConsumer }).Reason);
+        Assert.Equal("InvalidConditionalProviderClosurePolicy", Conditional(config: conditionalRequest with
+        {
+            DecisionConsumer = conditionalRequest.DecisionConsumer with { ConditionalProviderClosure = hypothesis with { NativeMinusUtcSeconds = 10800 } }
+        }).Reason);
+        Assert.Equal("ConditionalClosureRequiredH1InventoryUnavailable", Conditional(snapshot: missingReopen).Reason);
+        Assert.Equal("ConditionalClosureRequiredH1InventoryUnavailable", Conditional(samples: [earlyM1, laterM1, .. lower]).Reason);
+        Assert.Equal("LowerTimeframeAvailabilityGapOrAmbiguousBoundary", Conditional(samples: lower[1..]).Reason);
+        Assert.Equal("CollectorClockOrRunDiscontinuity", Conditional(notices:
+            [new(capture.Sequence, "acquisition_interrupted_or_connection_unconfirmed")]).Reason);
+        Assert.Equal("HypothesizedClosureContradictedByCandle", Conditional(samples:
+            [.. lower, Sample("M1", asia, journal[^1].Receipt)]).Reason);
+        Assert.Equal("HypothesizedClosureContradictedByCandle", Conditional(snapshot: record).Reason);
+        Assert.Equal(JsonSerializer.Serialize(conditional), JsonSerializer.Serialize(Conditional(samples:
+            [.. lower, Sample("M1", asia, futureReceipt)])));
+        var tick = NasdaqProspectiveEntryTests.Quote(downstream, null).Evidence.CaptureDiagnostic.Capture! with
+        {
+            NativeQuoteTimeMs = Native(asia) * 1000,
+            ReceiptHostUtcCandidate = downstream.AddSeconds(-1)
+        };
+        Assert.Equal("HypothesizedClosureContradictedByQuote", Conditional(quotes: [tick]).Reason);
+        Assert.Equal(JsonSerializer.Serialize(conditional), JsonSerializer.Serialize(Conditional(quotes:
+            [tick with { ReceiptHostUtcCandidate = downstream.AddSeconds(1) }])));
 
         var morningFirst = nominal.AddMinutes(-15);
         var morningSecond = nominal.AddMinutes(-10);
@@ -606,6 +655,10 @@ public sealed class NasdaqProspectiveClockResearchTests
             Mt5ReceiptRecord? snapshot = null, Mt5ReceiptCutSample[]? samples = null) =>
             Evaluate(at: downstream, configuration: closureRequest, witness: reviewed, snapshot: snapshot ?? noFirstHour,
                 samples: samples ?? lower, closureManifest: input ?? manifest);
+        NasdaqCausalPreparationResult Conditional(NasdaqResearchClockRequest? config = null, Mt5ReceiptRecord? snapshot = null,
+            Mt5ReceiptCutSample[]? samples = null, Mt5ExecutionCapture[]? quotes = null, Mt5ReceiptCutNotice[]? notices = null) =>
+            Evaluate(at: downstream, configuration: config ?? conditionalRequest, witness: reviewed, snapshot: snapshot ?? noFirstHour,
+                samples: samples ?? lower, quotes: quotes ?? [], notices: notices);
         static NasdaqScheduleWindow Market(DateTimeOffset start, DateTimeOffset end) =>
             new(start.ToOffset(TimeSpan.FromHours(-5)), end.ToOffset(TimeSpan.FromHours(-5)));
 
@@ -616,7 +669,8 @@ public sealed class NasdaqProspectiveClockResearchTests
         NasdaqCausalPreparationResult Evaluate(DateTimeOffset? at = null, NasdaqResearchClockRequest? configuration = null,
             NasdaqPreparationNativeGrid? witness = null, Mt5ReceiptRecord? snapshot = null, Mt5ReceiptCutSample[]? samples = null,
             NasdaqClosureAwareManifest? closureManifest = null, NasdaqLowerWarmupInput? lowerInput = null,
-            NasdaqResearchClockLabel[]? clockJournal = null, NasdaqResearchClockPoint[]? clockPoints = null)
+            NasdaqResearchClockLabel[]? clockJournal = null, NasdaqResearchClockPoint[]? clockPoints = null,
+            Mt5ExecutionCapture[]? quotes = null, Mt5ReceiptCutNotice[]? notices = null)
         {
             var decision = at ?? effective;
             var observed = (clockJournal ?? journal).Where(label => label.Receipt.ObservedAtHostUtcCandidate <= decision).ToArray();
@@ -625,9 +679,10 @@ public sealed class NasdaqProspectiveClockResearchTests
             return NasdaqCausalPreparationReplay.Evaluate(decision, configuration ?? request, seed with
             {
                 Boundary = cut, DiscoveryPrefix = observed.Select(label => label.Receipt).ToArray(),
-                Evidence = evidence with { Boundary = cut, CutLocalReceiptClockLabel = last.ObservedAtHostUtcCandidate, Samples = samples ?? [] }
+                Evidence = evidence with { Boundary = cut, CutLocalReceiptClockLabel = last.ObservedAtHostUtcCandidate,
+                    Samples = samples ?? [], Notices = notices ?? evidence.Notices }
             }, clockJournal ?? journal, clockPoints ?? points, nativeGrid: witness ?? grid, warmupSnapshot: snapshot ?? record,
-                closureManifest: closureManifest, lowerWarmupInput: lowerInput);
+                closureManifest: closureManifest, lowerWarmupInput: lowerInput, closureQuotes: quotes);
         }
         Mt5ReceiptRecord Replace(Mt5NativeFrame frame) => record with { Observation = acquisition with { Timeframes = [frame, h4] } };
         Mt5NativeFrame Frame(string name, int hours, int historical) => new(name, hours * 3600, historical + 1,
