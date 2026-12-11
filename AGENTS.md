@@ -82,6 +82,33 @@ y usar resultados preliminares para autorizar operaciones.
 
 # Development behavior
 
+## Git and release governance
+
+- Trabajar en `dev` por defecto, incluidas las tareas rutinarias de Codex.
+  Antes de implementar, comprobar la rama, su relación con el remoto y que
+  el árbol esté limpio. Si hay cambios ajenos, preservarlos y resolver el
+  punto de partida antes de editar.
+- Reservar `main` para releases estables, validadas y aprobadas por una
+  persona. Usar `feature/*` cuando convenga aislar trabajo que se integrará
+  en `dev`. Usar `hotfix/*` para defectos críticos de una release desplegada,
+  desde su base estable verificada, y reconciliar el arreglo con `main` y
+  `dev`.
+- Aplicar una funcionalidad lógica, un commit y un push. Revisar el diff
+  completo y pasar las validaciones aplicables antes de confirmar y publicar.
+  Requerir aprobación humana explícita antes de promover cambios a `main`.
+- Usar tags de release anotados e inmutables, vinculados al commit exacto
+  de la release. Un push o merge por sí solo nunca autoriza ni dispara un
+  despliegue ni activa una estrategia candidata. Las versiones `ACTIVE`
+  son inmutables.
+- Desplegar de forma controlada fuera de la ventana estratégica aplicable.
+  Si quedan posiciones simuladas abiertas, aplazar el despliegue salvo que
+  exista un procedimiento seguro aprobado explícitamente.
+
+Consultar el [flujo de desarrollo y releases](README.md#flujo-de-desarrollo-y-releases)
+para los controles operativos y la evidencia de la Demo 1.0.
+
+## Implementation
+
 Antes de modificar código:
 
 - Inspeccionar los archivos relevantes.
