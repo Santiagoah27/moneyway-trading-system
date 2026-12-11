@@ -35,6 +35,7 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
     app.UseCors("DevelopmentFrontend");
     app.MapNasdaqHistoricalDemoEndpoints();
+    app.MapNasdaqConditionalDemoEndpoints();
     app.MapNasdaqReceiptCutEndpoints();
     app.MapNasdaqExecutionEvidenceEndpoints();
     app.MapNasdaqHistoricalPackageEndpoints();

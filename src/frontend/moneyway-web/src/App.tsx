@@ -5,6 +5,7 @@ import type { StrategyDefinition } from "./types/strategyDefinitions";
 import type { SystemStatus } from "./types/system";
 import "./App.css";
 import { NasdaqHistoricalDemo } from "./NasdaqHistoricalDemo";
+import { NasdaqConditionalDemo } from "./NasdaqConditionalDemo";
 import { StrategyLab } from "./research/StrategyLab";
 import { BlindReview } from "./research/blind/BlindReview";
 const ContextualResearch = lazy(() =>
@@ -214,6 +215,7 @@ function ProductHome() {
                 </dl>
             </section>
             <NasdaqHistoricalDemo apiBaseUrl={apiBaseUrl} />
+            <NasdaqConditionalDemo apiBaseUrl={apiBaseUrl} />
             <section aria-labelledby="definitions-heading">
                 <h2 id="definitions-heading">Strategy Definitions</h2>
                 {definitionsState === "loading" && (

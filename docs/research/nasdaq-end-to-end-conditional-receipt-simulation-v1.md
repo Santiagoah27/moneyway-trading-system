@@ -49,3 +49,21 @@ Both candidates model one entry at 105, with a stop at 94 and a target
 at 120. The fixture resolves the target for 15/11 gross R and also
 checks delayed signal discovery, missing support and early observation
 cutoffs.
+
+## Demo receipt progression
+
+Use the same manifest and receipt pins with `--view conditional-demo`.
+This consumes the existing observer's verified discoveries in receipt
+order and evaluates each cut from effective preparation onward. The
+report records strategy, reservation, open position and terminal changes.
+The first modeled position is carried through later cuts via the existing
+OHLC exit evaluator. Terminal outcomes and the single-attempt rule remain
+fixed for each candidate and session during deterministic replay.
+
+Persist the report to a new file with `--report`. In the Development API
+set `NasdaqConditionalDemo__ReportPath` to that file and
+`NasdaqConditionalDemo__ExpectedSha256` to the printed report digest.
+The existing web interface displays that pinned report. A newly sealed
+prefix can be replayed and published as a separate report without
+altering old snapshots or launching the collector or observer. The Demo
+can use the sealed December 11 journal and the synthetic position tests.

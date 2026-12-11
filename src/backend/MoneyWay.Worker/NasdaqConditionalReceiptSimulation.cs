@@ -33,7 +33,8 @@ internal static class NasdaqConditionalReceiptSimulation
 
     internal static NasdaqConditionalReceiptSimulationReport Evaluate(NasdaqConditionalReceiptSimulationRequest request,
         Mt5ReceiptCutReport cut, IReadOnlyList<Mt5LocalReceiptLabel> journal, DateOnly date, Mt5ReceiptBatch batch,
-        IReadOnlyList<Mt5ExecutionCapture> quotes)
+        IReadOnlyList<Mt5ExecutionCapture> quotes,
+        IReadOnlyDictionary<string, NasdaqConditionalReceiptSimulationLane>? previous = null)
     {
         var at = request.ObservedThroughHostUtcCandidate;
         var effective = request.Preparation.AsOfUtc;
@@ -116,12 +117,13 @@ internal static class NasdaqConditionalReceiptSimulation
         closure = closure with { Slots = inventory.Inventory.Slots };
         if (inventory.Inventory.Sessions.Any(session => !session.IsComplete))
             return Report("ConditionalClosureRequiredH1InventoryUnavailable", evidence.ToArray());
-        return Report(null, evidence.ToArray(), Simulate(date, at, effective, end, inventory, streams, evidence, discoveries));
+        return Report(null, evidence.ToArray(), Simulate(date, at, effective, end, inventory, streams, evidence, discoveries, previous));
     }
 
     internal static NasdaqConditionalReceiptSimulationLane[] Simulate(DateOnly date, DateTimeOffset frontier, DateTimeOffset effective,
         DateTimeOffset entryEnd, NasdaqConditionalClosureAdmission closure, IReadOnlyList<CandleSeries> streams,
-        IReadOnlyList<NasdaqProspectiveDecisionCandle> evidence, IReadOnlyDictionary<long, Mt5LocalReceiptLabel> discoveries)
+        IReadOnlyList<NasdaqProspectiveDecisionCandle> evidence, IReadOnlyDictionary<long, Mt5LocalReceiptLabel> discoveries,
+        IReadOnlyDictionary<string, NasdaqConditionalReceiptSimulationLane>? previous = null)
     {
         var decisionCut = frontier < entryEnd ? frontier : entryEnd;
         var decisionEvidence = evidence.Where(item => item.AvailableBy <= decisionCut).ToArray();
@@ -139,8 +141,21 @@ internal static class NasdaqConditionalReceiptSimulation
 
         NasdaqConditionalReceiptSimulationLane EvaluateLane(NasdaqProspectiveLifecycleLane lane)
         {
+            var prior = previous?.GetValueOrDefault(lane.CandidateId);
+            if (prior?.Simulation is { ReservedAtUtc: not null, Outcome: { } carried } reserved)
+            {
+                if (carried.Status != NasdaqResearchTradeStatus.Incomplete)
+                    return prior with { Lifecycle = lane };
+                if (carried.EntryUtc.HasValue)
+                {
+                    var closed = NasdaqResearchTradeSimulation.ReadClosedMinutes(Frame("M1", streams), frontier);
+                    var outcome = NasdaqResearchTradeSimulation.ResolveOutcome(carried, frontier, closed);
+                    return new(lane, reserved with { Outcome = outcome }, ObservedBy(outcome, prior.OutcomeObservedByHostUtcCandidate ?? frontier));
+                }
+            }
             var signal = lane.Steps.SingleOrDefault(step => step.NominalTransition.Reason == "FirstEligibleRealignmentObserved");
-            if (signal is null || lane.NominalProjection is null) return new(lane, null, null);
+            if (signal is null || lane.NominalProjection is null)
+                return prior is null ? new(lane, null, null) : prior with { Lifecycle = lane };
             var request = new NasdaqConditionalLifecycleRequest(date, frontier,
                 Frame("H1", decisionStreams), Frame("M5", decisionStreams), Frame("M1", streams), lane.NominalProjection.SourceProvenance);
             var result = NasdaqConditionalH1TradeSimulationV2.Evaluate(request,
@@ -149,14 +164,11 @@ internal static class NasdaqConditionalReceiptSimulation
                     lane.CandidateId == NasdaqConditionalH1LifecycleProjectorV3.CandidateId,
                     closure.Trace.NativeMinusUtcSeconds, closure.Inventory),
                 closure.Inventory, time => time == signal.NominalTransition.AtUtc, EntryBlock);
-            var outcome = result.Outcome;
-            var lastEvidence = outcome?.ExitEvidenceCloseUtc ?? outcome?.EntryEvidenceCloseUtc;
-            var observedBy = outcome?.EntryUtc is { } entry && lastEvidence is { } last &&
-                outcome.Status != NasdaqResearchTradeStatus.Incomplete
-                ? minutes.Values.Where(bar => bar.NominalClose > entry && bar.NominalClose <= last)
-                    .Select(bar => bar.AvailableBy).Append(signal.PrefixAvailableByUtc).Max()
-                : outcome is null ? (DateTimeOffset?)null : frontier;
-            return new(lane, result, observedBy);
+            if (prior?.Simulation is { ReservedAtUtc: not null } previousAttempt &&
+                (previousAttempt.ReservedAtUtc != result.ReservedAtUtc ||
+                 previousAttempt.Outcome?.RealignmentId != result.Outcome?.RealignmentId))
+                return prior with { Lifecycle = lane };
+            return new(lane, result, ObservedBy(result.Outcome, signal.PrefixAvailableByUtc));
 
             string? EntryBlock(DateTimeOffset _, DateTimeOffset entryAt)
             {
@@ -170,6 +182,13 @@ internal static class NasdaqConditionalReceiptSimulation
                 return null;
             }
         }
+
+        DateTimeOffset? ObservedBy(NasdaqResearchSimulationOutcome? outcome, DateTimeOffset earliest) =>
+            outcome?.EntryUtc is { } entry && (outcome.ExitEvidenceCloseUtc ?? outcome.EntryEvidenceCloseUtc) is { } last &&
+            outcome.Status != NasdaqResearchTradeStatus.Incomplete
+                ? minutes.Values.Where(bar => bar.NominalClose > entry && bar.NominalClose <= last)
+                    .Select(bar => bar.AvailableBy).Append(earliest).Max()
+                : outcome is null ? null : frontier;
 
         static CandleSeries Frame(string name, IReadOnlyList<CandleSeries> source) =>
             source.Single(series => series.Timeframe == NasdaqEvidenceCoverage.Timeframes[name]);

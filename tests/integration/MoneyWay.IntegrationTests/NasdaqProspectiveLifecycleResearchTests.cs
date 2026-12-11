@@ -176,10 +176,45 @@ public sealed class NasdaqProspectiveLifecycleResearchTests
                 Assert.Equal("EntryMinuteUnavailable", lane.Simulation!.Outcome!.Reason)));
     }
 
+    [Fact]
+    public void DemoCarriesOpenPositionsThroughTakeProfitAndStopLoss()
+    {
+        foreach (var stop in new[] { false, true })
+        {
+            var current = new Dictionary<string, NasdaqConditionalReceiptSimulationLane>();
+            Observe(At(53).AddSeconds(3), omitAsiaOpening: true, useConditionalClosure: true,
+                simulation: lanes =>
+                {
+                    Assert.All(lanes, lane =>
+                    {
+                        Assert.Equal(At(52), lane.Simulation!.Outcome!.EntryUtc);
+                        Assert.Equal(NasdaqResearchTradeStatus.Incomplete, lane.Simulation.Outcome.Status);
+                        current.Add(lane.Lifecycle.CandidateId, lane);
+                    });
+                });
+            var status = stop ? NasdaqResearchTradeStatus.StopLoss : NasdaqResearchTradeStatus.TakeProfit;
+            Observe(At(55).AddSeconds(3), omitAsiaOpening: true, useConditionalClosure: true, targetMinute: 54,
+                stopOutcome: stop, previous: current, simulation: lanes => Assert.All(lanes, lane =>
+                {
+                    var outcome = lane.Simulation!.Outcome!;
+                    Assert.Equal(At(52), outcome.EntryUtc);
+                    Assert.Equal(status, outcome.Status);
+                    Assert.Equal(At(55), outcome.ExitEvidenceCloseUtc);
+                    Assert.Equal(stop ? -1m : 15m / 11m, outcome.GrossR);
+                    current[lane.Lifecycle.CandidateId] = lane;
+                }));
+            Observe(At(56).AddSeconds(3), omitAsiaOpening: true, useConditionalClosure: true,
+                targetMinute: 54, stopOutcome: stop, previous: current, simulation: lanes => Assert.All(lanes, lane =>
+                    Assert.Equal(current[lane.Lifecycle.CandidateId].Simulation, lane.Simulation)));
+        }
+    }
+
     internal static NasdaqProspectiveLifecycleReport Observe(DateTimeOffset at,
         DateTimeOffset? delayedSupport = null, bool missingH1 = false, bool futureTargetReach = false, bool extensions = false, bool sell = false,
         bool omitAsiaOpening = false, bool useConditionalClosure = false,
-        Action<NasdaqConditionalReceiptSimulationLane[]>? simulation = null, DateTimeOffset? delayedSignal = null)
+        Action<NasdaqConditionalReceiptSimulationLane[]>? simulation = null, DateTimeOffset? delayedSignal = null,
+        IReadOnlyDictionary<string, NasdaqConditionalReceiptSimulationLane>? previous = null, int? targetMinute = null,
+        bool stopOutcome = false)
     {
         var london = Preparation.AddHours(-6);
         var flat = new Prices(105, 106, 104, 105);
@@ -204,6 +239,8 @@ public sealed class NasdaqProspectiveLifecycleResearchTests
             rows[At(50)] = new(104, 105, 101, 102);
             rows[At(51)] = new(102, 107, 102, 106);
         }
+        if (targetMinute is { } exitMinute)
+            rows[At(exitMinute)] = stopOutcome ? new(105, 106, 94, 105) : new(105, 120, 104, 105);
         if (futureTargetReach) rows[At(52)] = new(105, 120, 104, 105);
         var minutes = rows.OrderBy(row => row.Key).Select(row => CandleAt(One, row.Key, Mirror(row.Value))).ToArray();
         var hours = Enumerable.Range(0, missingH1 ? 8 : 9).Where(index => !omitAsiaOpening || index != 0)
@@ -223,7 +260,7 @@ public sealed class NasdaqProspectiveLifecycleResearchTests
         var admission = closure is null ? null :
             NasdaqConditionalProviderClosure.Inventory(closure, series[0], Date, effective, Preparation, new HashSet<DateTimeOffset>());
         simulation?.Invoke(NasdaqConditionalReceiptSimulation.Simulate(Date, at, effective, Preparation.AddHours(3.5),
-            admission!, series, prefix, discoveries));
+            admission!, series, prefix, discoveries, previous));
         return NasdaqProspectiveLifecycleResearch.Evaluate(at, Date, effective, new string('a', 64),
             offset, 500, series, prefix, discoveries, admission);
 
