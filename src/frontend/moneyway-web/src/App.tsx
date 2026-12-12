@@ -8,6 +8,7 @@ import { NasdaqHistoricalDemo } from "./NasdaqHistoricalDemo";
 import { NasdaqConditionalDemo } from "./NasdaqConditionalDemo";
 import { StrategyLab } from "./research/StrategyLab";
 import { BlindReview } from "./research/blind/BlindReview";
+import { ApplicationShell, isShellRoute } from "./shell/ApplicationShell";
 const ContextualResearch = lazy(() =>
     import("./research/context/ContextView").then((m) => ({
         default: m.ContextualResearch,
@@ -123,6 +124,13 @@ function ProductHome() {
     );
 
     useEffect(() => {
+        // A fragment target may not exist until this view mounts from the shell.
+        document
+            .getElementById(window.location.hash.slice(1))
+            ?.scrollIntoView?.();
+    }, []);
+
+    useEffect(() => {
         const controller = new AbortController();
         async function loadStatus() {
             try {
@@ -171,6 +179,9 @@ function ProductHome() {
                     Supervised · Auditable · Execution disabled
                 </p>
                 <h1>MoneyWay Trading System</h1>
+                <p>
+                    <a href="#overview">Open MoneyWay UI</a>
+                </p>
                 <p>
                     <a href="#strategy-lab">
                         Abrir Strategy Lab · comparación experimental M5
@@ -267,6 +278,7 @@ export default function App() {
         window.addEventListener("hashchange", navigate);
         return () => window.removeEventListener("hashchange", navigate);
     }, []);
+    if (isShellRoute(route)) return <ApplicationShell route={route} />;
     return route === "#strategy-lab-evidence-comparison" ? (
         <Suspense
             fallback={<p role="status">Cargando comparación de evidencia…</p>}

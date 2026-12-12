@@ -1,0 +1,59 @@
+@font-face {
+    font-family: Manrope;
+    src: url("./fonts/Manrope-Regular.woff") format("woff");
+    font-weight: 400;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: Manrope;
+    src: url("./fonts/Manrope-Bold.woff") format("woff");
+    font-weight: 700;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "DM Mono";
+    src: url("./fonts/DM-Mono-Regular.woff") format("woff");
+    font-weight: 400;
+    font-display: swap;
+}
+
+:root {
+    --forest: #0a0f0d;
+    --charcoal: #111614;
+    --gold: #c8b273;
+    --sage: #4e7a65;
+    --bone: #f2f0ea;
+    --divider: #1e2623;
+    --rule: #525e57;
+    --gold-ink: #e4c47d;
+    --sage-ink: #85b994;
+    --loss: #e6a49b;
+    --secondary: #bcc3bd;
+    --muted: #a4ada7;
+    --candle-up: var(--sage);
+    --candle-down: #b47768;
+    --status-waiting: var(--gold-ink);
+    --status-positive: var(--sage-ink);
+    --status-error: var(--loss);
+    --status-unavailable: var(--muted);
+
+    --sans: Manrope, system-ui, sans-serif;
+    --mono: "DM Mono", ui-monospace, monospace;
+    --u: clamp(0.85px, 0.0598086vw, 1.54px);
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 24px;
+    --space-6: 32px;
+    --space-7: 48px;
+    --space-8: 64px;
+    --page-gutter: clamp(18px, 3.15vw, 74px);
+    --page-max: 2300px;
+    --hairline: 1px solid var(--divider);
+    --fast: 140ms;
+    --medium: 220ms;
+    --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
