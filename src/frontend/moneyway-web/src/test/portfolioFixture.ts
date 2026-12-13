@@ -1,0 +1,145 @@
+import type {
+    FinancialData,
+    FinancialScope,
+} from "../portfolio/portfolioEvidence";
+
+const utc = (date: string, hour = "20") => `${date}T${hour}:00:00Z`;
+export const portfolioFixture: FinancialScope = {
+    from: "2026-05-20",
+    to: "2026-06-22",
+    cutoff: utc("2026-06-22", "22"),
+    portfolio: "Isolated UI-05 sample",
+    label: "Nasdaq · US100",
+    strategy: "Nasdaq",
+    mode: "Paper",
+    currency: "CAD",
+    minorDigits: 2,
+    calendarZone: "America/Bogota",
+    methodology: "Synthetic source definitions for QA",
+    source: "Synthetic fixture · UI-05 only",
+    coverage: "complete",
+    equityHistory: {
+        basis: "Closed equity",
+        priorPeak: 506500,
+        available: utc("2026-05-19"),
+    },
+    capitalBasis: "Account balance",
+    days: [
+        ["2026-05-20", 511000, 17000],
+        ["2026-05-25", 498300, -12700],
+        ["2026-05-31", 486000, -12300],
+        ["2026-06-02", 483000, -3000],
+        ["2026-06-04", 494000, 11000],
+        ["2026-06-08", 507900, 13900],
+        ["2026-06-10", 507900, 0],
+        ["2026-06-14", 516000, 8100],
+        ["2026-06-18", 513800, -2200],
+        ["2026-06-22", 519000, 5200],
+    ].map(([date, value, net]) => ({
+        date: String(date),
+        available: utc(String(date), "21"),
+        equity: { amount: Number(value), valuedAt: utc(String(date)) },
+        result: {
+            net: Number(net),
+            settledAt: utc(String(date)),
+            operationIds:
+                date === "2026-06-14" ? ["PORTFOLIO-QA-714"] : undefined,
+        },
+    })),
+    summaries: [
+        {
+            from: "2026-05-20",
+            to: "2026-06-22",
+            available: utc("2026-06-22", "21"),
+            coverage: "complete",
+            net: 25000,
+            cumulativeReturn: 0.050607,
+            operations: 10,
+            wins: 5,
+            losses: 4,
+            breakeven: 1,
+            winRate: 0.5,
+            profitFactor: 1.83,
+            winStreak: 2,
+            lossStreak: 3,
+        },
+        {
+            from: "2026-05-20",
+            to: "2026-05-31",
+            available: utc("2026-05-31", "21"),
+            coverage: "complete",
+            net: -8000,
+        },
+        {
+            from: "2026-06-01",
+            to: "2026-06-22",
+            available: utc("2026-06-22", "21"),
+            coverage: "complete",
+            net: 33000,
+        },
+        {
+            from: "2026-06-12",
+            to: "2026-06-12",
+            available: utc("2026-06-12", "21"),
+            coverage: "complete",
+            operations: 0,
+            profitFactor: "not-applicable",
+        },
+    ],
+    snapshots: [
+        {
+            date: "2026-05-31",
+            at: utc("2026-05-31", "22"),
+            available: utc("2026-05-31", "22"),
+            basis: "Account balance",
+            opening: 494000,
+            closing: 486000,
+            return: -0.01619,
+            movements: { "Gross profit": 17000, "Gross loss": -25000 },
+        },
+        {
+            date: "2026-06-22",
+            at: utc("2026-06-22", "22"),
+            available: utc("2026-06-22", "22"),
+            basis: "Account balance",
+            opening: 494000,
+            closing: 531000,
+            movements: {
+                "Gross profit": 57500,
+                "Gross loss": -32200,
+                "Trading costs": -300,
+                Deposits: 16000,
+                Withdrawals: -4000,
+            },
+            risk: {
+                valuedAt: utc("2026-06-22", "22"),
+                availableCapital: 511300,
+                exposure: 0,
+                positions: 0,
+                unrealized: 0,
+            },
+        },
+    ],
+};
+
+export const portfolioFixtureData: Extract<
+    FinancialData,
+    { status: "available" }
+> = {
+    status: "available",
+    scopes: [portfolioFixture],
+    operationDetails: [
+        {
+            id: "PORTFOLIO-QA-714",
+            instrument: "US100",
+            session: "2026-06-14",
+            strategy: "Nasdaq",
+            mode: "Paper",
+            source: portfolioFixture.source,
+            scope: portfolioFixture.portfolio,
+            cutoff: portfolioFixture.cutoff,
+            detail: true,
+            events: [],
+        },
+    ],
+};

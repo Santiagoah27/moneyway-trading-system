@@ -258,7 +258,9 @@ describe("Overview conditional evidence", () => {
             }),
         ).toBeTruthy();
         await user.click(
-            screen.getByRole("link", { name: "Back to Overview" }),
+            within(
+                screen.getByRole("navigation", { name: "Portfolio views" }),
+            ).getByRole("link", { name: "Overview" }),
         );
         await user.click(
             await screen.findByRole("link", { name: /Forex.*Planned/ }),

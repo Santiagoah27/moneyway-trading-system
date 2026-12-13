@@ -1,5 +1,6 @@
 import { useId, useState, type KeyboardEvent } from "react";
 import { bogotaTime } from "../research/observation/sessionEvidence";
+import { money, percent } from "../portfolio/financialFormat";
 
 type EquityPoint = { at: string; equity: number };
 type EquitySeries =
@@ -18,23 +19,6 @@ type PortfolioSnapshot = {
     profitFactor: number | "not-applicable" | null;
     operations: number | null;
 };
-
-const money = (value: number, currency: string, signed = false) =>
-    new Intl.NumberFormat("en-US", {
-        style: "currency",
-        currency,
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-        signDisplay: signed ? "exceptZero" : "auto",
-    }).format(value);
-
-const percent = (value: number, signed = false) =>
-    new Intl.NumberFormat("en-US", {
-        style: "percent",
-        minimumFractionDigits: signed ? 2 : 1,
-        maximumFractionDigits: signed ? 2 : 1,
-        signDisplay: signed ? "exceptZero" : "auto",
-    }).format(value);
 
 const unavailable = "Unavailable";
 

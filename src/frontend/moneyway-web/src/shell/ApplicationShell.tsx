@@ -3,6 +3,7 @@ import mark from "./assets/moneyway-mark.svg";
 import { Overview } from "../overview/Overview";
 import { MarketWorkspace } from "../market/MarketWorkspace";
 import { OperationsWorkspace } from "../operations/OperationsWorkspace";
+import { PortfolioWorkspace } from "../portfolio/PortfolioWorkspace";
 import "./tokens.css";
 import "./ApplicationShell.css";
 
@@ -91,8 +92,8 @@ function EnvironmentIndicator() {
 
 const existingViews = {
     "#overview": [],
-    "#performance": [["#overview", "Back to Overview"]],
-    "#capital": [["#overview", "Back to Overview"]],
+    "#performance": [],
+    "#capital": [],
     "#market": [
         ["#strategy-lab-observation", "Open Nasdaq session observation"],
     ],
@@ -131,6 +132,7 @@ export function ApplicationShell({
           ? "#operations"
           : (route as keyof typeof destinations);
     const operations = section === "#operations";
+    const portfolio = section === "#performance" || section === "#capital";
     const links = existingViews[section];
     const overview = route === "#overview";
     const market = section === "#market";
@@ -189,7 +191,9 @@ export function ApplicationShell({
                           ? "mw-market-page"
                           : operations
                             ? "mw-operations-page"
-                            : "mw-page"
+                            : portfolio
+                              ? "mw-portfolio-page"
+                              : "mw-page"
                 }
                 id="mw-content"
                 aria-labelledby={titleId}
@@ -204,6 +208,12 @@ export function ApplicationShell({
                 ) : operations ? (
                     <OperationsWorkspace
                         route={route}
+                        heading={heading}
+                        titleId={titleId}
+                    />
+                ) : portfolio ? (
+                    <PortfolioWorkspace
+                        route={section}
                         heading={heading}
                         titleId={titleId}
                     />
