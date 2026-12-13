@@ -278,7 +278,8 @@ export default function App() {
         window.addEventListener("hashchange", navigate);
         return () => window.removeEventListener("hashchange", navigate);
     }, []);
-    if (isShellRoute(route)) return <ApplicationShell route={route} />;
+    if (isShellRoute(route))
+        return <ApplicationShell route={route} apiBaseUrl={apiBaseUrl} />;
     return route === "#strategy-lab-evidence-comparison" ? (
         <Suspense
             fallback={<p role="status">Cargando comparación de evidencia…</p>}

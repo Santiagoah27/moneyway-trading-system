@@ -1,13 +1,18 @@
 import { useEffect, useId, useRef } from "react";
 import mark from "./assets/moneyway-mark.svg";
+import { Overview } from "../overview/Overview";
 import "./tokens.css";
 import "./ApplicationShell.css";
 
 const destinations = {
     "#overview": { title: "Overview" },
+    "#performance": { title: "Performance Analytics" },
+    "#capital": { title: "Capital & Risk" },
     "#market": { title: "Market" },
     "#operations": { title: "Operations" },
     "#strategies": { title: "Strategies" },
+    "#strategies/nasdaq": { title: "Nasdaq Strategy Detail" },
+    "#strategies/forex": { title: "Forex Strategy Detail" },
     "#system-monitor": { title: "System Monitor" },
     "#settings": { title: "Settings" },
 } as const;
@@ -78,10 +83,9 @@ function EnvironmentIndicator() {
 }
 
 const existingViews = {
-    "#overview": [
-        ["#nasdaq-conditional-demo", "Open Nasdaq Demo"],
-        ["#", "Open existing workspace"],
-    ],
+    "#overview": [],
+    "#performance": [["#overview", "Back to Overview"]],
+    "#capital": [["#overview", "Back to Overview"]],
     "#market": [
         ["#strategy-lab-observation", "Open Nasdaq session observation"],
     ],
@@ -90,11 +94,22 @@ const existingViews = {
         ["#strategy-lab", "Open Strategy Lab"],
         ["#definitions-heading", "Open strategy definitions"],
     ],
+    "#strategies/nasdaq": [
+        ["#nasdaq-conditional-demo", "Open Nasdaq Demo"],
+        ["#strategies", "Back to Strategies"],
+    ],
+    "#strategies/forex": [["#strategies", "Back to Strategies"]],
     "#system-monitor": [["#status-heading", "Open existing system status"]],
     "#settings": [],
 } as const;
 
-export function ApplicationShell({ route }: { route: ShellRoute }) {
+export function ApplicationShell({
+    route,
+    apiBaseUrl,
+}: {
+    route: ShellRoute;
+    apiBaseUrl: string;
+}) {
     const heading = useRef<HTMLHeadingElement>(null);
     const previousRoute = useRef(route);
     const titleId = useId();
@@ -104,6 +119,13 @@ export function ApplicationShell({ route }: { route: ShellRoute }) {
     }, [route]);
 
     const links = existingViews[route];
+    const overview = route === "#overview";
+    const parentRoute =
+        route === "#performance" || route === "#capital"
+            ? "#overview"
+            : route.startsWith("#strategies/")
+              ? "#strategies"
+              : route;
     return (
         <div className="mw-shell">
             <a
@@ -131,7 +153,13 @@ export function ApplicationShell({ route }: { route: ShellRoute }) {
                         <a
                             key={target}
                             href={target}
-                            aria-current={route === target ? "page" : undefined}
+                            aria-current={
+                                route === target
+                                    ? "page"
+                                    : parentRoute === target
+                                      ? "location"
+                                      : undefined
+                            }
                         >
                             {destinations[target].title}
                         </a>
@@ -139,17 +167,34 @@ export function ApplicationShell({ route }: { route: ShellRoute }) {
                 </nav>
                 <EnvironmentIndicator />
             </header>
-            <main className="mw-page" id="mw-content" aria-labelledby={titleId}>
-                <div className="mw-page-heading">
-                    <h1 ref={heading} tabIndex={-1} id={titleId}>
-                        {destinations[route].title}
-                    </h1>
-                    <p className="mw-label mw-unavailable">
-                        {route === "#overview"
-                            ? "Overview dashboard pending"
-                            : "Unavailable"}
-                    </p>
-                </div>
+            <main
+                className={overview ? "mw-overview-page" : "mw-page"}
+                id="mw-content"
+                aria-labelledby={titleId}
+            >
+                <h1
+                    ref={heading}
+                    tabIndex={-1}
+                    id={titleId}
+                    className={
+                        overview
+                            ? "mw-visually-hidden mw-overview-title"
+                            : "mw-page-title"
+                    }
+                >
+                    {destinations[route].title}
+                </h1>
+                {overview ? (
+                    <Overview apiBaseUrl={apiBaseUrl} />
+                ) : (
+                    <div className="mw-page-heading">
+                        <p className="mw-label mw-unavailable">
+                            {route === "#strategies/forex"
+                                ? "Planned"
+                                : "Unavailable"}
+                        </p>
+                    </div>
+                )}
                 {links.length > 0 && (
                     <nav className="mw-context-nav" aria-label="Existing views">
                         {links.map(([target, label]) => (

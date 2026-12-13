@@ -1,77 +1,12 @@
 import { useEffect, useState } from "react";
 import { bogotaTime } from "./research/observation/sessionEvidence";
 
-type Outcome = {
-    status: string;
-    reason: string;
-    direction: string;
-    entry_utc: string | null;
-    entry_price: number | null;
-    stop: number | null;
-    target: number | null;
-    exit_evidence_close_utc: string | null;
-    exit_price: number | null;
-    gross_r: number | null;
-};
-
-type Update = {
-    candidate_id: string;
-    receipt_sequence: number;
-    observed_at_host_utc_candidate: string;
-    state: string;
-    reason: string | null;
-    outcome: Outcome | null;
-};
-
-type Lane = {
-    lifecycle: {
-        candidate_id: string;
-        blocker: string | null;
-        nominal_projection: { state: string; reason: string } | null;
-        steps: {
-            nominal_transition: {
-                at_utc: string;
-                state: string;
-                reason: string;
-            };
-            evidence: {
-                discovery_host_utc_candidate: string;
-                candle: { sequence: number };
-            };
-        }[];
-        bracket: {
-            structurally_eligible: boolean;
-            blocker: string | null;
-        } | null;
-    };
-    simulation: {
-        reserved_at_utc: string | null;
-        outcome: Outcome | null;
-    } | null;
-    outcome_observed_by_host_utc_candidate: string | null;
-};
-
-type Demo = {
-    session_date: string;
-    boundary: { sequence: number };
-    receipts_consumed: number;
-    progress: Update[];
-    latest: {
-        observed_through_host_utc_candidate: string;
-        preparation: { as_of_utc: string };
-        blocker: string | null;
-        closure: {
-            native_minus_utc_seconds: number;
-            modeled_closure_start_utc: string;
-            modeled_closure_end_utc: string;
-            unresolved_evidence: string[];
-        } | null;
-        lanes: Lane[];
-    };
-};
+import {
+    useConditionalDemo,
+    type ConditionalDemo,
+} from "./api/useConditionalDemo";
 
 const sectionId = "nasdaq-conditional-demo";
-const refreshMs = 5000;
 const candidates = ["V2", "V3"].map((version) => ({
     id: "EXP-NQ-CONDITIONAL-H1-LIFECYCLE-" + version,
     label: "Lifecycle " + version,
@@ -134,13 +69,10 @@ export function NasdaqConditionalDemo({
     apiBaseUrl: string;
     evidenceSource?: string;
 }) {
-    const [report, setReport] = useState<Demo | null>(null);
     const [requested, setRequested] = useState(
         () => location.hash === "#" + sectionId,
     );
-    const [status, setStatus] = useState<
-        "loading" | "missing" | "error" | "ready"
-    >("loading");
+    const { report, status } = useConditionalDemo(apiBaseUrl, requested);
 
     useEffect(() => {
         function activate() {
@@ -149,46 +81,6 @@ export function NasdaqConditionalDemo({
         window.addEventListener("hashchange", activate);
         return () => window.removeEventListener("hashchange", activate);
     }, []);
-
-    useEffect(() => {
-        if (!requested) return;
-        const controller = new AbortController();
-        let timer: number;
-
-        async function refresh() {
-            try {
-                const response = await fetch(
-                    apiBaseUrl + "/api/nasdaq/conditional-demo",
-                    {
-                        signal: controller.signal,
-                        cache: "no-store",
-                    },
-                );
-                if (controller.signal.aborted) return;
-                if (response.status === 404) {
-                    setStatus("missing");
-                    return;
-                }
-                if (!response.ok)
-                    throw new Error("Conditional report unavailable");
-                const snapshot = (await response.json()) as Demo;
-                if (controller.signal.aborted) return;
-                setReport(snapshot);
-                setStatus("ready");
-            } catch {
-                if (!controller.signal.aborted) setStatus("error");
-            } finally {
-                if (!controller.signal.aborted)
-                    timer = window.setTimeout(refresh, refreshMs);
-            }
-        }
-
-        void refresh();
-        return () => {
-            controller.abort();
-            window.clearTimeout(timer);
-        };
-    }, [apiBaseUrl, requested]);
 
     return (
         <section id={sectionId} aria-labelledby="conditional-demo-heading">
@@ -228,7 +120,7 @@ function Session({
     report,
     evidenceSource,
 }: {
-    report: Demo;
+    report: ConditionalDemo;
     evidenceSource?: string;
 }) {
     const { latest, progress } = report;

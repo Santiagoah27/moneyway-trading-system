@@ -16,10 +16,10 @@ function openShell(hash = "#overview") {
 }
 
 describe("MoneyWay application shell", () => {
-    it("renders the local brand, four primary destinations and observation mode without fetching data", () => {
+    it("renders the local brand, four primary destinations and observation mode on a pending route", () => {
         const fetch = vi.fn();
         vi.stubGlobal("fetch", fetch);
-        openShell();
+        openShell("#strategies");
 
         const brand = screen.getByRole("link", { name: "MoneyWay Overview" });
         expect(brand.getAttribute("href")).toBe("#overview");
@@ -35,10 +35,10 @@ describe("MoneyWay application shell", () => {
             "Strategies",
         ]);
         expect(links.map((link) => link.getAttribute("aria-current"))).toEqual([
+            null,
+            null,
+            null,
             "page",
-            null,
-            null,
-            null,
         ]);
         expect(
             screen.getByRole("button", { name: "Demo — Observation" }),
@@ -48,6 +48,10 @@ describe("MoneyWay application shell", () => {
 
     it("reaches pending pages by keyboard, focuses their heading and marks the active page", async () => {
         const user = userEvent.setup();
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(() => new Promise<Response>(() => undefined)),
+        );
         openShell();
 
         screen.getByText("Skip to content").focus();
