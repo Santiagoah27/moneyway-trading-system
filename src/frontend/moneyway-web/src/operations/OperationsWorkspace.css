@@ -1,0 +1,533 @@
+body:has(.mw-operations-page) {
+    min-width: 0;
+}
+
+.mw-shell .mw-operations-page {
+    width: min(100%, var(--page-max));
+    margin-inline: auto;
+    padding: 0 var(--page-gutter) var(--space-8);
+    color-scheme: dark;
+}
+
+.mw-operations-page :where(section) {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+.mw-operations-page :is(h1, h2, p, dl, dd) {
+    margin: 0;
+}
+
+.mw-operations-mast {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: var(--space-5);
+    padding-block: clamp(25px, 3.25vw, 64px) 30px;
+    border-bottom: var(--hairline);
+}
+
+.mw-operations-mast h1 {
+    font-size: clamp(36px, 4.4vw, 76px);
+    line-height: 1.08;
+    font-weight: 400;
+    letter-spacing: -0.065em;
+    overflow-wrap: anywhere;
+}
+
+.mw-operations-kicker {
+    display: block;
+    color: var(--secondary);
+    font: 12px/1.5 var(--mono);
+    letter-spacing: 0.19em;
+    text-transform: uppercase;
+    margin-block-end: var(--space-3);
+    overflow-wrap: anywhere;
+}
+
+.mw-operations-mast p.mw-operations-kicker {
+    margin-block-end: var(--space-3);
+}
+
+.mw-operations-summary dl {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.mw-operations-summary dl div {
+    border-inline-start: 1px solid var(--rule);
+    padding-inline: clamp(12px, 1.6vw, 30px);
+}
+
+.mw-operations-summary dt,
+.mw-operation-ledger dt,
+.mw-operation-table thead {
+    color: var(--secondary);
+    font: 12px/1.5 var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+}
+
+.mw-operations-summary dd {
+    margin-block-start: var(--space-2);
+    font: clamp(14px, 1.5vw, 27px)/1.2 var(--mono);
+    overflow-wrap: anywhere;
+}
+
+.mw-operations-summary p,
+.mw-operations-coverage,
+.mw-operation-state,
+.mw-operation-note,
+.mw-operation-subtitle,
+.mw-operations-chart-empty p,
+.mw-execution-chart .mw-context-nav p {
+    color: var(--secondary);
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.mw-operations-summary p {
+    margin-block-start: var(--space-3);
+    padding-inline-start: clamp(12px, 1.6vw, 30px);
+}
+
+.mw-operation-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 12px 21px;
+    padding: 17px 0 18px;
+    border-block: 1px solid var(--rule);
+}
+
+.mw-operation-filters label {
+    display: grid;
+    gap: 5px;
+    max-width: 100%;
+    color: var(--secondary);
+    font: 11px var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+}
+
+.mw-operation-filters :is(input, select) {
+    min-height: 44px;
+    max-width: 100%;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--rule);
+    border-radius: 0;
+    background: var(--charcoal);
+    color: var(--bone);
+    font: 13px var(--mono);
+}
+
+.mw-operation-filters label:first-child {
+    width: min(282px, 100%);
+}
+
+.mw-operation-filters input {
+    width: 100%;
+    min-width: 0;
+}
+
+.mw-operation-filters select {
+    min-width: 126px;
+}
+
+.mw-operation-filters input::placeholder {
+    color: var(--muted);
+}
+
+.mw-operation-filters :is(input, select):disabled {
+    color: var(--muted);
+    opacity: 1;
+}
+
+.mw-operation-filters select option {
+    background: var(--charcoal);
+    color: var(--bone);
+}
+
+.mw-shell .mw-operation-filters button,
+.mw-shell .mw-operation-timeline button {
+    min-height: 44px;
+    padding-inline: var(--space-3);
+    color: var(--gold-ink);
+    font: 12px var(--mono);
+}
+
+.mw-operations-page .mw-operations-coverage {
+    margin-block: var(--space-3);
+}
+
+.mw-operation-table-scroll {
+    overflow-x: auto;
+}
+
+.mw-operation-table {
+    display: table;
+    width: 100%;
+    min-width: 860px;
+    border-collapse: collapse;
+    table-layout: fixed;
+    text-align: start;
+}
+
+.mw-operation-table th,
+.mw-operation-table td {
+    display: table-cell;
+    padding: var(--space-2) var(--space-3);
+    border-block: var(--hairline);
+    text-align: start;
+    vertical-align: middle;
+    color: var(--bone);
+    font-weight: 400;
+    overflow-wrap: anywhere;
+}
+
+.mw-operation-table thead th {
+    color: var(--secondary);
+}
+
+.mw-operation-table
+    :is(th, td):is(:nth-child(4), :nth-child(5), :nth-child(7), :last-child) {
+    text-align: end;
+}
+
+.mw-operation-table :is(th, td):last-child {
+    padding-inline-end: 0;
+}
+
+.mw-operation-table td:last-child {
+    border-block-end: var(--hairline);
+}
+
+.mw-operation-table :is(th, td):first-child {
+    padding-inline-start: 0;
+}
+
+.mw-operation-table tbody th,
+.mw-operation-table tbody td {
+    height: 64px;
+    font-size: 14px;
+}
+
+.mw-operation-table small {
+    display: block;
+    margin-block-start: var(--space-1);
+    color: var(--secondary);
+    font: 12px/1.5 var(--mono);
+}
+
+.mw-operation-table thead button,
+.mw-operation-table tbody a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: 44px;
+    padding: 0;
+    text-align: start;
+}
+
+.mw-operation-table thead button {
+    text-transform: inherit;
+    letter-spacing: inherit;
+}
+
+.mw-operation-table th[aria-sort] button:enabled {
+    color: var(--gold-ink);
+}
+
+.mw-operation-table tbody tr:is(:hover, :focus-within) > * {
+    background: var(--charcoal);
+}
+
+.mw-operation-table tbody a,
+.mw-operations-page [data-tone="positive"] {
+    color: var(--sage-ink);
+}
+
+.mw-operations-page [data-tone="negative"] {
+    color: var(--loss);
+}
+
+.mw-operations-page
+    :is(
+        .mw-operation-filters button,
+        .mw-operation-table a,
+        .mw-operation-timeline button
+    ):hover:not(:disabled) {
+    text-decoration: underline;
+}
+
+.mw-operations-page .mw-operation-state {
+    margin-block: var(--space-6);
+}
+
+.mw-operation-links {
+    margin-block-start: var(--space-4);
+    border-top: var(--hairline);
+}
+
+.mw-operation-back {
+    padding-block-start: var(--space-3);
+}
+
+.mw-operation-detail-mast {
+    padding-block-start: var(--space-3);
+}
+
+.mw-operation-detail-mast .mw-operation-subtitle {
+    margin-block-start: var(--space-2);
+}
+
+.mw-operation-result {
+    display: grid;
+    justify-items: end;
+    padding-inline-start: 18px;
+    border-inline-start: 1px solid var(--rule);
+}
+
+.mw-operation-result strong {
+    font: clamp(25px, 3.2vw, 48px)/1.1 var(--mono);
+    letter-spacing: -0.04em;
+    overflow-wrap: anywhere;
+}
+
+.mw-operation-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2.05fr) minmax(0, 1fr);
+    column-gap: clamp(16px, 2vw, 40px);
+}
+
+.mw-operation-grid > section {
+    min-width: 0;
+    border-block-end: var(--hairline);
+    padding: var(--space-4) 0;
+}
+
+.mw-operation-grid > section:nth-child(even) {
+    border-inline-start: var(--hairline);
+    padding-inline-start: clamp(16px, 2vw, 40px);
+}
+
+.mw-operation-grid h2 {
+    padding-block-end: var(--space-3);
+    color: var(--bone);
+    font: 13px/1.5 var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+}
+
+.mw-execution-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    column-gap: var(--space-4);
+}
+
+.mw-execution-heading .mw-context-nav {
+    padding: 0;
+}
+
+.mw-execution-heading .mw-context-nav a {
+    min-height: 28px;
+}
+
+.mw-execution-chart .mw-market-plot,
+.mw-operations-chart-empty {
+    height: clamp(225px, 29vh, 420px);
+}
+
+.mw-operations-chart-empty {
+    display: grid;
+    place-content: center;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border-block: var(--hairline);
+    text-align: center;
+}
+
+.mw-execution-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    margin: var(--space-2) 0 0;
+    padding: 0;
+    list-style: none;
+    font: 12px/1.5 var(--mono);
+}
+
+.mw-execution-marker[data-marker="Entry"] {
+    fill: var(--sage-ink);
+}
+
+.mw-execution-marker[data-marker="Exit"] {
+    fill: var(--forest);
+    stroke: var(--gold-ink);
+    stroke-width: 2px;
+}
+
+.mw-execution-key [data-marker="Entry"] span {
+    color: var(--sage-ink);
+}
+
+.mw-execution-key [data-marker="Exit"] span {
+    color: var(--gold-ink);
+}
+
+.mw-operation-ledger > div,
+.mw-operation-timeline li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-3);
+    align-items: start;
+    border-block-end: var(--hairline);
+    padding-block: var(--space-2);
+}
+
+.mw-operation-ledger dd {
+    color: var(--bone);
+    font: 13px/1.5 var(--mono);
+    text-align: end;
+    overflow-wrap: anywhere;
+}
+
+.mw-operation-ledger dd small {
+    display: block;
+    color: var(--secondary);
+    font-size: 11px;
+}
+
+.mw-operation-timeline {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.mw-operation-timeline li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+    align-content: start;
+    padding-inline: var(--space-3);
+    border-block-start: var(--hairline);
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.mw-operation-timeline li + li {
+    border-inline-start: var(--hairline);
+}
+
+.mw-operation-timeline :is(time, small) {
+    color: var(--secondary);
+    font: 12px/1.5 var(--mono);
+}
+
+.mw-shell .mw-operation-timeline button {
+    justify-self: start;
+    padding-inline-start: 0;
+    text-align: start;
+}
+
+.mw-operations-page .mw-operation-note + :is(p, dl),
+.mw-operations-page .mw-operation-provenance {
+    margin-block-start: var(--space-3);
+}
+
+@media (width <= 850px) {
+    .mw-operations-mast,
+    .mw-operation-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .mw-operation-grid > section:nth-child(even) {
+        border-inline-start: 0;
+        padding-inline-start: 0;
+    }
+
+    .mw-operations-summary dl div:first-child {
+        border-inline-start: 0;
+        padding-inline-start: 0;
+    }
+
+    .mw-operations-summary dl div:last-child {
+        padding-inline-end: 0;
+    }
+
+    .mw-operations-summary p {
+        padding-inline-start: 0;
+    }
+
+    .mw-operation-result {
+        justify-items: start;
+        padding-inline-start: 0;
+        border-inline-start: 0;
+    }
+}
+
+@media (width <= 680px) {
+    .mw-operation-timeline {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .mw-operation-timeline li {
+        padding-inline: 0;
+        border-block-start: 0;
+    }
+
+    .mw-operation-timeline li + li {
+        border-inline-start: 0;
+    }
+
+    .mw-operation-table thead {
+        display: table-header-group;
+        position: static;
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip: auto;
+    }
+
+    .mw-operation-table tbody {
+        display: table-row-group;
+    }
+
+    .mw-operation-table tr {
+        display: table-row;
+        border: 0;
+        border-radius: 0;
+        margin: 0;
+        padding: 0;
+    }
+
+    .mw-operation-table td::before {
+        content: none;
+    }
+}
+
+@media (width <= 460px) {
+    .mw-operations-summary dl {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .mw-operations-summary dl div {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-items: baseline;
+        gap: var(--space-2);
+        padding: var(--space-2) 0;
+        border-inline-start: 0;
+        border-block-end: var(--hairline);
+    }
+
+    .mw-operations-summary dl dd {
+        margin: 0;
+        text-align: end;
+    }
+}

@@ -43,13 +43,20 @@ export function CandlestickChart({
     target,
     onEvidence,
     onPin,
+    executionMarkers,
 }: {
     view: MarketView | null;
     candidate?: MarketView["candidates"][number];
     state: string;
     target?: { candle: Candle };
-    onEvidence: (id: string) => void;
-    onPin: (pinned: boolean) => void;
+    onEvidence?: (id: string) => void;
+    onPin?: (pinned: boolean) => void;
+    executionMarkers?: readonly {
+        id: string;
+        kind: "Entry" | "Exit";
+        candleId: string;
+        price: number;
+    }[];
 }) {
     const initialFrame = view?.series.M5
         ? "M5"
@@ -111,7 +118,7 @@ export function CandlestickChart({
         setPinInstant(null);
         setHover(null);
         setPrice(null);
-        onPin(false);
+        onPin?.(false);
     }
 
     function selectFrame(next: Frame) {
@@ -153,7 +160,7 @@ export function CandlestickChart({
         setPin(candle.closed);
         setPinInstant(candle.closed);
         setPrice(guidePrice);
-        onPin(true);
+        onPin?.(true);
     }
 
     function inspect(event: KeyboardEvent<HTMLDivElement>) {
@@ -452,6 +459,35 @@ export function CandlestickChart({
                                     </g>
                                 );
                             })}
+                            {executionMarkers?.map(
+                                ({ id, kind, candleId, price }) => {
+                                    const index = visible.findIndex(
+                                        (bar) => bar.id === candleId,
+                                    );
+                                    if (
+                                        index < 0 ||
+                                        !Number.isFinite(price) ||
+                                        price < lower ||
+                                        price > upper
+                                    )
+                                        return null;
+                                    const dx = x(index);
+                                    const dy = y(price);
+                                    return (
+                                        <path
+                                            key={id}
+                                            className="mw-execution-marker"
+                                            data-marker={kind}
+                                            transform={`translate(${dx} ${dy})`}
+                                            d={
+                                                kind === "Entry"
+                                                    ? "M0 -6L6 0L0 6L-6 0Z"
+                                                    : "M-4 -4H4V4H-4Z"
+                                            }
+                                        />
+                                    );
+                                },
+                            )}
                             {annotations
                                 .filter((note) =>
                                     visibleLayers.includes(note.layer),
@@ -483,7 +519,7 @@ export function CandlestickChart({
                                                     visible[index].closed
                                                 )
                                                     pinCandle(visible[index]);
-                                                onEvidence(note.evidenceId);
+                                                onEvidence?.(note.evidenceId);
                                             }}
                                         >
                                             <rect
@@ -601,7 +637,7 @@ export function CandlestickChart({
                                         );
                                         if (candle && pin !== candle.closed)
                                             pinCandle(candle);
-                                        onEvidence(note.evidenceId);
+                                        onEvidence?.(note.evidenceId);
                                     }}
                                 >
                                     {note.label}

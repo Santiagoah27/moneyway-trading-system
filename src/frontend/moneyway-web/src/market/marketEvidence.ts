@@ -242,12 +242,40 @@ export function projectMarketReport(
     };
 }
 
-export function marketCutFromRoute(route: string, cutoff?: string) {
+export function marketReceiptIdentity(view: MarketView) {
+    return JSON.stringify([
+        view.scope,
+        view.session,
+        view.provider,
+        view.instrument,
+        view.receipt,
+        view.receiptHash,
+        view.prefix,
+    ]);
+}
+
+export function marketRouteContext(route: string) {
+    return new URLSearchParams(route.split("?", 2)[1]);
+}
+
+export function marketCutFromRoute(route: string, view: MarketView | null) {
     if (route === "#market") return null;
-    const raw = route.slice("#market@".length);
+    const raw = route.slice("#market@".length).split("?", 1)[0];
     if (!/^\d{1,15}$/.test(raw) || !Number.isSafeInteger(Number(raw)))
         return "The requested observation timestamp is invalid.";
-    if (!cutoff || Number(raw) !== Date.parse(cutoff))
+    if (!view || Number(raw) !== Date.parse(view.cutoff))
         return "No published Market snapshot matches the requested timestamp.";
+    const context = marketRouteContext(route);
+    const candidate = context.get("candidate");
+    if (
+        route.includes("?") &&
+        (context.get("receipt") !== marketReceiptIdentity(view) ||
+            (candidate &&
+                !view.candidates.some(
+                    ({ id, version }) =>
+                        id === candidate && version === context.get("version"),
+                )))
+    )
+        return "The requested operation context does not match the published Market snapshot.";
     return null;
 }

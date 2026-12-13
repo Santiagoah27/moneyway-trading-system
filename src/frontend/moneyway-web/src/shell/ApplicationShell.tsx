@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from "react";
 import mark from "./assets/moneyway-mark.svg";
 import { Overview } from "../overview/Overview";
 import { MarketWorkspace } from "../market/MarketWorkspace";
+import { OperationsWorkspace } from "../operations/OperationsWorkspace";
 import "./tokens.css";
 import "./ApplicationShell.css";
 
@@ -18,7 +19,8 @@ const destinations = {
     "#settings": { title: "Settings" },
 } as const;
 
-type ShellRoute = keyof typeof destinations | `#market@${string}`;
+type ShellRoute =
+    keyof typeof destinations | `#market@${string}` | `#operations/${string}`;
 
 const primaryRoutes = [
     "#overview",
@@ -28,7 +30,11 @@ const primaryRoutes = [
 ] as const;
 
 export function isShellRoute(route: string): route is ShellRoute {
-    return Object.hasOwn(destinations, route) || route.startsWith("#market@");
+    return (
+        Object.hasOwn(destinations, route) ||
+        route.startsWith("#market@") ||
+        route.startsWith("#operations/")
+    );
 }
 
 function EnvironmentIndicator() {
@@ -90,7 +96,7 @@ const existingViews = {
     "#market": [
         ["#strategy-lab-observation", "Open Nasdaq session observation"],
     ],
-    "#operations": [["#nasdaq-conditional-demo", "Open Demo results"]],
+    "#operations": [],
     "#strategies": [
         ["#strategy-lab", "Open Strategy Lab"],
         ["#definitions-heading", "Open strategy definitions"],
@@ -121,7 +127,10 @@ export function ApplicationShell({
 
     const section = route.startsWith("#market@")
         ? "#market"
-        : (route as keyof typeof destinations);
+        : route.startsWith("#operations/")
+          ? "#operations"
+          : (route as keyof typeof destinations);
+    const operations = section === "#operations";
     const links = existingViews[section];
     const overview = route === "#overview";
     const market = section === "#market";
@@ -178,7 +187,9 @@ export function ApplicationShell({
                         ? "mw-overview-page"
                         : market
                           ? "mw-market-page"
-                          : "mw-page"
+                          : operations
+                            ? "mw-operations-page"
+                            : "mw-page"
                 }
                 id="mw-content"
                 aria-labelledby={titleId}
@@ -187,6 +198,12 @@ export function ApplicationShell({
                     <MarketWorkspace
                         route={route}
                         apiBaseUrl={apiBaseUrl}
+                        heading={heading}
+                        titleId={titleId}
+                    />
+                ) : operations ? (
+                    <OperationsWorkspace
+                        route={route}
                         heading={heading}
                         titleId={titleId}
                     />

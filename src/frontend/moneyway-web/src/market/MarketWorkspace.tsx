@@ -8,6 +8,7 @@ import {
     admittedTraces,
     frames,
     marketCutFromRoute,
+    marketRouteContext,
     projectMarketReport,
     stages,
     type Candle,
@@ -29,7 +30,7 @@ export function MarketWorkspace({
     const { report, status } = useConditionalDemo(apiBaseUrl, true);
     const view = useMemo(() => projectMarketReport(report), [report]);
     const routeIssue =
-        status !== "loading" ? marketCutFromRoute(route, view?.cutoff) : null;
+        status !== "loading" ? marketCutFromRoute(route, view) : null;
     const message =
         status === "loading"
             ? "Loading published snapshot…"
@@ -54,6 +55,9 @@ export function MarketWorkspace({
                 state={routeIssue ? "Requested cut unavailable" : message}
                 heading={heading}
                 titleId={titleId}
+                initialCandidate={
+                    marketRouteContext(route).get("candidate") ?? undefined
+                }
             />
         </>
     );
@@ -64,11 +68,13 @@ export function MarketSurface({
     state,
     heading,
     titleId,
+    initialCandidate,
 }: {
     view: MarketView | null;
     state: string;
     heading?: Ref<HTMLHeadingElement>;
     titleId?: string;
+    initialCandidate?: string;
 }) {
     const [pinnedView, setPinnedView] = useState<MarketView | null>(null);
     const current = view ? (pinnedView ?? view) : null;
@@ -79,6 +85,7 @@ export function MarketSurface({
             state={state}
             heading={heading}
             titleId={titleId}
+            initialCandidate={initialCandidate}
             frozen={!!pinnedView}
             onPin={(pinned) => setPinnedView(pinned ? current : null)}
         />
@@ -90,6 +97,7 @@ function MarketSnapshot({
     state,
     heading,
     titleId,
+    initialCandidate,
     frozen,
     onPin,
 }: {
@@ -97,11 +105,12 @@ function MarketSnapshot({
     state: string;
     heading?: Ref<HTMLHeadingElement>;
     titleId?: string;
+    initialCandidate?: string;
     frozen: boolean;
     onPin: (pinned: boolean) => void;
 }) {
     const [candidateId, setCandidateId] = useState(
-        view?.candidates[0]?.id ?? "",
+        initialCandidate ?? view?.candidates[0]?.id ?? "",
     );
     const [stage, setStage] = useState<number | null>(null);
     const [traceId, setTraceId] = useState<string | null>(null);

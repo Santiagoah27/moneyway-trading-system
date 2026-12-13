@@ -16,6 +16,24 @@ function openShell(hash = "#overview") {
 }
 
 describe("MoneyWay application shell", () => {
+    it("routes unsupported operation details within Operations and returns focus to the Journal", async () => {
+        openShell("#operations/bad%2Fid");
+        const user = userEvent.setup();
+        const operations = screen.getByRole("link", { name: "Operations" });
+        expect(operations.getAttribute("aria-current")).toBe("location");
+        expect(
+            screen.getByText("The operation identifier is malformed."),
+        ).toBeTruthy();
+        const back = screen.getByRole("link", { name: "Back to Operations" });
+        back.focus();
+        await user.keyboard("{Enter}");
+        const journal = await screen.findByRole("heading", {
+            name: "Operations Journal",
+        });
+        expect(document.activeElement).toBe(journal);
+        expect(operations.getAttribute("aria-current")).toBe("page");
+    });
+
     it("renders the local brand, four primary destinations and observation mode on a pending route", () => {
         const fetch = vi.fn();
         vi.stubGlobal("fetch", fetch);
