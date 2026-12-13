@@ -267,10 +267,10 @@ describe("Overview conditional evidence", () => {
         );
         expect(
             await screen.findByRole("heading", {
-                name: "Forex Strategy Detail",
+                name: "Forex",
             }),
         ).toBeTruthy();
-        expect(screen.getByText("Planned")).toBeTruthy();
+        expect(screen.getAllByText("Planned").length).toBeGreaterThan(0);
     });
 });
 

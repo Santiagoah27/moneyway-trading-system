@@ -34,8 +34,8 @@ describe("MoneyWay application shell", () => {
         expect(operations.getAttribute("aria-current")).toBe("page");
     });
 
-    it("renders the local brand, four primary destinations and observation mode on a pending route", () => {
-        const fetch = vi.fn();
+    it("renders the local brand, four primary destinations and observation mode in the Strategy Library", () => {
+        const fetch = vi.fn(() => new Promise<Response>(() => undefined));
         vi.stubGlobal("fetch", fetch);
         openShell("#strategies");
 
@@ -61,7 +61,10 @@ describe("MoneyWay application shell", () => {
         expect(
             screen.getByRole("button", { name: "Demo — Observation" }),
         ).toBeTruthy();
-        expect(fetch).not.toHaveBeenCalled();
+        expect(fetch).toHaveBeenCalledWith(
+            expect.stringContaining("/api/strategy-definitions"),
+            expect.any(Object),
+        );
     });
 
     it("reaches pending pages by keyboard, focuses their heading and marks the active page", async () => {

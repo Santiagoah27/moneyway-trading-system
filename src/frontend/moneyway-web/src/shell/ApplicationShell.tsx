@@ -4,6 +4,8 @@ import { Overview } from "../overview/Overview";
 import { MarketWorkspace } from "../market/MarketWorkspace";
 import { OperationsWorkspace } from "../operations/OperationsWorkspace";
 import { PortfolioWorkspace } from "../portfolio/PortfolioWorkspace";
+import { StrategyWorkspace } from "../strategies/StrategyWorkspace";
+import { strategyRoute } from "../strategies/strategyProfiles";
 import "./tokens.css";
 import "./ApplicationShell.css";
 
@@ -21,7 +23,10 @@ const destinations = {
 } as const;
 
 type ShellRoute =
-    keyof typeof destinations | `#market@${string}` | `#operations/${string}`;
+    | keyof typeof destinations
+    | `#market@${string}`
+    | `#operations/${string}`
+    | `#strategies/${string}`;
 
 const primaryRoutes = [
     "#overview",
@@ -34,7 +39,8 @@ export function isShellRoute(route: string): route is ShellRoute {
     return (
         Object.hasOwn(destinations, route) ||
         route.startsWith("#market@") ||
-        route.startsWith("#operations/")
+        route.startsWith("#operations/") ||
+        route.startsWith("#strategies/")
     );
 }
 
@@ -98,15 +104,9 @@ const existingViews = {
         ["#strategy-lab-observation", "Open Nasdaq session observation"],
     ],
     "#operations": [],
-    "#strategies": [
-        ["#strategy-lab", "Open Strategy Lab"],
-        ["#definitions-heading", "Open strategy definitions"],
-    ],
-    "#strategies/nasdaq": [
-        ["#nasdaq-conditional-demo", "Open Nasdaq Demo"],
-        ["#strategies", "Back to Strategies"],
-    ],
-    "#strategies/forex": [["#strategies", "Back to Strategies"]],
+    "#strategies": [],
+    "#strategies/nasdaq": [],
+    "#strategies/forex": [],
     "#system-monitor": [["#status-heading", "Open existing system status"]],
     "#settings": [],
 } as const;
@@ -122,7 +122,13 @@ export function ApplicationShell({
     const previousRoute = useRef(route);
     const titleId = useId();
     useEffect(() => {
-        if (previousRoute.current !== route) heading.current?.focus();
+        const detail = strategyRoute(route);
+        const previousDetail = strategyRoute(previousRoute.current);
+        if (
+            previousRoute.current !== route &&
+            (!detail || detail.profile !== previousDetail?.profile)
+        )
+            heading.current?.focus();
         previousRoute.current = route;
     }, [route]);
 
@@ -130,9 +136,12 @@ export function ApplicationShell({
         ? "#market"
         : route.startsWith("#operations/")
           ? "#operations"
-          : (route as keyof typeof destinations);
+          : route.startsWith("#strategies/")
+            ? "#strategies"
+            : (route as keyof typeof destinations);
     const operations = section === "#operations";
     const portfolio = section === "#performance" || section === "#capital";
+    const strategies = section === "#strategies";
     const links = existingViews[section];
     const overview = route === "#overview";
     const market = section === "#market";
@@ -193,7 +202,9 @@ export function ApplicationShell({
                             ? "mw-operations-page"
                             : portfolio
                               ? "mw-portfolio-page"
-                              : "mw-page"
+                              : strategies
+                                ? "mw-strategy-page"
+                                : "mw-page"
                 }
                 id="mw-content"
                 aria-labelledby={titleId}
@@ -217,6 +228,13 @@ export function ApplicationShell({
                         heading={heading}
                         titleId={titleId}
                     />
+                ) : strategies ? (
+                    <StrategyWorkspace
+                        route={route}
+                        apiBaseUrl={apiBaseUrl}
+                        heading={heading}
+                        titleId={titleId}
+                    />
                 ) : (
                     <>
                         <h1
@@ -236,9 +254,7 @@ export function ApplicationShell({
                         ) : (
                             <div className="mw-page-heading">
                                 <p className="mw-label mw-unavailable">
-                                    {route === "#strategies/forex"
-                                        ? "Planned"
-                                        : "Unavailable"}
+                                    Unavailable
                                 </p>
                             </div>
                         )}

@@ -1,0 +1,509 @@
+body:has(.mw-strategy-page) {
+    min-width: 0;
+}
+
+.mw-shell .mw-strategy-page {
+    width: min(100%, var(--page-max));
+    margin-inline: auto;
+    padding: 0 var(--page-gutter) 42px;
+}
+
+.mw-strategy-page :is(h1, h2, h3, h4, p, dl, dd) {
+    margin: 0;
+}
+
+.mw-strategy-page :where(section) {
+    padding: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+.mw-strategy-context,
+.mw-strategy-tabs,
+.mw-strategy-existing {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 24px;
+    border-bottom: var(--hairline);
+    color: var(--secondary);
+    font: 12px/1.5 var(--mono);
+}
+
+.mw-strategy-tabs {
+    justify-content: space-between;
+}
+
+.mw-strategy-tabs nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 18px;
+}
+
+.mw-strategy-tabs a,
+.mw-strategy-context a,
+.mw-shell .mw-strategy-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    border-bottom: 1px solid transparent;
+}
+
+.mw-strategy-tabs a:is(:hover, [aria-current]),
+.mw-strategy-context a:is(:hover, [aria-current]),
+.mw-shell .mw-strategy-link:hover {
+    color: var(--gold-ink);
+    border-color: var(--gold);
+}
+
+.mw-shell .mw-strategy-link {
+    color: var(--bone);
+    border-bottom-color: var(--rule);
+    font: 12px/1.5 var(--mono);
+}
+
+.mw-strategy-existing {
+    margin-top: 12px;
+}
+
+.mw-strategy-mast {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    gap: 16px;
+    padding: clamp(21px, 2.5vw, 46px) 0 20px;
+}
+
+.mw-strategy-mast[data-library="true"] {
+    padding-block: clamp(30px, 4vw, 74px) 30px;
+}
+
+.mw-strategy-mast h1 {
+    margin-block: 7px 12px;
+    font-size: clamp(38px, 4.5vw, 76px);
+    font-weight: 400;
+    line-height: 1.05;
+    letter-spacing: -0.063em;
+    overflow-wrap: anywhere;
+}
+
+.mw-strategy-kicker {
+    color: var(--secondary);
+    font: 11px/1.5 var(--mono);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+}
+
+.mw-strategy-intro,
+.mw-strategy-summary,
+.mw-strategy-notice,
+.mw-strategy-branch-note {
+    color: var(--secondary);
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.mw-strategy-intro {
+    max-width: 760px;
+}
+
+.mw-strategy-mast[data-library="true"] .mw-strategy-intro {
+    font: 11px/1.5 var(--mono);
+}
+
+.mw-strategy-posture {
+    display: grid;
+    gap: 3px;
+    min-width: 174px;
+    padding-inline-start: 16px;
+    border-inline-start: 1px solid var(--rule);
+    font: 12px/1.5 var(--mono);
+}
+
+.mw-strategy-posture strong {
+    font-size: 18px;
+    font-weight: 400;
+}
+
+.mw-strategy-catalog {
+    border-top: 1px solid var(--rule);
+}
+
+.mw-strategy-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1.13fr) minmax(0, 0.8fr);
+    padding: 0;
+    border-inline-start: 0;
+    border-bottom: 1px solid var(--rule);
+    background: transparent;
+}
+
+.mw-strategy-row > div {
+    min-width: 0;
+    padding: 25px 20px;
+}
+
+.mw-strategy-row > div:first-child {
+    padding-inline-start: 0;
+}
+
+.mw-strategy-row > div:last-child {
+    padding-inline-end: 0;
+}
+
+.mw-strategy-row > div + div {
+    border-inline-start: var(--hairline);
+}
+
+.mw-strategy-row h2 {
+    margin-block: 7px 10px;
+    font-size: clamp(32px, 3.5vw, 56px);
+    font-weight: 400;
+    line-height: 1.09;
+    letter-spacing: -0.056em;
+}
+
+.mw-strategy-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.mw-strategy-pills span {
+    padding: 3px 10px;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    color: var(--secondary);
+    font: 10px/1.5 var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.mw-strategy-pills [data-state="Observation"] {
+    color: var(--sage-ink);
+}
+
+.mw-strategy-pills [data-state="Experimental"] {
+    color: var(--gold-ink);
+}
+
+.mw-strategy-page .mw-strategy-summary {
+    max-width: 40ch;
+    margin-block: 12px 8px;
+}
+
+.mw-strategy-mini {
+    display: grid;
+    align-content: center;
+    gap: 9px;
+}
+
+.mw-strategy-mini svg {
+    position: static;
+    height: clamp(74px, 7vw, 118px);
+    width: min(100%, 440px);
+    margin-inline: auto;
+}
+
+.mw-strategy-mini rect {
+    fill: var(--forest);
+    stroke: var(--sage-ink);
+    vector-effect: non-scaling-stroke;
+}
+
+.mw-strategy-value {
+    display: block;
+    margin-block: 8px 12px;
+    color: var(--secondary);
+    font: 21px/1.2 var(--mono);
+}
+
+.mw-strategy-facts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr);
+    border-block: 1px solid var(--rule);
+}
+
+.mw-strategy-facts > div {
+    display: block;
+    min-width: 0;
+    padding: 10px 12px;
+    border-bottom: 0;
+}
+
+.mw-strategy-facts > div:first-child {
+    padding-inline-start: 0;
+}
+
+.mw-strategy-facts > div + div {
+    border-inline-start: var(--hairline);
+}
+
+.mw-strategy-facts dt {
+    color: var(--secondary);
+    font-size: 10px;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+}
+
+.mw-strategy-facts dd {
+    text-align: start;
+}
+
+.mw-strategy-page .mw-portfolio-fields dd {
+    text-transform: none;
+}
+
+.mw-strategy-inspector summary {
+    cursor: pointer;
+}
+
+.mw-strategy-page .mw-strategy-notice,
+.mw-strategy-page .mw-strategy-branch-note {
+    padding-block: 8px;
+    border-bottom: var(--hairline);
+}
+
+.mw-strategy-notice[role="alert"] {
+    color: var(--loss);
+}
+
+.mw-strategy-section-head {
+    display: flex;
+    min-height: 43px;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    border-bottom: var(--hairline);
+}
+
+.mw-strategy-section-head h2 {
+    font: 12px/1.5 var(--mono);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.mw-strategy-section-head span,
+.mw-strategy-source {
+    color: var(--secondary);
+    font: 11px/1.6 var(--mono);
+    overflow-wrap: anywhere;
+}
+
+.mw-strategy-map {
+    display: grid;
+    grid-template-columns: 86px minmax(0, 1fr);
+    border-bottom: var(--hairline);
+}
+
+.mw-strategy-flow,
+.mw-strategy-lanes {
+    position: relative;
+    height: var(--diagram-height);
+}
+
+.mw-strategy-lanes {
+    border-inline-end: var(--hairline);
+    color: var(--secondary);
+    font: 10px var(--mono);
+}
+
+.mw-strategy-lanes span {
+    position: absolute;
+    translate: 0 -50%;
+}
+
+.mw-strategy-edges {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.mw-strategy-edges path {
+    fill: none;
+    vector-effect: non-scaling-stroke;
+}
+
+.mw-strategy-gridline {
+    stroke: var(--divider);
+}
+
+.mw-strategy-connector {
+    stroke: var(--rule);
+}
+
+.mw-strategy-mini .mw-strategy-connector {
+    stroke: var(--sage);
+}
+
+.mw-strategy-edges [data-related="true"] path {
+    stroke: var(--gold);
+}
+
+.mw-strategy-edges text {
+    fill: var(--secondary);
+    font: 8px var(--mono);
+}
+
+.mw-shell .mw-strategy-node {
+    position: absolute;
+    inset: var(--node-top) auto auto var(--node-offset);
+    width: var(--node-width);
+    min-height: 40px;
+    display: grid;
+    gap: 1px;
+    align-content: center;
+    padding: 3px 9px;
+    border-inline-start: 1px solid var(--sage);
+    border-bottom: var(--hairline);
+    background: var(--forest);
+    text-align: start;
+}
+
+.mw-strategy-node span {
+    color: var(--secondary);
+    font: 10px/1.35 var(--mono);
+}
+
+.mw-strategy-node strong {
+    font-size: 13px;
+    line-height: 1.25;
+}
+
+.mw-shell .mw-strategy-node:is(:hover, [aria-pressed="true"]) {
+    border-color: var(--gold);
+    background: var(--charcoal);
+    color: var(--gold-ink);
+}
+
+.mw-strategy-inspector {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.05fr);
+    min-height: 95px;
+    border-bottom: 1px solid var(--rule);
+}
+
+.mw-strategy-inspector > div {
+    padding: 11px 0;
+}
+
+.mw-strategy-inspector > div + div {
+    padding-inline-start: 16px;
+    border-inline-start: var(--hairline);
+}
+
+.mw-strategy-inspector h3,
+.mw-strategy-trace h3 {
+    font-size: 18px;
+    line-height: 1.3;
+}
+
+.mw-strategy-inspector p:not(.mw-strategy-kicker, .mw-strategy-source),
+.mw-strategy-trace > p {
+    color: var(--secondary);
+    font-size: 13px;
+}
+
+.mw-strategy-page .mw-strategy-trace {
+    margin-top: 13px;
+}
+
+.mw-strategy-trace h3 {
+    margin-block: 10px 7px;
+}
+
+.mw-strategy-trace :is(p, dl) + :is(p, dl) {
+    margin-top: 6px;
+}
+
+.mw-strategy-trace .mw-portfolio-fields > div {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.05fr);
+}
+
+.mw-strategy-trace .mw-portfolio-fields dd {
+    text-align: start;
+}
+
+.mw-strategy-observations {
+    margin-top: 16px;
+}
+
+.mw-strategy-observations small,
+.mw-strategy-trace dd small {
+    display: block;
+}
+
+@media (width <= 965px) {
+    .mw-strategy-map {
+        display: block;
+    }
+
+    .mw-strategy-lanes,
+    .mw-strategy-flow svg {
+        display: none;
+    }
+
+    .mw-strategy-flow {
+        display: grid;
+        gap: 6px;
+        height: auto;
+        padding: 10px 0;
+    }
+
+    .mw-shell .mw-strategy-node {
+        position: static;
+        width: auto;
+        min-height: 44px;
+    }
+
+    .mw-shell .mw-strategy-node[data-branch="or"] {
+        margin-inline-start: 20px;
+    }
+
+    .mw-shell .mw-strategy-node[data-branch-start="true"] {
+        margin-top: 8px;
+    }
+
+    .mw-strategy-row {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .mw-strategy-row > div:last-child {
+        grid-column: 1 / -1;
+        border-inline-start: 0;
+        border-top: var(--hairline);
+        padding-inline: 0;
+    }
+}
+
+@media (width <= 560px) {
+    .mw-strategy-mast {
+        flex-wrap: wrap;
+    }
+
+    .mw-strategy-posture {
+        padding-inline-start: 0;
+        border-inline-start: 0;
+    }
+
+    .mw-strategy-row,
+    .mw-strategy-inspector,
+    .mw-strategy-facts {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .mw-strategy-row > div + div,
+    .mw-strategy-facts > div + div,
+    .mw-strategy-inspector > div + div {
+        border-inline-start: 0;
+        border-top: var(--hairline);
+        padding-inline: 0;
+    }
+
+    .mw-strategy-section-head {
+        flex-wrap: wrap;
+        padding-block: 5px;
+    }
+}

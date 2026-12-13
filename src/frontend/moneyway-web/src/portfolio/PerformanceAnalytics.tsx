@@ -532,6 +532,13 @@ export function PerformanceAnalytics({
                     <Heading aside="Selected period">
                         Strategy Comparison
                     </Heading>
+                    <nav
+                        className="mw-context-nav"
+                        aria-label="Strategy profiles"
+                    >
+                        <a href="#strategies/nasdaq">Nasdaq · US100</a>
+                        <a href="#strategies/forex">Forex</a>
+                    </nav>
                     <Fields
                         rows={[
                             ...comparisons.map(
