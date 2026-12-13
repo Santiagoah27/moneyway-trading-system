@@ -45,7 +45,13 @@ export function StrategyTraceability({
     const link = (key: TraceTab) => (
         <a
             key={key}
-            href={key === "rules" ? base : base + "/" + key}
+            href={
+                key === "backtesting" || key === "replay"
+                    ? `#${key}/${profile.id}`
+                    : key === "rules"
+                      ? base
+                      : base + "/" + key
+            }
             aria-current={tab === key ? "page" : undefined}
         >
             {traceTabs[key]}
@@ -186,9 +192,15 @@ function TraceContent({
             return (
                 <>
                     <p>
-                        Backtesting Workspace · Pending. Version-linked
-                        canonical run results are unavailable here.
+                        Inspect the configured historical report and its
+                        provenance.
                     </p>
+                    <a
+                        className="mw-strategy-link"
+                        href={"#backtesting/" + profile.id}
+                    >
+                        Open Backtesting →
+                    </a>
                     {profile.id === "nasdaq" && (
                         <a
                             className="mw-strategy-link"
@@ -203,9 +215,15 @@ function TraceContent({
             return (
                 <>
                     <p>
-                        Replay Lab · Pending. Replay needs synchronized closed
-                        inputs with evidence available at the selected AsOfUtc.
+                        Replay uses published frames and evidence available at
+                        the selected AsOfUtc.
                     </p>
+                    <a
+                        className="mw-strategy-link"
+                        href={"#replay/" + profile.id}
+                    >
+                        Open Replay Lab →
+                    </a>
                     {profile.id === "nasdaq" && (
                         <a
                             className="mw-strategy-link"

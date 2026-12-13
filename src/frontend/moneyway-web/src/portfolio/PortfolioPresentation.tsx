@@ -28,19 +28,23 @@ export function Mast({
     value,
     context,
     note,
+    eyebrow,
 }: PortfolioHeading & {
     title: string;
     label: string;
     value: string;
     context: string;
     note?: string;
+    eyebrow?: string;
 }) {
     return (
         <header className="mw-portfolio-mast">
             <div>
                 <p className="mw-mono">
-                    Portfolio /{" "}
-                    {title === "Capital & Risk" ? "Capital" : "Performance"}
+                    {eyebrow ??
+                        (title === "Capital & Risk"
+                            ? "Portfolio / Capital"
+                            : "Portfolio / Performance")}
                 </p>
                 <h1 ref={heading} tabIndex={-1} id={titleId}>
                     {title}

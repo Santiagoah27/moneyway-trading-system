@@ -6,6 +6,7 @@ import { OperationsWorkspace } from "../operations/OperationsWorkspace";
 import { PortfolioWorkspace } from "../portfolio/PortfolioWorkspace";
 import { StrategyWorkspace } from "../strategies/StrategyWorkspace";
 import { strategyRoute } from "../strategies/strategyProfiles";
+import { ResearchWorkspace } from "../research/workspaces/ResearchWorkspace";
 import "./tokens.css";
 import "./ApplicationShell.css";
 
@@ -26,7 +27,14 @@ type ShellRoute =
     | keyof typeof destinations
     | `#market@${string}`
     | `#operations/${string}`
-    | `#strategies/${string}`;
+    | `#strategies/${string}`
+    | "#backtesting"
+    | "#replay"
+    | `#backtesting/${string}`
+    | `#replay/${string}`;
+
+const isResearchRoute = (route: string) =>
+    /^#(?:backtesting|replay)(?:\/|$)/.test(route);
 
 const primaryRoutes = [
     "#overview",
@@ -40,7 +48,8 @@ export function isShellRoute(route: string): route is ShellRoute {
         Object.hasOwn(destinations, route) ||
         route.startsWith("#market@") ||
         route.startsWith("#operations/") ||
-        route.startsWith("#strategies/")
+        route.startsWith("#strategies/") ||
+        isResearchRoute(route)
     );
 }
 
@@ -132,11 +141,12 @@ export function ApplicationShell({
         previousRoute.current = route;
     }, [route]);
 
+    const research = isResearchRoute(route);
     const section = route.startsWith("#market@")
         ? "#market"
         : route.startsWith("#operations/")
           ? "#operations"
-          : route.startsWith("#strategies/")
+          : route.startsWith("#strategies/") || research
             ? "#strategies"
             : (route as keyof typeof destinations);
     const operations = section === "#operations";
@@ -200,8 +210,10 @@ export function ApplicationShell({
                           ? "mw-market-page"
                           : operations
                             ? "mw-operations-page"
-                            : portfolio
-                              ? "mw-portfolio-page"
+                            : portfolio || research
+                              ? research
+                                  ? "mw-portfolio-page mw-research-page"
+                                  : "mw-portfolio-page"
                               : strategies
                                 ? "mw-strategy-page"
                                 : "mw-page"
@@ -225,6 +237,13 @@ export function ApplicationShell({
                 ) : portfolio ? (
                     <PortfolioWorkspace
                         route={section}
+                        heading={heading}
+                        titleId={titleId}
+                    />
+                ) : research ? (
+                    <ResearchWorkspace
+                        route={route}
+                        api={apiBaseUrl}
                         heading={heading}
                         titleId={titleId}
                     />

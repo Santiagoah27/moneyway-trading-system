@@ -268,10 +268,12 @@ describe("Strategy Library and profiles", () => {
         ).toBeTruthy();
         await user.click(screen.getByRole("link", { name: "Backtesting" }));
         expect(
-            await screen.findByText(/Backtesting Workspace · Pending/),
+            await screen.findByRole("heading", { name: "Backtesting" }),
         ).toBeTruthy();
-        await user.click(screen.getByRole("link", { name: "Replay" }));
-        expect(await screen.findByText(/Replay Lab · Pending/)).toBeTruthy();
+        await user.click(screen.getByRole("link", { name: "Replay Lab" }));
+        expect(
+            await screen.findByRole("heading", { name: "Replay Lab" }),
+        ).toBeTruthy();
     });
 
     it("links the exact conditional candidate and excludes future and mismatched observations", async () => {

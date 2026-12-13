@@ -44,6 +44,8 @@ export function CandlestickChart({
     onEvidence,
     onPin,
     executionMarkers,
+    initialTimeframe,
+    onTimeframe,
 }: {
     view: MarketView | null;
     candidate?: MarketView["candidates"][number];
@@ -51,6 +53,8 @@ export function CandlestickChart({
     target?: { candle: Candle };
     onEvidence?: (id: string) => void;
     onPin?: (pinned: boolean) => void;
+    initialTimeframe?: Frame;
+    onTimeframe?: (frame: Frame) => void;
     executionMarkers?: readonly {
         id: string;
         kind: "Entry" | "Exit";
@@ -58,9 +62,11 @@ export function CandlestickChart({
         price: number;
     }[];
 }) {
-    const initialFrame = view?.series.M5
-        ? "M5"
-        : (frames.find((frame) => view?.series[frame]) ?? "M5");
+    const initialFrame =
+        initialTimeframe ??
+        (view?.series.M5
+            ? "M5"
+            : (frames.find((frame) => view?.series[frame]) ?? "M5"));
     const [frame, setFrame] = useState<Frame>(initialFrame);
     const [rangeEnd, setRangeEnd] = useState<number | null>(null);
     const [density, setDensity] = useState(49);
@@ -128,6 +134,7 @@ export function CandlestickChart({
             pinInstant &&
             rows.findLast((bar) => atMost(bar.closed, pinInstant));
         setFrame(next);
+        onTimeframe?.(next);
         setRangeEnd(candle ? rows.indexOf(candle) + 1 : null);
         setHover(null);
         setPrice(null);
