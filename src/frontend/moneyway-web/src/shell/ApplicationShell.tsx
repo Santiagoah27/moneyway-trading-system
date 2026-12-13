@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from "react";
 import mark from "./assets/moneyway-mark.svg";
 import { Overview } from "../overview/Overview";
+import { MarketWorkspace } from "../market/MarketWorkspace";
 import "./tokens.css";
 import "./ApplicationShell.css";
 
@@ -17,7 +18,7 @@ const destinations = {
     "#settings": { title: "Settings" },
 } as const;
 
-type ShellRoute = keyof typeof destinations;
+type ShellRoute = keyof typeof destinations | `#market@${string}`;
 
 const primaryRoutes = [
     "#overview",
@@ -27,7 +28,7 @@ const primaryRoutes = [
 ] as const;
 
 export function isShellRoute(route: string): route is ShellRoute {
-    return Object.hasOwn(destinations, route);
+    return Object.hasOwn(destinations, route) || route.startsWith("#market@");
 }
 
 function EnvironmentIndicator() {
@@ -118,14 +119,18 @@ export function ApplicationShell({
         previousRoute.current = route;
     }, [route]);
 
-    const links = existingViews[route];
+    const section = route.startsWith("#market@")
+        ? "#market"
+        : (route as keyof typeof destinations);
+    const links = existingViews[section];
     const overview = route === "#overview";
+    const market = section === "#market";
     const parentRoute =
         route === "#performance" || route === "#capital"
             ? "#overview"
             : route.startsWith("#strategies/")
               ? "#strategies"
-              : route;
+              : section;
     return (
         <div className="mw-shell">
             <a
@@ -168,41 +173,61 @@ export function ApplicationShell({
                 <EnvironmentIndicator />
             </header>
             <main
-                className={overview ? "mw-overview-page" : "mw-page"}
+                className={
+                    overview
+                        ? "mw-overview-page"
+                        : market
+                          ? "mw-market-page"
+                          : "mw-page"
+                }
                 id="mw-content"
                 aria-labelledby={titleId}
             >
-                <h1
-                    ref={heading}
-                    tabIndex={-1}
-                    id={titleId}
-                    className={
-                        overview
-                            ? "mw-visually-hidden mw-overview-title"
-                            : "mw-page-title"
-                    }
-                >
-                    {destinations[route].title}
-                </h1>
-                {overview ? (
-                    <Overview apiBaseUrl={apiBaseUrl} />
+                {market ? (
+                    <MarketWorkspace
+                        route={route}
+                        apiBaseUrl={apiBaseUrl}
+                        heading={heading}
+                        titleId={titleId}
+                    />
                 ) : (
-                    <div className="mw-page-heading">
-                        <p className="mw-label mw-unavailable">
-                            {route === "#strategies/forex"
-                                ? "Planned"
-                                : "Unavailable"}
-                        </p>
-                    </div>
-                )}
-                {links.length > 0 && (
-                    <nav className="mw-context-nav" aria-label="Existing views">
-                        {links.map(([target, label]) => (
-                            <a key={target} href={target}>
-                                {label}
-                            </a>
-                        ))}
-                    </nav>
+                    <>
+                        <h1
+                            ref={heading}
+                            tabIndex={-1}
+                            id={titleId}
+                            className={
+                                overview
+                                    ? "mw-visually-hidden mw-overview-title"
+                                    : "mw-page-title"
+                            }
+                        >
+                            {destinations[section].title}
+                        </h1>
+                        {overview ? (
+                            <Overview apiBaseUrl={apiBaseUrl} />
+                        ) : (
+                            <div className="mw-page-heading">
+                                <p className="mw-label mw-unavailable">
+                                    {route === "#strategies/forex"
+                                        ? "Planned"
+                                        : "Unavailable"}
+                                </p>
+                            </div>
+                        )}
+                        {links.length > 0 && (
+                            <nav
+                                className="mw-context-nav"
+                                aria-label="Existing views"
+                            >
+                                {links.map(([target, label]) => (
+                                    <a key={target} href={target}>
+                                        {label}
+                                    </a>
+                                ))}
+                            </nav>
+                        )}
+                    </>
                 )}
             </main>
         </div>

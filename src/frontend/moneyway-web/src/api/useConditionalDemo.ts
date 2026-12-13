@@ -33,6 +33,7 @@ type Lane = {
             reason: string;
             operating_date?: string;
             instrument?: string;
+            provider?: string;
             as_of_utc?: string;
             optional_continuation_fvg_ids?: string[];
         } | null;
@@ -41,10 +42,17 @@ type Lane = {
                 at_utc: string;
                 state: string;
                 reason: string;
+                evidence_ids?: string[];
             };
             evidence: {
                 discovery_host_utc_candidate: string;
-                candle: { sequence: number };
+                candle: {
+                    sequence: number;
+                    timeframe?: string;
+                    nominal_close?: string;
+                    receipt_sha256?: string;
+                    native_open?: { raw: number; display: string };
+                };
             };
         }[];
         bracket: {
@@ -68,6 +76,8 @@ export type ConditionalDemo = {
         observed_through_host_utc_candidate: string;
         preparation: { as_of_utc: string };
         blocker: string | null;
+        prefix_manifest_sha256?: string | null;
+        price_basis?: string;
         closure: {
             native_minus_utc_seconds: number;
             modeled_closure_start_utc: string;

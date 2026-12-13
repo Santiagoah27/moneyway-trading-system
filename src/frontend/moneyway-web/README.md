@@ -9,3 +9,5 @@ The existing conditional Demo at `#nasdaq-conditional-demo` uses its original AP
 Use the tokens in `src/shell/tokens.css` for subsequent views. The official mark and WOFF faces come from the approved MoneyWay UI 1.0 package. The font licenses are included in `public/licenses`. The Overview follows the approved 58.8/41.2 split and preserves unavailable areas at their intended positions. Existing views retain their styling. The [Overview evidence contract](../../../docs/ui/moneyway-overview-v1.md) describes the source limits and the optional isolated preview with the published report.
 
 Validation uses `npm run lint`, `npm run test:run` and `npm run build`. The build includes TypeScript checking.
+
+Market Workspace is at `#market`. The [Market evidence contract](../../../docs/ui/moneyway-market-v1.md) documents the receipt scope and the dependencies for a populated OHLC chart.

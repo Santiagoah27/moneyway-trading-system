@@ -64,12 +64,16 @@ describe("MoneyWay application shell", () => {
         const market = screen.getByRole("link", { name: "Market" });
         market.focus();
         await user.keyboard("{Enter}");
-        const heading = await screen.findByRole("heading", { name: "Market" });
+        const heading = await screen.findByRole("heading", {
+            name: "Nasdaq · US100",
+        });
         expect(document.activeElement).toBe(heading);
         expect(market.getAttribute("aria-current")).toBe("page");
-        expect(screen.getByText("Unavailable")).toBeTruthy();
         expect(
-            screen.getByText("Open Nasdaq session observation"),
+            screen.getByText("Closed OHLC unavailable for this receipt."),
+        ).toBeTruthy();
+        expect(
+            screen.getByRole("link", { name: "Historical workspace" }),
         ).toBeTruthy();
     });
 
