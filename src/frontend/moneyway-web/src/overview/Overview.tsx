@@ -1,9 +1,6 @@
 import type { ReactNode } from "react";
 import { useConditionalDemo } from "../api/useConditionalDemo";
-import {
-    bogotaClock,
-    bogotaTime,
-} from "../research/observation/sessionEvidence";
+import { useDisplayFormat } from "../utilities/PresentationPreferences";
 import { Capital } from "./Capital";
 import {
     entryWindowAt,
@@ -16,14 +13,18 @@ type Observation = ReturnType<typeof projectObservation>;
 const dialTicks = Array.from({ length: 60 }, (_, index) => index);
 
 function Timestamp({ value }: { value?: string | null }) {
+    const format = useDisplayFormat();
     return value ? (
-        <time dateTime={value}>{bogotaTime(value)} Bogotá</time>
+        <time dateTime={value}>
+            {format.time(value)} {format.label}
+        </time>
     ) : (
         "Unavailable"
     );
 }
 
 function SessionOrbit({ observation }: { observation: Observation }) {
+    const format = useDisplayFormat();
     const close = observation?.candle?.nominal_close;
     const window =
         close && observation ? entryWindowAt(close, observation.session) : null;
@@ -78,11 +79,13 @@ function SessionOrbit({ observation }: { observation: Observation }) {
                                 <time
                                     dateTime={close}
                                     aria-label={
-                                        bogotaTime(close) +
-                                        " Bogotá modeled market close"
+                                        format.time(close) +
+                                        " " +
+                                        format.label +
+                                        " modeled market close"
                                     }
                                 >
-                                    {bogotaClock(close)}
+                                    {format.clock(close)}
                                 </time>
                             ) : (
                                 "Unavailable"
@@ -165,6 +168,7 @@ export function CurrentVerdict({
 }
 
 function DecisionSummary({ observation }: { observation: Observation }) {
+    const format = useDisplayFormat();
     const evidence = observation?.evidence ?? unavailableEvidence;
     return (
         <ol
@@ -185,7 +189,7 @@ function DecisionSummary({ observation }: { observation: Observation }) {
                                             {" "}
                                             ·{" "}
                                             <time dateTime={lane.at}>
-                                                {bogotaClock(lane.at)}
+                                                {format.clock(lane.at)}
                                             </time>
                                         </>
                                     )}

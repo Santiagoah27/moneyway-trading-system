@@ -1,0 +1,205 @@
+.mw-shell[data-motion="reduce"] *,
+.mw-shell[data-motion="reduce"] *::before,
+.mw-shell[data-motion="reduce"] *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+}
+
+.mw-utilities-page .mw-portfolio-mast {
+    padding-block-start: clamp(22px, 2vw, 36px);
+}
+
+.mw-utilities-page .mw-portfolio-mast-value strong {
+    font-size: clamp(21px, 3vw, 46px);
+}
+
+.mw-utilities-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    border-block: 1px solid var(--rule);
+}
+
+.mw-utilities-grid > div {
+    min-width: 0;
+}
+
+.mw-utilities-grid > div:first-child {
+    padding-inline-end: 17px;
+}
+
+.mw-utilities-grid > div:last-child {
+    padding-inline-start: 17px;
+    border-inline-start: var(--hairline);
+}
+
+.mw-utilities-grid h3 {
+    margin-block: 8px;
+    font-size: 15px;
+}
+
+.mw-utilities-page .mw-portfolio-fields dd {
+    text-transform: none;
+}
+
+.mw-preference-row,
+.mw-utilities-reset {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px 16px;
+    min-height: 44px;
+    padding-block: 4px;
+    border-bottom: var(--hairline);
+    font-size: 13px;
+}
+
+.mw-utilities-reset {
+    flex-wrap: wrap;
+    font: 12px var(--mono);
+}
+
+.mw-shell .mw-utilities-reset button {
+    min-height: 36px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.mw-preference-row small {
+    display: block;
+    color: var(--secondary);
+    font-size: 11px;
+}
+
+.mw-utilities-page :is(select, input) {
+    min-height: 30px;
+}
+
+.mw-utilities-page input[type="checkbox"] {
+    width: 17px;
+    min-height: 17px;
+    accent-color: var(--gold);
+}
+
+.mw-preference-layers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 12px;
+    margin: 10px 0;
+    padding: 6px 0;
+    border: 0;
+    font: 12px var(--mono);
+}
+
+.mw-preference-layers label {
+    display: flex;
+    align-items: center;
+}
+
+.mw-settings-preview {
+    display: block;
+    width: 100%;
+    max-height: 205px;
+    margin-block: 8px;
+}
+
+.mw-settings-preview text {
+    fill: var(--secondary);
+    font: 9px var(--mono);
+}
+
+.mw-preview-candle {
+    fill: var(--sage);
+    stroke: var(--sage);
+}
+.mw-preview-candle[data-direction="down"] {
+    fill: var(--candle-down);
+    stroke: var(--candle-down);
+}
+.mw-preview-candle[data-outline="true"] rect {
+    fill: var(--forest);
+}
+.mw-preview-mark {
+    fill: none;
+    stroke: var(--gold);
+    stroke-dasharray: 3 3;
+}
+
+.mw-monitor-pulse {
+    position: relative;
+    min-height: 65px;
+}
+
+.mw-monitor-pulse::before {
+    position: absolute;
+    inset: 50% 0 auto;
+    border-top: 1px solid var(--rule);
+    content: "";
+}
+
+.mw-shell .mw-monitor-pulse button {
+    position: absolute;
+    top: 50%;
+    translate: -50% -50%;
+    min-width: 35px;
+    min-height: 35px;
+    color: var(--sage-ink);
+}
+
+.mw-shell .mw-monitor-pulse [aria-pressed="true"] {
+    color: var(--gold-ink);
+}
+
+.mw-shell .mw-monitor-service {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.7fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 35px;
+    padding: 5px 0;
+    border-bottom: var(--hairline);
+    text-align: start;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.mw-shell [data-compact="true"] .mw-monitor-service {
+    min-height: 29px;
+}
+.mw-monitor-service span,
+.mw-monitor-service small {
+    color: var(--secondary);
+    font: 11px/1.5 var(--mono);
+}
+.mw-monitor-service small {
+    text-align: end;
+}
+.mw-monitor-service [data-state="Healthy"] {
+    color: var(--sage-ink);
+}
+.mw-monitor-service [data-state="Unhealthy"],
+.mw-monitor-service[data-incident="true"] {
+    color: var(--loss);
+}
+.mw-monitor-service [data-state="Degraded"] {
+    color: var(--gold-ink);
+}
+.mw-shell .mw-monitor-service[aria-pressed="true"] {
+    background: var(--charcoal);
+    color: var(--gold-ink);
+}
+
+@media (width <= 850px) {
+    .mw-utilities-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .mw-utilities-grid > div:first-child {
+        padding-inline-end: 0;
+    }
+    .mw-utilities-grid > div:last-child {
+        padding-inline-start: 0;
+        border-inline-start: 0;
+        border-top: var(--hairline);
+    }
+}

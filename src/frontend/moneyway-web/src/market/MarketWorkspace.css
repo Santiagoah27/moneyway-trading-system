@@ -280,7 +280,7 @@ body:has(.mw-market-page) {
     fill: var(--muted);
     stroke: var(--muted);
 }
-.mw-market-candle[data-direction="down"][data-outline="true"] rect {
+.mw-market-candle[data-outline="true"] rect {
     fill: var(--forest);
 }
 .mw-market-crosshair {

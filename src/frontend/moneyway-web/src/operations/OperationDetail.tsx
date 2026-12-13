@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { useDisplayFormat } from "../utilities/PresentationPreferences";
 import { CandlestickChart } from "../market/CandlestickChart";
 import type { Candle, MarketView } from "../market/marketEvidence";
 import {
@@ -23,10 +24,11 @@ function Field({ label, children }: { label: string; children?: ReactNode }) {
     );
 }
 
-function Utc({ value }: { value?: string }) {
+function DisplayTime({ value }: { value?: string }) {
+    const format = useDisplayFormat();
     return value ? (
         <time dateTime={value}>
-            {value.replace("T", " ").replace(/(?:Z|\+00:00)$/, " UTC")}
+            {format.time(value)} {format.label}
         </time>
     ) : (
         unavailable
@@ -44,6 +46,7 @@ export function OperationDetail({
     message: string;
     publishedMarket: MarketView | null;
 }) {
+    const format = useDisplayFormat();
     const [target, setTarget] = useState<{ candle: Candle }>();
     const summary = record ? execution(record) : undefined;
     const {
@@ -192,7 +195,7 @@ export function OperationDetail({
                                                     : "□"}{" "}
                                             </span>
                                             {marker.kind} ·{" "}
-                                            {amount(marker.price)}
+                                            {format.price(marker.price)}
                                         </li>
                                     ))}
                                 </ul>
@@ -212,24 +215,26 @@ export function OperationDetail({
                     <h2 id="operation-ledger-heading">Execution ledger</h2>
                     <dl className="mw-operation-ledger">
                         <Field label="Entry">
-                            {amount(entry?.price)}
+                            {format.price(entry?.price)}
                             {entry && (
                                 <small>
-                                    <Utc value={entry.at} />
+                                    <DisplayTime value={entry.at} />
                                 </small>
                             )}
                         </Field>
                         <Field label="Exit">
-                            {amount(exit?.price)}
+                            {format.price(exit?.price)}
                             {exit && (
                                 <small>
-                                    <Utc value={exit.at} />
+                                    <DisplayTime value={exit.at} />
                                 </small>
                             )}
                         </Field>
-                        <Field label="Stop loss">{amount(terms?.stop)}</Field>
+                        <Field label="Stop loss">
+                            {format.price(terms?.stop)}
+                        </Field>
                         <Field label="Take profit">
-                            {amount(terms?.target)}
+                            {format.price(terms?.target)}
                         </Field>
                         <Field label="Position size">{terms?.size}</Field>
                         <Field label="Duration">
@@ -264,11 +269,13 @@ export function OperationDetail({
                                                 {event.kind} · {event.label}
                                             </strong>
                                             <div>
-                                                <Utc value={event.at} />
+                                                <DisplayTime value={event.at} />
                                             </div>
                                             <small>
                                                 Available{" "}
-                                                <Utc value={event.available} />{" "}
+                                                <DisplayTime
+                                                    value={event.available}
+                                                />{" "}
                                                 · {event.source} · {event.id}
                                             </small>
                                         </div>
@@ -316,7 +323,7 @@ export function OperationDetail({
                                 {diagnostic.source}
                             </Field>
                             <Field label="Published">
-                                <Utc value={diagnostic.available} />
+                                <DisplayTime value={diagnostic.available} />
                             </Field>
                         </dl>
                     ) : (
@@ -328,7 +335,7 @@ export function OperationDetail({
                         <Field label="Source">{record?.source}</Field>
                         <Field label="Scope">{record?.scope}</Field>
                         <Field label="Evidence cutoff">
-                            <Utc value={record?.cutoff} />
+                            <DisplayTime value={record?.cutoff} />
                         </Field>
                         <Field label="Receipt">
                             {record?.market?.receipt && chart

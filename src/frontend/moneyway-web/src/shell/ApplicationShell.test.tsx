@@ -98,7 +98,7 @@ describe("MoneyWay application shell", () => {
         ).toBeTruthy();
     });
 
-    it("opens the environment dialog and navigates to the pending monitor", async () => {
+    it("opens the environment dialog and navigates to System Monitor", async () => {
         const user = userEvent.setup();
         openShell("#strategies");
         // jsdom does not implement the native modal methods.
@@ -132,7 +132,10 @@ describe("MoneyWay application shell", () => {
         expect(
             await screen.findByRole("heading", { name: "System Monitor" }),
         ).toBe(document.activeElement);
-        expect(screen.getByText("Unavailable")).toBeTruthy();
+        expect(
+            screen.getByText("Overall system status").nextElementSibling
+                ?.textContent,
+        ).toBe("Unavailable");
         expect(screen.queryByRole("dialog")).toBeNull();
     });
 

@@ -150,6 +150,10 @@
     stroke: var(--candle-down);
 }
 
+.mw-replay-previews svg [data-outline="true"] rect {
+    fill: var(--forest);
+}
+
 @media (width <= 870px) {
     .mw-replay-charts {
         grid-template-columns: minmax(0, 1fr);

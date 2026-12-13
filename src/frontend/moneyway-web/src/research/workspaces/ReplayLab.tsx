@@ -17,7 +17,10 @@ import {
     type PortfolioHeading,
 } from "../../portfolio/PortfolioPresentation";
 import type { NasdaqHistoricalReport } from "../../types/nasdaqHistoricalDemo";
-import { bogotaClock } from "../observation/sessionEvidence";
+import {
+    useDisplayFormat,
+    usePresentation,
+} from "../../utilities/PresentationPreferences";
 import {
     asOfSnapshot,
     sameRun,
@@ -41,6 +44,7 @@ export function ReplayLab({
     strategy: Strategy;
     snapshots?: readonly ReplaySnapshot[];
 }) {
+    const format = useDisplayFormat();
     const first = report?.navigation?.firstStep;
     const last = report?.navigation?.lastStep;
     const initial = report?.selectedFrame ?? report?.selectedSessionLastFrame;
@@ -149,10 +153,10 @@ export function ReplayLab({
                 titleId={titleId}
                 title="Replay Lab"
                 eyebrow="Research Workspace"
-                label="As-of time · Bogotá"
+                label={"As-of time · " + format.label}
                 value={
                     shown && snapshot
-                        ? bogotaClock(snapshot.asOf)
+                        ? format.clock(snapshot.asOf)
                         : "Unavailable"
                 }
                 note={shown ? snapshot?.asOf : undefined}
@@ -281,6 +285,7 @@ function ReplayCut({
     frame: Frame;
     chooseFrame: (frame: Frame) => void;
 }) {
+    const format = useDisplayFormat();
     const [active, setActive] = useState<string>();
     const [target, setTarget] = useState<{ candle: Candle }>();
     const shown = snapshot && asOfSnapshot(snapshot);
@@ -340,7 +345,7 @@ function ReplayCut({
                                     <span>{frameLabel[item]}</span>
                                     <small>
                                         {last
-                                            ? `Closed ${bogotaClock(last.closed)} · C ${last.close}`
+                                            ? `Closed ${format.clock(last.closed)} · C ${format.price(last.close)}`
                                             : "Unavailable"}
                                     </small>
                                     {candles && candles.length > 0 && (
@@ -463,6 +468,7 @@ function ReplayCut({
 }
 
 function MiniCandles({ candles }: { candles: readonly Candle[] }) {
+    const { values } = usePresentation();
     const low = Math.min(...candles.map((candle) => candle.low));
     const high = Math.max(...candles.map((candle) => candle.high));
     const y = (value: number) =>
@@ -473,7 +479,16 @@ function MiniCandles({ candles }: { candles: readonly Candle[] }) {
             {candles.map((candle, index) => {
                 const x = (index + 0.5) * width;
                 return (
-                    <g key={candle.id} data-down={candle.close < candle.open}>
+                    <g
+                        key={candle.id}
+                        data-down={candle.close < candle.open}
+                        data-outline={
+                            candle.close < candle.open
+                                ? values.bearish === "outline"
+                                : candle.close > candle.open &&
+                                  values.bullish === "outline"
+                        }
+                    >
                         <line
                             x1={x}
                             x2={x}

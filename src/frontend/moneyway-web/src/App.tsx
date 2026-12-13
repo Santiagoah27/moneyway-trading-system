@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { getStrategyDefinitions } from "./api/strategyDefinitionsApi";
 import { getSystemStatus } from "./api/systemApi";
+import { PresentationProvider } from "./utilities/PresentationPreferences";
 import type { StrategyDefinition } from "./types/strategyDefinitions";
 import type { SystemStatus } from "./types/system";
 import "./App.css";
@@ -272,6 +273,14 @@ function ProductHome() {
 }
 
 export default function App() {
+    return (
+        <PresentationProvider>
+            <AppRoutes />
+        </PresentationProvider>
+    );
+}
+
+function AppRoutes() {
     const [route, setRoute] = useState(window.location.hash);
     useEffect(() => {
         const navigate = () => setRoute(window.location.hash);

@@ -6,11 +6,11 @@ import {
     type KeyboardEvent,
     type PointerEvent,
 } from "react";
+import { atMost } from "../research/observation/sessionEvidence";
 import {
-    atMost,
-    bogotaTime,
-    bogotaClock,
-} from "../research/observation/sessionEvidence";
+    useDisplayFormat,
+    usePresentation,
+} from "../utilities/PresentationPreferences";
 import {
     admittedAnnotations,
     admittedCandles,
@@ -23,18 +23,16 @@ import {
     type MarketView,
 } from "./marketEvidence";
 
-const number = new Intl.NumberFormat("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 4,
-});
+const layerPreference = {
+    Liquidity: "liquidity",
+    "Structural change": "structure",
+    FVG: "fvg",
+    IFVG: "ifvg",
+} as const;
 const width = 1100,
     right = 1088,
     bottom = 288,
     top = 12;
-const axisPrice = new Intl.NumberFormat("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-});
 
 export function CandlestickChart({
     view,
@@ -74,9 +72,14 @@ export function CandlestickChart({
     const [pin, setPin] = useState<string | null>(null);
     const [pinInstant, setPinInstant] = useState<string | null>(null);
     const [price, setPrice] = useState<number | null>(null);
-    const [outline, setOutline] = useState(false);
-    const [visibleLayers, setVisibleLayers] =
-        useState<readonly Layer[]>(layers);
+    const { values, update } = usePresentation();
+    const format = useDisplayFormat();
+    const [localOutline, setOutline] = useState(false);
+    const outline = update ? values.bearish === "outline" : localOutline;
+    const [localLayers, setVisibleLayers] = useState<readonly Layer[]>(layers);
+    const visibleLayers = update
+        ? layers.filter((layer) => values[layerPreference[layer]])
+        : localLayers;
     const plot = useRef<HTMLDivElement>(null);
     const menu = useRef<HTMLDetailsElement>(null);
     const descriptionId = useId();
@@ -218,7 +221,9 @@ export function CandlestickChart({
                   ? "No eligible candles at this cut."
                   : "No closed candles in this published series."
               : "";
-    const cursor = picked ? bogotaTime(picked.closed) + " Bogotá" : "";
+    const cursor = picked
+        ? format.time(picked.closed) + " " + format.label
+        : "";
     const readings = picked
         ? [
               ["O", picked.open],
@@ -227,8 +232,7 @@ export function CandlestickChart({
               ["C", picked.close],
           ]
               .map(
-                  ([label, value]) =>
-                      label + " " + number.format(Number(value)),
+                  ([label, value]) => label + " " + format.price(Number(value)),
               )
               .join(" · ")
         : "";
@@ -279,7 +283,7 @@ export function CandlestickChart({
                     <span>
                         {visible.length
                             ? "Closed through " +
-                              bogotaClock(visible.at(-1)!.closed) +
+                              format.clock(visible.at(-1)!.closed) +
                               (view?.series[frame] &&
                               view.series[frame].length > size
                                   ? " · Partial coverage"
@@ -314,14 +318,23 @@ export function CandlestickChart({
                                             )
                                         }
                                         onChange={(event) =>
-                                            setVisibleLayers(
-                                                event.target.checked
-                                                    ? [...visibleLayers, layer]
-                                                    : visibleLayers.filter(
-                                                          (name) =>
-                                                              name !== layer,
-                                                      ),
-                                            )
+                                            update
+                                                ? update(
+                                                      layerPreference[layer],
+                                                      event.target.checked,
+                                                  )
+                                                : setVisibleLayers(
+                                                      event.target.checked
+                                                          ? [
+                                                                ...visibleLayers,
+                                                                layer,
+                                                            ]
+                                                          : visibleLayers.filter(
+                                                                (name) =>
+                                                                    name !==
+                                                                    layer,
+                                                            ),
+                                                  )
                                         }
                                     />
                                     {layer}
@@ -335,7 +348,14 @@ export function CandlestickChart({
                                     type="checkbox"
                                     checked={outline}
                                     onChange={(event) =>
-                                        setOutline(event.target.checked)
+                                        update
+                                            ? update(
+                                                  "bearish",
+                                                  event.target.checked
+                                                      ? "outline"
+                                                      : "copper",
+                                              )
+                                            : setOutline(event.target.checked)
                                     }
                                 />{" "}
                                 Outline bearish candles
@@ -441,7 +461,12 @@ export function CandlestickChart({
                                                   ? "up"
                                                   : "flat"
                                         }
-                                        data-outline={outline}
+                                        data-outline={
+                                            candle.close < candle.open
+                                                ? outline
+                                                : candle.close > candle.open &&
+                                                  values.bullish === "outline"
+                                        }
                                     >
                                         <path
                                             d={`M${cx} ${y(candle.high)}V${y(candle.low)}`}
@@ -559,10 +584,15 @@ export function CandlestickChart({
                                         </g>
                                     );
                                 })}
-                            {picked && (
+                            {picked && values.crosshair !== "hidden" && (
                                 <path
                                     className="mw-market-crosshair"
-                                    d={`M${selectedX} ${top}V${bottom} M12 ${selectedY}H${right}`}
+                                    d={
+                                        `M${selectedX} ${top}V${bottom}` +
+                                        (values.crosshair === "both"
+                                            ? ` M12 ${selectedY}H${right}`
+                                            : "")
+                                    }
                                 />
                             )}
                         </svg>
@@ -582,9 +612,7 @@ export function CandlestickChart({
                                             "%",
                                     }}
                                 >
-                                    {axisPrice.format(
-                                        upper - (index * span) / 4,
-                                    )}
+                                    {format.price(upper - (index * span) / 4)}
                                 </span>
                             ))}
                             {picked && (
@@ -594,7 +622,7 @@ export function CandlestickChart({
                                         top: (selectedY / 318) * 100 + "%",
                                     }}
                                 >
-                                    {axisPrice.format(price ?? picked.close)}
+                                    {format.price(price ?? picked.close)}
                                 </span>
                             )}
                         </div>
@@ -615,7 +643,7 @@ export function CandlestickChart({
                                         left: `min(calc(100% - 34px), ${(x(index) / width) * 100}%)`,
                                     }}
                                 >
-                                    {bogotaClock(visible[index].closed)}
+                                    {format.clock(visible[index].closed)}
                                 </span>
                             ))}
                         </div>
@@ -663,10 +691,11 @@ export function CandlestickChart({
             <div className="mw-market-underplot mw-mono">
                 <p>
                     {visible.length
-                        ? bogotaTime(visible[0].closed) +
+                        ? format.time(visible[0].closed) +
                           " → " +
-                          bogotaTime(visible.at(-1)!.closed) +
-                          " Bogotá"
+                          format.time(visible.at(-1)!.closed) +
+                          " " +
+                          format.label
                         : "Range unavailable"}
                 </p>
                 {gaps.length > 0 && (

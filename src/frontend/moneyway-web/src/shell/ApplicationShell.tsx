@@ -7,6 +7,10 @@ import { PortfolioWorkspace } from "../portfolio/PortfolioWorkspace";
 import { StrategyWorkspace } from "../strategies/StrategyWorkspace";
 import { strategyRoute } from "../strategies/strategyProfiles";
 import { ResearchWorkspace } from "../research/workspaces/ResearchWorkspace";
+import { SystemMonitor } from "../utilities/SystemMonitor";
+import { Settings } from "../utilities/Settings";
+import { usePresentation } from "../utilities/PresentationPreferences";
+import "../utilities/Utilities.css";
 import "./tokens.css";
 import "./ApplicationShell.css";
 
@@ -152,6 +156,8 @@ export function ApplicationShell({
     const operations = section === "#operations";
     const portfolio = section === "#performance" || section === "#capital";
     const strategies = section === "#strategies";
+    const utilities = section === "#settings" || section === "#system-monitor";
+    const { values } = usePresentation();
     const links = existingViews[section];
     const overview = route === "#overview";
     const market = section === "#market";
@@ -162,7 +168,14 @@ export function ApplicationShell({
               ? "#strategies"
               : section;
     return (
-        <div className="mw-shell">
+        <div
+            className="mw-shell"
+            data-motion={
+                !values.animations || values.motion === "reduce"
+                    ? "reduce"
+                    : "system"
+            }
+        >
             <a
                 className="mw-skip-link"
                 href="#mw-content"
@@ -210,13 +223,15 @@ export function ApplicationShell({
                           ? "mw-market-page"
                           : operations
                             ? "mw-operations-page"
-                            : portfolio || research
-                              ? research
-                                  ? "mw-portfolio-page mw-research-page"
-                                  : "mw-portfolio-page"
-                              : strategies
-                                ? "mw-strategy-page"
-                                : "mw-page"
+                            : utilities
+                              ? "mw-portfolio-page mw-utilities-page"
+                              : portfolio || research
+                                ? research
+                                    ? "mw-portfolio-page mw-research-page"
+                                    : "mw-portfolio-page"
+                                : strategies
+                                  ? "mw-strategy-page"
+                                  : "mw-page"
                 }
                 id="mw-content"
                 aria-labelledby={titleId}
@@ -240,6 +255,41 @@ export function ApplicationShell({
                         heading={heading}
                         titleId={titleId}
                     />
+                ) : utilities ? (
+                    <>
+                        <nav
+                            className="mw-portfolio-nav mw-mono"
+                            aria-label="Workspace utilities"
+                        >
+                            <a
+                                href="#system-monitor"
+                                aria-current={
+                                    section === "#system-monitor"
+                                        ? "page"
+                                        : undefined
+                                }
+                            >
+                                System Monitor
+                            </a>
+                            <a
+                                href="#settings"
+                                aria-current={
+                                    section === "#settings" ? "page" : undefined
+                                }
+                            >
+                                Settings
+                            </a>
+                        </nav>
+                        {section === "#system-monitor" ? (
+                            <SystemMonitor
+                                api={apiBaseUrl}
+                                heading={heading}
+                                titleId={titleId}
+                            />
+                        ) : (
+                            <Settings heading={heading} titleId={titleId} />
+                        )}
+                    </>
                 ) : research ? (
                     <ResearchWorkspace
                         route={route}

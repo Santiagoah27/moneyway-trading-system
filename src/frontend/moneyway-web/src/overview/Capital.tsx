@@ -1,5 +1,5 @@
 import { useId, useState, type KeyboardEvent } from "react";
-import { bogotaTime } from "../research/observation/sessionEvidence";
+import { useDisplayFormat } from "../utilities/PresentationPreferences";
 import { money, percent } from "../portfolio/financialFormat";
 
 type EquityPoint = { at: string; equity: number };
@@ -29,6 +29,7 @@ export function Capital({
     snapshot: PortfolioSnapshot | null;
     history: EquitySeries;
 }) {
+    const format = useDisplayFormat();
     const title = useId();
     const ratio = (
         value: number | "not-applicable" | null,
@@ -83,7 +84,7 @@ export function Capital({
                         {snapshot.scope} · {snapshot.period} ·{" "}
                         {snapshot.currency} ·{" "}
                         <time dateTime={snapshot.at}>
-                            {bogotaTime(snapshot.at)} Bogotá
+                            {format.time(snapshot.at)} {format.label}
                         </time>
                     </>
                 ) : (
@@ -153,6 +154,7 @@ function EquityPlot({
         at: string;
         pinned: boolean;
     } | null>(null);
+    const format = useDisplayFormat();
     const instructions = useId();
     const fill = useId();
     const end = points.length - 1;
@@ -179,8 +181,9 @@ function EquityPlot({
     const selection =
         money(selected.equity, currency) +
         " · " +
-        bogotaTime(selected.at) +
-        " Bogotá";
+        format.time(selected.at) +
+        " " +
+        format.label;
     const select = (next: number, lock = pinned) =>
         setInspection({
             at: points[Math.max(0, Math.min(end, next))].at,

@@ -1,6 +1,6 @@
 import { useMemo, useState, type Ref } from "react";
 import { useConditionalDemo } from "../api/useConditionalDemo";
-import { bogotaTime } from "../research/observation/sessionEvidence";
+import { useDisplayFormat } from "../utilities/PresentationPreferences";
 import { CurrentVerdict } from "../overview/Overview";
 import { CandlestickChart } from "./CandlestickChart";
 import {
@@ -109,6 +109,7 @@ function MarketSnapshot({
     frozen: boolean;
     onPin: (pinned: boolean) => void;
 }) {
+    const format = useDisplayFormat();
     const [candidateId, setCandidateId] = useState(
         initialCandidate ?? view?.candidates[0]?.id ?? "",
     );
@@ -161,9 +162,9 @@ function MarketSnapshot({
                                 </span>{" "}
                                 · Discovery cutoff{" "}
                                 <time dateTime={view.cutoff}>
-                                    {bogotaTime(view.cutoff)}
+                                    {format.time(view.cutoff)}
                                 </time>{" "}
-                                · America/Bogota
+                                · {format.label}
                             </>
                         ) : (
                             "Observation cut unavailable · America/Bogota"
@@ -280,14 +281,16 @@ function MarketSnapshot({
                                     <p>
                                         Modeled event{" "}
                                         <time dateTime={active.at}>
-                                            {bogotaTime(active.at)} Bogotá
+                                            {format.time(active.at)}{" "}
+                                            {format.label}
                                         </time>
                                     </p>
                                 )}
                                 <p>
                                     Discovered{" "}
                                     <time dateTime={active.available}>
-                                        {bogotaTime(active.available)} Bogotá
+                                        {format.time(active.available)}{" "}
+                                        {format.label}
                                     </time>
                                     {active.receipt != null && (
                                         <span title={active.receiptHash}>
