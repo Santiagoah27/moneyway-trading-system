@@ -45,11 +45,13 @@ internal sealed class PaperSessionSyntheticFixture : IPaperSessionEvidenceSource
     }
 
     internal (string Reference, string Hash) AddOutcome(Guid session, string position, string entryHash, decimal? grossR,
-        ResearchOutcomeState state = ResearchOutcomeState.Resolved, DateTimeOffset? available = null)
+        ResearchOutcomeState state = ResearchOutcomeState.Resolved, DateTimeOffset? available = null,
+        PaperPublishedReceipt? receipt = null)
     {
         var record = Add(PaperSessionEvidenceKind.Outcome,
             new PaperSessionOutcome(entryHash, Guid.NewGuid(),
-                new(position, state, state == ResearchOutcomeState.Resolved ? At.AddMinutes(10) : null, grossR)),
+                new(position, state, state == ResearchOutcomeState.Resolved ? At.AddMinutes(10) : null, grossR))
+            { PublicationReceipt = receipt },
             available ?? At.AddMinutes(11));
         if (!outcomes.TryGetValue((session, position), out var references))
             outcomes.Add((session, position), references = []);

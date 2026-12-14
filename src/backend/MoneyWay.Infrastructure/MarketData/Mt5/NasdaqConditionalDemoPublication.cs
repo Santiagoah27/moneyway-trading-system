@@ -10,9 +10,22 @@ public sealed record NasdaqConditionalDemoPublication(string ManifestSha256, str
     private const int MaxReportBytes = 16 * 1024 * 1024;
     private const string Latest = "latest.json";
 
-    public static NasdaqConditionalDemoPublication Read(string directory)
+    public static NasdaqConditionalDemoPublication Read(string directory) =>
+        Parse(ReadFile(Path.Combine(directory, Latest), 4096));
+
+    public static NasdaqConditionalDemoPublication ReadPinnedPointer(string path, string sha256)
     {
-        var pointer = JsonSerializer.Deserialize<NasdaqConditionalDemoPublication>(ReadFile(Path.Combine(directory, Latest), 4096));
+        var bytes = ReadFile(path, 4096);
+        if (Hash(bytes) != sha256) throw new JsonException("Conditional Demo pointer digest changed.");
+        return Parse(bytes);
+    }
+
+    private static NasdaqConditionalDemoPublication Parse(byte[] bytes)
+    {
+        var pointer = JsonSerializer.Deserialize<NasdaqConditionalDemoPublication>(bytes, new JsonSerializerOptions
+        {
+            AllowDuplicateProperties = false, RespectRequiredConstructorParameters = true
+        });
         if (pointer is null || !IsSha256(pointer.ManifestSha256) || !IsSha256(pointer.ObserverLaunchSha256) || !IsSha256(pointer.JournalSha256) ||
             !IsSha256(pointer.ReportSha256) || pointer.JournalBytes is <= 0 or > LocalMt5CollectorReceiptReader.MaxFileBytes)
             throw new JsonException("Invalid conditional Demo publication.");

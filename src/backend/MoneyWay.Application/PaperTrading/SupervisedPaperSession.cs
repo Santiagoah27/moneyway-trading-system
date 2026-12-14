@@ -1,4 +1,5 @@
 using System.Text.Json;
+using MoneyWay.Application.Research.Statistics;
 using MoneyWay.Domain.PaperTrading;
 using static MoneyWay.Application.PaperTrading.PaperSessionEvidenceVerifier;
 
@@ -17,11 +18,17 @@ public interface IPaperSessionJournal
 public enum PaperSessionStatus
 {
     Recorded, AlreadyRecorded, BindingMissing, BindingConflict, AccountScopeMismatch, EvidenceUnavailable,
-    RiskAuthorizationUnavailable, EntryMissing, EntryConflict, AccountingEvaluated
+    RiskAuthorizationUnavailable, EntryMissing, EntryConflict, AccountingEvaluated, PublicationMismatch,
+    PublishedPositionOpen
 }
 
 public sealed record PaperSessionResult(PaperSessionStatus Status, PaperOutcomeAccountingResult? Accounting = null,
     PaperLedgerSnapshot? Balance = null);
+
+public sealed record PaperPublishedTrade(Guid SessionId, PaperAccountScope Scope, string Instrument, string ManifestSha256,
+    string PositionId, DateTimeOffset EnteredAtUtc, DateTimeOffset EntryObservedAtUtc, PaperPublishedEntryTerms Terms,
+    PaperPublishedReceipt EntryReceipt, ResearchOutcome? Outcome, DateTimeOffset? OutcomeObservedAtUtc,
+    PaperPublishedReceipt? OutcomeReceipt);
 
 public sealed class SupervisedPaperSession(IPaperLedger ledger, IPaperSessionJournal journal,
     IPaperSessionEvidenceSource source, PaperSessionEvidenceVerifier verifier)
@@ -30,15 +37,26 @@ public sealed class SupervisedPaperSession(IPaperLedger ledger, IPaperSessionJou
     private sealed record EntryPins(PaperSessionPin Entry, PaperSessionPin Risk);
 
     public async Task<PaperSessionResult> BindAsync(string bindingReference, DateTimeOffset asOfUtc, CancellationToken token)
+        => await BindAsync(bindingReference, asOfUtc, token, null);
+
+    private async Task<PaperSessionResult> BindAsync(string bindingReference, DateTimeOffset asOfUtc,
+        CancellationToken token, PaperPublishedTrade? trade)
     {
         var binding = await ReadVerified<PaperSessionBinding>(bindingReference, PaperSessionEvidenceKind.Binding, asOfUtc, token);
         if (binding is null || !ValidBinding(binding.Value)) return new(PaperSessionStatus.EvidenceUnavailable);
+        if (trade is not null && (binding.Value.SessionId != trade.SessionId || binding.Value.Scope != trade.Scope ||
+            binding.Value.Instrument != trade.Instrument || binding.Value.Configuration.Sha256 != trade.ManifestSha256))
+            return new(PaperSessionStatus.PublicationMismatch);
         if (await ReadAccount(binding.Value, token) is null) return new(PaperSessionStatus.AccountScopeMismatch);
         return new(await Append(binding.Value, BindingKey, binding.Pin, PaperSessionStatus.BindingConflict, token));
     }
 
     public async Task<PaperSessionResult> RecordEntryAsync(Guid sessionId, string entryReference, string riskReference,
         DateTimeOffset asOfUtc, CancellationToken token)
+        => await RecordEntryAsync(sessionId, entryReference, riskReference, asOfUtc, token, null);
+
+    private async Task<PaperSessionResult> RecordEntryAsync(Guid sessionId, string entryReference, string riskReference,
+        DateTimeOffset asOfUtc, CancellationToken token, PaperPublishedTrade? trade)
     {
         var binding = await LoadBinding(sessionId, asOfUtc, token);
         if (binding is null) return new(PaperSessionStatus.BindingMissing);
@@ -47,6 +65,12 @@ public sealed class SupervisedPaperSession(IPaperLedger ledger, IPaperSessionJou
 
         var entry = await ReadVerified<PaperSessionEntry>(entryReference, PaperSessionEvidenceKind.Entry, asOfUtc, token);
         if (entry is null || !ValidEntry(entry, binding)) return new(PaperSessionStatus.EvidenceUnavailable);
+        if (trade is null && (entry.Value.PublishedTerms is not null || entry.Value.PublicationReceipt is not null))
+            return new(PaperSessionStatus.EvidenceUnavailable);
+        if (trade is not null && (entry.Value.PositionId != trade.PositionId || entry.Value.EnteredAtUtc != trade.EnteredAtUtc ||
+            entry.Value.PublishedTerms != trade.Terms || entry.Value.PublicationReceipt != trade.EntryReceipt ||
+            entry.Pin.AvailableAtUtc < trade.EntryObservedAtUtc))
+            return new(PaperSessionStatus.PublicationMismatch);
         var risk = await ReadVerified<PaperSessionRisk>(riskReference, PaperSessionEvidenceKind.Risk, asOfUtc, token);
         if (risk is null || Allocation(binding, account, entry, risk) is null)
             return new(PaperSessionStatus.RiskAuthorizationUnavailable);
@@ -57,6 +81,10 @@ public sealed class SupervisedPaperSession(IPaperLedger ledger, IPaperSessionJou
 
     public async Task<PaperSessionResult> AccountAsync(Guid sessionId, string positionId, string? approvalReference,
         DateTimeOffset asOfUtc, CancellationToken token)
+        => await AccountAsync(sessionId, positionId, approvalReference, asOfUtc, token, null);
+
+    private async Task<PaperSessionResult> AccountAsync(Guid sessionId, string positionId, string? approvalReference,
+        DateTimeOffset asOfUtc, CancellationToken token, PaperPublishedTrade? trade)
     {
         var binding = await LoadBinding(sessionId, asOfUtc, token);
         if (binding is null) return new(PaperSessionStatus.BindingMissing);
@@ -70,6 +98,8 @@ public sealed class SupervisedPaperSession(IPaperLedger ledger, IPaperSessionJou
         var entry = await Reload<PaperSessionEntry>(pins.Entry, PaperSessionEvidenceKind.Entry, asOfUtc, token);
         if (entry is null || !ValidEntry(entry, binding) || entry.Value.PositionId != positionId)
             return new(PaperSessionStatus.EvidenceUnavailable);
+        if (trade is null && (entry.Value.PublishedTerms is not null || entry.Value.PublicationReceipt is not null))
+            return new(PaperSessionStatus.EvidenceUnavailable);
         var risk = await Reload<PaperSessionRisk>(pins.Risk, PaperSessionEvidenceKind.Risk, asOfUtc, token);
         if (risk is null || Allocation(binding, account, entry, risk) is not { } allocation)
             return new(PaperSessionStatus.RiskAuthorizationUnavailable);
@@ -82,6 +112,10 @@ public sealed class SupervisedPaperSession(IPaperLedger ledger, IPaperSessionJou
             if (outcome is null || outcome.Value.EntrySha256 != entry.Pin.Sha256 ||
                 outcome.Value.Result is not { } result || result.MarketEventId != positionId)
                 return new(PaperSessionStatus.EvidenceUnavailable);
+            if (trade is not null && result.State == ResearchOutcomeState.Resolved &&
+                (result != trade.Outcome || outcome.Value.PublicationReceipt != trade.OutcomeReceipt ||
+                    outcome.Pin.AvailableAtUtc < trade.OutcomeObservedAtUtc))
+                return new(PaperSessionStatus.PublicationMismatch);
             outcomes.Add(new(outcome.Value.OutcomeId, account.Id, account.Scope, result, outcome.Pin.AvailableAtUtc,
                 outcome.Pin.Provenance(PaperSessionEvidenceKind.Outcome)));
         }
@@ -93,6 +127,34 @@ public sealed class SupervisedPaperSession(IPaperLedger ledger, IPaperSessionJou
         var balance = accounting.Status is PaperOutcomeAccountingStatus.Recorded or PaperOutcomeAccountingStatus.AlreadyRecorded
             ? await ledger.ReadAsync(account.Id, token) : null;
         return new(PaperSessionStatus.AccountingEvaluated, accounting, balance);
+    }
+
+    /// <summary>Consumes facts from a trusted, verified publication reader. Monetary authority remains in the signed evidence.</summary>
+    public async Task<PaperSessionResult> ProcessPublishedTradeAsync(PaperPublishedTrade trade, string bindingReference,
+        string entryReference, string riskReference, string? approvalReference, DateTimeOffset asOfUtc, CancellationToken token)
+    {
+        if (!Utc(asOfUtc) || !Utc(trade.EnteredAtUtc) || !Utc(trade.EntryObservedAtUtc) ||
+            trade.EnteredAtUtc > trade.EntryObservedAtUtc || trade.EntryObservedAtUtc > asOfUtc ||
+            !ValidReceipt(trade.EntryReceipt) ||
+            (trade.Outcome is null) != (trade.OutcomeObservedAtUtc is null) ||
+            (trade.Outcome is null) != (trade.OutcomeReceipt is null) ||
+            (trade.Outcome is not null && (trade.Outcome is not
+                { State: ResearchOutcomeState.Resolved, ExitUtc: { } exit, GrossR: not null, NetR: null, CostEvidenceId: null } ||
+                trade.Outcome.MarketEventId != trade.PositionId || trade.OutcomeObservedAtUtc is not { } observed ||
+                !Utc(exit) || !Utc(observed) || exit <= trade.EnteredAtUtc || exit > observed ||
+                observed < trade.EntryObservedAtUtc || observed > asOfUtc ||
+                !ValidReceipt(trade.OutcomeReceipt) || trade.OutcomeReceipt!.Sequence < trade.EntryReceipt.Sequence)))
+            return new(PaperSessionStatus.PublicationMismatch);
+
+        var bound = await BindAsync(bindingReference, asOfUtc, token, trade);
+        if (bound.Status is not (PaperSessionStatus.Recorded or PaperSessionStatus.AlreadyRecorded)) return bound;
+        var entry = await RecordEntryAsync(trade.SessionId, entryReference, riskReference, asOfUtc, token, trade);
+        if (entry.Status is not (PaperSessionStatus.Recorded or PaperSessionStatus.AlreadyRecorded)) return entry;
+        if (trade.Outcome is null) return new(PaperSessionStatus.PublishedPositionOpen);
+        return await AccountAsync(trade.SessionId, trade.PositionId, approvalReference, asOfUtc, token, trade);
+
+        static bool ValidReceipt(PaperPublishedReceipt? receipt) =>
+            receipt is { Sequence: > 0, Sha256.Length: 64 } && receipt.Sha256.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f');
     }
 
     private async Task<VerifiedPaperSessionEvidence<PaperSessionBinding>?> LoadBinding(Guid id, DateTimeOffset cut,

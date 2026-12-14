@@ -14,9 +14,19 @@ public sealed record PaperSessionBinding(Guid SessionId, Guid AccountId, PaperAc
 public sealed record PaperSessionRisk(string BindingSha256, Guid AuthorizationId, string PositionId,
     string Currency, decimal InitialMonetaryRisk, DateTimeOffset EstablishedAtUtc, PaperProvenance Policy);
 
-public sealed record PaperSessionEntry(string BindingSha256, string PositionId, string RiskSha256, DateTimeOffset EnteredAtUtc);
+public sealed record PaperPublishedEntryTerms(string Direction, decimal EntryPrice, decimal Stop, decimal Target);
+public sealed record PaperPublishedReceipt(long Sequence, string Sha256);
 
-public sealed record PaperSessionOutcome(string EntrySha256, Guid OutcomeId, ResearchOutcome Result);
+public sealed record PaperSessionEntry(string BindingSha256, string PositionId, string RiskSha256, DateTimeOffset EnteredAtUtc)
+{
+    public PaperPublishedEntryTerms? PublishedTerms { get; init; }
+    public PaperPublishedReceipt? PublicationReceipt { get; init; }
+}
+
+public sealed record PaperSessionOutcome(string EntrySha256, Guid OutcomeId, ResearchOutcome Result)
+{
+    public PaperPublishedReceipt? PublicationReceipt { get; init; }
+}
 
 public sealed record PaperSessionApproval(string EntrySha256, string OutcomeSha256, string ValuationSha256);
 
