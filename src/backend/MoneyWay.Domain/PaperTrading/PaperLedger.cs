@@ -10,7 +10,8 @@ public enum PaperMovementKind
 {
     OpeningCapital = 1,
     ExplicitValuation = 2,
-    Reversal = 3
+    Reversal = 3,
+    GrossHypotheticalOutcome = 4
 }
 
 public sealed record PaperAccountScope(string Candidate, string Version, PaperEvidenceClass EvidenceClass)
@@ -77,6 +78,7 @@ public sealed class PaperMovement
     public string Reference { get; private set; } = null!;
     public string EvidenceSha256 { get; private set; } = null!;
     public Guid? ReversesId { get; private set; }
+    public string? OutcomeTrace { get; private set; }
 
     public static PaperMovement Opening(PaperAccount account, Guid id, decimal amount, PaperProvenance evidence, DateTimeOffset at)
     {
@@ -95,12 +97,27 @@ public sealed class PaperMovement
 
     public static PaperMovement Reverse(PaperAccount account, Guid id, PaperMovement original, PaperProvenance evidence, DateTimeOffset at)
     {
-        if (original.AccountId != account.Id || original.Kind != PaperMovementKind.ExplicitValuation || id == original.Id)
-            throw new ArgumentException("Only an original valuation in this account can be reversed.");
+        if (original.AccountId != account.Id ||
+            original.Kind is not (PaperMovementKind.ExplicitValuation or PaperMovementKind.GrossHypotheticalOutcome) ||
+            id == original.Id || original.Amount == 0)
+            throw new ArgumentException("Only a nonzero original valuation in this account can be reversed.");
         var reversal = Create(account, id, PaperMovementKind.Reversal, -original.Amount, evidence, at);
         reversal.ReversesId = original.Id;
         return reversal;
     }
+
+    public static PaperMovement GrossOutcome(PaperAccount account, Guid id, decimal amount,
+        PaperProvenance evidence, string outcomeTrace, DateTimeOffset at)
+    {
+        if (string.IsNullOrWhiteSpace(outcomeTrace))
+            throw new ArgumentException("Original valuation and authorization trace are required.", nameof(outcomeTrace));
+        var movement = Create(account, id, PaperMovementKind.GrossHypotheticalOutcome, amount, evidence, at);
+        movement.OutcomeTrace = outcomeTrace;
+        return movement;
+    }
+
+    public static bool CanStoreAmount(decimal amount) =>
+        amount is > -1_000_000_000_000_000m and < 1_000_000_000_000_000m && decimal.Round(amount, 4) == amount;
 
     public bool SamePosting(PaperMovement other) =>
         AccountId == other.AccountId && Id == other.Id && Currency == other.Currency && Kind == other.Kind &&
@@ -114,9 +131,8 @@ public sealed class PaperMovement
         evidence.Validate();
         if (id == Guid.Empty || at == default || at.Offset != TimeSpan.Zero)
             throw new ArgumentException("An explicit movement identity and UTC posting time are required.");
-        if (amount is <= -1_000_000_000_000_000m or >= 1_000_000_000_000_000m or 0 ||
-            decimal.Round(amount, 4) != amount)
-            throw new ArgumentException("A nonzero exact USD amount with at most four decimal places is required.");
+        if (!CanStoreAmount(amount) || (amount == 0 && kind != PaperMovementKind.GrossHypotheticalOutcome))
+            throw new ArgumentException("The USD amount is outside the precision, range, or zero-value policy for this movement.");
         // Match PostgreSQL timestamp precision on the initial response and after recovery.
         at = new DateTimeOffset(at.Ticks - at.Ticks % TimeSpan.TicksPerMicrosecond, TimeSpan.Zero);
         return new() { AccountId = account.Id, Id = id, Currency = account.Currency, Kind = kind, Amount = amount,

@@ -28,14 +28,16 @@ public sealed class PaperLedgerDbContext(DbContextOptions<PaperLedgerDbContext> 
         movement.ToTable("movements", table =>
         {
             table.HasCheckConstraint("ck_paper_movements_shape", """
-                ("Kind" = 1 AND "Amount" > 0 AND "ReversesId" IS NULL)
-                OR ("Kind" = 2 AND "Amount" <> 0 AND "ReversesId" IS NULL)
-                OR ("Kind" = 3 AND "Amount" <> 0 AND "ReversesId" <> "Id" AND "ReversesId" IS NOT NULL)
-                """);
+                ("Kind" = 1 AND "Amount" > 0 AND "ReversesId" IS NULL AND "OutcomeTrace" IS NULL)
+                OR ("Kind" = 2 AND "Amount" <> 0 AND "ReversesId" IS NULL AND "OutcomeTrace" IS NULL)
+                OR ("Kind" = 3 AND "Amount" <> 0 AND "ReversesId" <> "Id" AND "ReversesId" IS NOT NULL AND "OutcomeTrace" IS NULL)
+                OR ("Kind" = 4 AND "ReversesId" IS NULL AND "OutcomeTrace" IS NOT NULL AND length("OutcomeTrace") BETWEEN 1 AND 16384)
+                """.ReplaceLineEndings("\n"));
         });
         movement.HasKey(row => new { row.AccountId, row.Id });
         movement.HasIndex(row => row.AccountId).IsUnique().HasFilter(""" "Kind" = 1 """);
         movement.HasIndex(row => new { row.AccountId, row.ReversesId }).IsUnique();
+        movement.HasIndex(row => new { row.AccountId, row.Reference }).IsUnique().HasFilter(""" "Kind" = 4 """);
         movement.Property(row => row.Currency).HasMaxLength(3);
         movement.Property(row => row.Amount).HasPrecision(19, 4);
         movement.Property(row => row.Source).HasMaxLength(128);

@@ -49,6 +49,20 @@ public sealed class PostgresPaperLedger(IDbContextFactory<PaperLedgerDbContext> 
             request.Amount, request.Provenance, clock.GetUtcNow()), cancellationToken);
     }
 
+    public async Task<PaperOutcomeWriteStatus> PostOutcomeAsync(PaperAuthorizedOutcome request, CancellationToken cancellationToken)
+    {
+        var intent = request.Intent;
+        var expected = intent.Valuation.Entry.Account;
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        var account = await RequireAccountAsync(db, expected.Id, cancellationToken);
+        if (account.Scope != expected.Scope || account.Currency != expected.Currency)
+            throw new PaperLedgerConflictException("The persisted account has a different paper scope.");
+        var evidence = new PaperProvenance("moneyway.paper-outcome.v1", intent.Valuation.Evidence.OutcomeId.ToString("D"), intent.Sha256);
+        var movement = PaperMovement.GrossOutcome(account, intent.MovementId, intent.Valuation.GrossHypotheticalPnl,
+            evidence, request.OutcomeTrace, clock.GetUtcNow());
+        return await PostAsync(db, movement, cancellationToken);
+    }
+
     public async Task ReverseValuationAsync(Guid accountId, Guid reversalId, Guid originalId, PaperProvenance provenance,
         CancellationToken cancellationToken)
     {
@@ -74,17 +88,18 @@ public sealed class PostgresPaperLedger(IDbContextFactory<PaperLedgerDbContext> 
     private static Task<PaperMovement?> FindAsync(PaperLedgerDbContext db, Guid accountId, Guid id, CancellationToken token) =>
         db.Movements.AsNoTracking().SingleOrDefaultAsync(row => row.AccountId == accountId && row.Id == id, token);
 
-    private static async Task PostAsync(PaperLedgerDbContext db, PaperMovement movement, CancellationToken token)
+    private static async Task<PaperOutcomeWriteStatus> PostAsync(PaperLedgerDbContext db, PaperMovement movement, CancellationToken token)
     {
         var existing = await FindAsync(db, movement.AccountId, movement.Id, token);
         if (existing is null)
         {
             db.Movements.Add(movement);
-            if (await TryInsertAsync(db, token)) return;
+            if (await TryInsertAsync(db, token)) return PaperOutcomeWriteStatus.Recorded;
             existing = await FindAsync(db, movement.AccountId, movement.Id, token);
         }
         if (existing is null || !existing.SamePosting(movement))
             throw new PaperLedgerConflictException("The movement identity conflicts or the valuation is already reversed.");
+        return PaperOutcomeWriteStatus.AlreadyRecorded;
     }
 
     private static async Task<bool> TryInsertAsync(PaperLedgerDbContext db, CancellationToken token)

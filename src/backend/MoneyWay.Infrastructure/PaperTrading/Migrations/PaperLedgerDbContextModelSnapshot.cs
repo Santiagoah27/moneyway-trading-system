@@ -82,6 +82,9 @@ namespace MoneyWay.Infrastructure.PaperTrading.Migrations
                     b.Property<int>("Kind")
                         .HasColumnType("integer");
 
+                    b.Property<string>("OutcomeTrace")
+                        .HasColumnType("text");
+
                     b.Property<DateTimeOffset>("PostedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -106,12 +109,16 @@ namespace MoneyWay.Infrastructure.PaperTrading.Migrations
 
                     b.HasIndex("AccountId", "Currency");
 
+                    b.HasIndex("AccountId", "Reference")
+                        .IsUnique()
+                        .HasFilter(" \"Kind\" = 4 ");
+
                     b.HasIndex("AccountId", "ReversesId")
                         .IsUnique();
 
                     b.ToTable("movements", "paper_ledger", t =>
                         {
-                            t.HasCheckConstraint("ck_paper_movements_shape", "(\"Kind\" = 1 AND \"Amount\" > 0 AND \"ReversesId\" IS NULL)\nOR (\"Kind\" = 2 AND \"Amount\" <> 0 AND \"ReversesId\" IS NULL)\nOR (\"Kind\" = 3 AND \"Amount\" <> 0 AND \"ReversesId\" <> \"Id\" AND \"ReversesId\" IS NOT NULL)");
+                            t.HasCheckConstraint("ck_paper_movements_shape", "(\"Kind\" = 1 AND \"Amount\" > 0 AND \"ReversesId\" IS NULL AND \"OutcomeTrace\" IS NULL)\nOR (\"Kind\" = 2 AND \"Amount\" <> 0 AND \"ReversesId\" IS NULL AND \"OutcomeTrace\" IS NULL)\nOR (\"Kind\" = 3 AND \"Amount\" <> 0 AND \"ReversesId\" <> \"Id\" AND \"ReversesId\" IS NOT NULL AND \"OutcomeTrace\" IS NULL)\nOR (\"Kind\" = 4 AND \"ReversesId\" IS NULL AND \"OutcomeTrace\" IS NOT NULL AND length(\"OutcomeTrace\") BETWEEN 1 AND 16384)");
                         });
                 });
 
