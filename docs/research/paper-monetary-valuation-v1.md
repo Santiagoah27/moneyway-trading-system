@@ -1,0 +1,22 @@
+# Riesgo explícito y valoración monetaria de paper trading V1
+
+El [catálogo Nasdaq](../strategies/nasdaq/rule-catalog.md) confirma el máximo del 1 % por operación (`NQ-RISK-001`). El [ADR 0025](../decisions/0025-define-nasdaq-demo-human-evidence-contract.md) exige evidencia de cuenta, moneda, base de cálculo y pérdida planificada. La elección de saldo o patrimonio, el algoritmo de tamaño, los costes y los demás límites permanecen fuera de esta regla. La [especificación Nasdaq](../strategies/nasdaq/strategy-specification.md#18-risk) mantiene el límite diario del 1 % como candidato. El [dimensionamiento experimental existente](nasdaq-demo-risk-sizing-v1.md) opera con presupuesto e insumos explícitos. Ninguno de esos parámetros se traslada como valor predeterminado para el ledger.
+
+## Asignación y valoración
+
+El consumidor conserva la entrada original con su identidad de posición, cuenta, candidato, versión, clase de evidencia, instante de entrada y primera disponibilidad. La asignación positiva usa la moneda de la cuenta y queda fijada en esa entrada mediante `PaperEntryRiskAllocation`. El identificador y la procedencia de política o configuración se conservan junto con los instantes UTC de establecimiento y disponibilidad. Se exige `EstablishedAtUtc <= AvailableAtUtc < EnteredAtUtc`. Un presupuesto posterior, incluido el registrado en el mismo instante de la entrada sin orden verificable, queda fuera. El contrato en memoria presupone un consumidor que verifique y preserve los registros originales. La persistencia de ese vínculo y su autenticidad quedan pendientes del adaptador.
+
+`PaperMonetaryValuation.Evaluate` consume el contrato existente `ResearchOutcome` y una identidad estable de resultado. Usa el prefijo de evidencias visible a `AsOfUtc`. Exige un resultado resuelto con R explícito, cierre posterior a la entrada y evidencia ya disponible. Desestima duplicados idénticos, se abstiene ante decisiones incompatibles y permite que un estado incompleto previo progrese a resuelto. El resultado conserva la entrada, procedencia y R de origen. Si no hay evidencia de costes, indica disponibilidad desconocida. Si el resultado de origen contiene una referencia coherente de costes, la conserva como referencia de origen.
+
+`GrossHypotheticalPnl = InitialMonetaryRisk × GrossResolvedR` conserva signo y cero y se emite solo si el producto es representable de forma exacta como `decimal`. Por ejemplo, USD 25,12345 × 1,234567 R da USD 31,01658229615 en una prueba sintética. La precisión de valoración puede exceder los cuatro decimales de contabilización del [ledger](paper-trading-ledger-v1.md). Cualquier política para contabilizar un importe que exceda esa escala necesita definición explícita en el adaptador. V1 deja ausentes la contabilización y el P&L neto. La valoración conserva la clase de evidencia y la admisión canónica permanece deshabilitada.
+
+## Evidencia para tamaño compatible con US100
+
+| Insumo | Evidencia y requisito |
+|---|---|
+| Cálculo y moneda | La captura diagnóstica del servidor OANDA_Global-Demo-1 observó `CFDLEVERAGE`, contrato 1, tick de precio 0,1 y valor de tick USD 0,10 en ambos sentidos. Cuenta y beneficio se reportaron en USD. Se requiere evidencia vigente y calificada para la decisión, y conversión aplicable si difieren las monedas. |
+| Volumen | Se observó mínimo 0,01, máximo 300, paso 0,01 y límite direccional agregado 1.000 lotes. La capacidad remanente, el volumen de otras posiciones y los límites de exposición de la cuenta requieren evidencia separada. |
+| Protección | `Point` 0,1 y `StopsLevel` 5 fueron observados. El tamaño requiere Bid/Ask aplicable, entrada y SL estructural válido, distancia real al stop y cuadrícula del precio. |
+| Margen y costes | Se necesitan margen disponible y reglas aplicables a cuenta e instrumento, además de evidencia de comisiones, cargos, deslizamiento y financiación cuando corresponda. El spread observado debe corresponder al corte. No se asigna cero a costes desconocidos. |
+
+Fuente local de los valores observados: `C:/MoneyWay/session/mt5-monetary-v1-preserved-67ae2f93aa92/evidence.json`, SHA-256 `34ba0870d61308ad6d23a1d466096159873e982da20cbcd77500664aa1b8a180`. El [contrato de evidencia monetaria MT5](../market-data/mt5-monetary-instrument-evidence-v1.md) documenta los requisitos aplicables. La captura preservada tiene calificación contextual y no acredita el instante UTC del tick ni la validez de estos parámetros para otra decisión.
