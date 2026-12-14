@@ -1,0 +1,17 @@
+# Sesión supervisada de paper trading V1
+
+`SupervisedPaperSession` enlaza una sesión explícita a una cuenta USD existente, un candidato, versión, clase de evidencia, instrumento y configuración aprobada. El journal de PostgreSQL conserva los vínculos por sesión y posición, con sus referencias, hashes, firmantes y disponibilidad. Es de solo anexado. Una identidad existente acepta el reintento idéntico y rechaza un vínculo distinto. La recuperación vuelve a comprobar las fuentes originales contra esos datos fijados.
+
+## Evidencia, autoridad y causalidad
+
+El lector confiable `IPaperSessionEvidenceSource` debe conservar los originales firmados, demostrar su primera disponibilidad y entregar el prefijo completo de resultados de cada posición en el corte. El verificador comprueba RSA/SHA-256 sobre los bytes originales, con anclas públicas suministradas por propósito. La firma vincula el propósito y la referencia. La disponibilidad la acredita el lector por separado. Las firmas retrospectivas existentes corresponden a otro alcance. Esta versión no enrola claves ni asigna autoridad operativa. Las pruebas usan claves sintéticas separadas para el propietario y el publicador de simulaciones.
+
+La composición requiere cinco documentos firmados. El vínculo identifica la configuración y la política de riesgo aprobadas. La autorización de riesgo fija el importe positivo, la posición, moneda, identidad de autorización, establecimiento y política. La entrada vincula el hash de esa autorización y de la sesión. La autorización debe haber sido observable antes de la entrada modelada. El resultado vincula el hash de la entrada y preserva `ResearchOutcome`. La aprobación al cierre vincula entrada, resultado y el SHA-256 exacto de valoración producido por el [adaptador contable](paper-outcome-accounting-v1.md). Una consulta sin aprobación devuelve el digest para revisión sin registrar un movimiento. Para una contabilización posterior se verifica de nuevo el prefijo y la aprobación debe estar disponible en el corte.
+
+`NQ-RISK-001` establece un máximo del 1 % sobre un importe contemporáneo de cuenta con base y moneda documentadas, frente a una pérdida prevista revisada que identifica entrada, SL y tratamiento de costes. La orquestación recibe un importe monetario explícitamente autorizado y conserva su trazabilidad. El denominador, la aprobación de una política operativa y la acreditación de la pérdida quedan en su flujo de evidencia. El límite no se usa para asignar automáticamente porcentaje ni importe. [ADR 0025](../decisions/0025-define-nasdaq-demo-human-evidence-contract.md) · [Valoración monetaria V1](paper-monetary-valuation-v1.md)
+
+## Contabilización y recuperación
+
+El flujo usa la valoración y escritura idempotentes existentes. Conserva resultados brutos hipotéticos y costes desconocidos. El ledger sigue exigiendo representación exacta en `numeric(19,4)`. Una precisión superior devuelve un motivo y el valor sin contabilizar. Un fallo transaccional deja el journal de entrada disponible para reintentar el cierre sin reasignar riesgo. Los candidatos Lifecycle V2 y V3 usan cuentas separadas.
+
+La migración `SupervisedPaperSessionJournal` agrega solo metadatos de sesión al esquema de ledger de DEV. El rollback se bloquea cuando el journal contiene evidencias. La API y el Worker desplegados mantienen sus rutas actuales. Para una sesión real siguen pendientes una fuente archivada y verificable de publicaciones, anclas y política operativas aprobadas, y la integración supervisada con el publicador.

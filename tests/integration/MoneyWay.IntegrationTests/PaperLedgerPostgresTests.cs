@@ -3,6 +3,7 @@ using MoneyWay.Application.PaperTrading;
 using MoneyWay.Application.Research.Statistics;
 using MoneyWay.Domain.PaperTrading;
 using MoneyWay.Infrastructure.PaperTrading;
+using MoneyWay.TestFixtures;
 using Npgsql;
 using System.Security.Cryptography;
 using System.Text;
@@ -99,7 +100,7 @@ public sealed class PaperLedgerPostgresTests
             db.Database.ExecuteSqlRawAsync("""UPDATE paper_ledger.movements SET "Amount" = 1 WHERE false""", token));
         Assert.Equal(PostgresErrorCodes.ObjectNotInPrerequisiteState, update.SqlState);
         var truncate = await Assert.ThrowsAsync<PostgresException>(() =>
-            db.Database.ExecuteSqlRawAsync("TRUNCATE paper_ledger.accounts, paper_ledger.movements", token));
+            db.Database.ExecuteSqlRawAsync("TRUNCATE paper_ledger.accounts, paper_ledger.movements, paper_ledger.session_journal", token));
         Assert.Equal(PostgresErrorCodes.ObjectNotInPrerequisiteState, truncate.SqlState);
         Assert.Equal(4, (await reopened.ReadAsync(request.Id, token))!.Movements.Count);
 
@@ -229,5 +230,94 @@ public sealed class PaperLedgerPostgresTests
     {
         public Task<PaperOutcomeApproval?> VerifyAsync(PaperOutcomePostingIntent intent, DateTimeOffset asOfUtc, CancellationToken token) =>
             Task.FromResult<PaperOutcomeApproval?>(new(intent.Sha256, asOfUtc, Evidence));
+    }
+
+    [LocalPaperLedgerPostgresFact]
+    public async Task SupervisedPaperSessionReconcilesAuthorizedOutcomesAndRecoversWithoutReassigningRisk()
+    {
+        var connection = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable(LocalPaperLedgerPostgresFactAttribute.ConnectionVariable)!);
+        Assert.Equal("127.0.0.1", connection.Host);
+        Assert.Equal("moneyway_paper_ledger_test", connection.Database);
+        var factory = new ContextFactory(connection.ConnectionString);
+        await using var db = factory.CreateDbContext();
+        var token = CancellationToken.None;
+        await db.Database.MigrateAsync(token);
+        var ledger = new PostgresPaperLedger(factory, TimeProvider.System);
+        using var source = new PaperSessionSyntheticFixture();
+        var supervisor = new SupervisedPaperSession(ledger, ledger, source, source.Verifier());
+        var account = Guid.NewGuid();
+        var alternate = Guid.NewGuid();
+        var scope = PaperSessionSyntheticFixture.V2;
+        await ledger.InitializeAsync(new(account, Guid.NewGuid(), "USD", scope, 10_000m, Evidence), token);
+        await ledger.InitializeAsync(new(alternate, Guid.NewGuid(), "USD", PaperSessionSyntheticFixture.V3, 10_000m, Evidence), token);
+        var id = Guid.NewGuid();
+        var at = PaperSessionSyntheticFixture.At;
+        var cut = PaperSessionSyntheticFixture.Cut;
+        var bindingRecord = new PaperSessionBinding(id, account, scope, "US100", PaperSessionSyntheticFixture.Configuration,
+            PaperSessionSyntheticFixture.Policy);
+        var binding = source.Add(PaperSessionEvidenceKind.Binding, bindingRecord, at);
+        Assert.Equal(PaperSessionStatus.Recorded, (await supervisor.BindAsync(binding.Reference, cut, token)).Status);
+        var other = source.Add(PaperSessionEvidenceKind.Binding, bindingRecord with { AccountId = alternate, Scope = PaperSessionSyntheticFixture.V3 }, at);
+        Assert.Equal(PaperSessionStatus.BindingConflict, (await supervisor.BindAsync(other.Reference, cut, token)).Status);
+
+        async Task<string> Prepare(string position, decimal grossR)
+        {
+            var entry = source.AddEntry(binding.Hash, position, out var risk, amount: 2m);
+            Assert.Equal(PaperSessionStatus.Recorded, (await supervisor.RecordEntryAsync(id, entry.Reference, risk.Reference, cut, token)).Status);
+            var outcome = source.AddOutcome(id, position, entry.Hash, grossR);
+            var preview = (await supervisor.AccountAsync(id, position, null, cut, token)).Accounting!;
+            Assert.Equal(PaperOutcomeAccountingStatus.AuthorizationUnavailable, preview.Status);
+            Assert.Equal(2m, preview.Valuation!.Valuation!.Entry.InitialRisk!.InitialMonetaryRisk);
+            Assert.NotNull(preview.ValuationSha256);
+            return source.Add(PaperSessionEvidenceKind.Approval,
+                new PaperSessionApproval(entry.Hash, outcome.Hash, preview.ValuationSha256), cut).Reference;
+        }
+
+        var gain = await Prepare("profit", 1.2345m);
+        var duplicate = await Task.WhenAll(Enumerable.Range(0, 8)
+            .Select(_ => supervisor.AccountAsync(id, "profit", gain, cut, token)));
+        Assert.Single(duplicate, result => result.Accounting?.Status == PaperOutcomeAccountingStatus.Recorded);
+        Assert.Equal(7, duplicate.Count(result => result.Accounting?.Status == PaperOutcomeAccountingStatus.AlreadyRecorded));
+        var loss = await Prepare("loss", -0.5m);
+        Assert.Equal(PaperOutcomeAccountingStatus.Recorded, (await supervisor.AccountAsync(id, "loss", loss, cut, token)).Accounting!.Status);
+        var flat = await Prepare("flat", 0m);
+        Assert.Equal(PaperOutcomeAccountingStatus.Recorded, (await supervisor.AccountAsync(id, "flat", flat, cut, token)).Accounting!.Status);
+
+        var fine = source.AddEntry(binding.Hash, "precision", out var fineRisk);
+        Assert.Equal(PaperSessionStatus.Recorded, (await supervisor.RecordEntryAsync(id, fine.Reference, fineRisk.Reference, cut, token)).Status);
+        source.AddOutcome(id, "precision", fine.Hash, 0.012345m);
+        Assert.Equal(PaperOutcomeAccountingStatus.AmountOutsideLedgerPrecisionOrRange,
+            (await supervisor.AccountAsync(id, "precision", null, cut, token)).Accounting!.Status);
+
+        var rejected = await Prepare("rollback", 4.25m);
+        await db.Database.ExecuteSqlRawAsync("""
+            ALTER TABLE paper_ledger.movements ADD CONSTRAINT ck_fixture_session_failure CHECK ("Kind" <> 4 OR "Amount" <> 8.5) NOT VALID
+            """, token);
+        try
+        {
+            var error = await Assert.ThrowsAsync<DbUpdateException>(() => supervisor.AccountAsync(id, "rollback", rejected, cut, token));
+            Assert.Equal(PostgresErrorCodes.CheckViolation, Assert.IsType<PostgresException>(error.InnerException).SqlState);
+        }
+        finally
+        {
+            await db.Database.ExecuteSqlRawAsync("ALTER TABLE paper_ledger.movements DROP CONSTRAINT ck_fixture_session_failure", token);
+        }
+
+        var recovery = new NpgsqlConnectionStringBuilder(connection.ConnectionString) { Pooling = false };
+        var recovered = new PostgresPaperLedger(new ContextFactory(recovery.ConnectionString), TimeProvider.System);
+        var reopened = new SupervisedPaperSession(recovered, recovered, source, source.Verifier());
+        var original = await reopened.AccountAsync(id, "profit", gain, cut.AddTicks(1), token);
+        Assert.Equal(PaperOutcomeAccountingStatus.AlreadyRecorded, original.Accounting!.Status);
+        Assert.Equal(10_001.469m, original.Balance!.CurrentBalance);
+        Assert.Equal(4, original.Balance.Movements.Count);
+        Assert.False(original.Balance.CanonicalAdmissionPermitted);
+        Assert.False(original.Balance.BrokerExecutionEnabled);
+        Assert.Single((await recovered.ReadAsync(alternate, token))!.Movements);
+        var retry = await reopened.AccountAsync(id, "rollback", rejected, cut, token);
+        Assert.Equal(PaperOutcomeAccountingStatus.Recorded, retry.Accounting!.Status);
+        Assert.Equal(10_009.969m, retry.Balance!.CurrentBalance);
+        var rewrite = await Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlRawAsync(
+            """UPDATE paper_ledger.session_journal SET "PinJson" = "PinJson" WHERE false""", token));
+        Assert.Equal(PostgresErrorCodes.ObjectNotInPrerequisiteState, rewrite.SqlState);
     }
 }

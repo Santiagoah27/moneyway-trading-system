@@ -23,6 +23,30 @@ namespace MoneyWay.Infrastructure.PaperTrading.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("MoneyWay.Application.PaperTrading.PaperSessionJournalEntry", b =>
+                {
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(262)
+                        .HasColumnType("character varying(262)");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PinJson")
+                        .IsRequired()
+                        .HasMaxLength(4096)
+                        .HasColumnType("character varying(4096)");
+
+                    b.HasKey("SessionId", "Key");
+
+                    b.HasIndex("AccountId");
+
+                    b.ToTable("session_journal", "paper_ledger");
+                });
+
             modelBuilder.Entity("MoneyWay.Domain.PaperTrading.PaperAccount", b =>
                 {
                     b.Property<Guid>("Id")
@@ -120,6 +144,15 @@ namespace MoneyWay.Infrastructure.PaperTrading.Migrations
                         {
                             t.HasCheckConstraint("ck_paper_movements_shape", "(\"Kind\" = 1 AND \"Amount\" > 0 AND \"ReversesId\" IS NULL AND \"OutcomeTrace\" IS NULL)\nOR (\"Kind\" = 2 AND \"Amount\" <> 0 AND \"ReversesId\" IS NULL AND \"OutcomeTrace\" IS NULL)\nOR (\"Kind\" = 3 AND \"Amount\" <> 0 AND \"ReversesId\" <> \"Id\" AND \"ReversesId\" IS NOT NULL AND \"OutcomeTrace\" IS NULL)\nOR (\"Kind\" = 4 AND \"ReversesId\" IS NULL AND \"OutcomeTrace\" IS NOT NULL AND length(\"OutcomeTrace\") BETWEEN 1 AND 16384)");
                         });
+                });
+
+            modelBuilder.Entity("MoneyWay.Application.PaperTrading.PaperSessionJournalEntry", b =>
+                {
+                    b.HasOne("MoneyWay.Domain.PaperTrading.PaperAccount", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("MoneyWay.Domain.PaperTrading.PaperMovement", b =>

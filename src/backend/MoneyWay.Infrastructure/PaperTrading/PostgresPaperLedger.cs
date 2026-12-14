@@ -5,8 +5,30 @@ using Npgsql;
 
 namespace MoneyWay.Infrastructure.PaperTrading;
 
-public sealed class PostgresPaperLedger(IDbContextFactory<PaperLedgerDbContext> factory, TimeProvider clock) : IPaperLedger
+public sealed class PostgresPaperLedger(IDbContextFactory<PaperLedgerDbContext> factory, TimeProvider clock) : IPaperLedger, IPaperSessionJournal
 {
+    public async Task<PaperSessionJournalEntry?> ReadAsync(Guid sessionId, string key, CancellationToken token)
+    {
+        await using var db = await factory.CreateDbContextAsync(token);
+        return await FindSessionRecordAsync(db, sessionId, key, token);
+    }
+
+    public async Task<PaperSessionJournalWrite> AppendAsync(PaperSessionJournalEntry entry, CancellationToken token)
+    {
+        await using var db = await factory.CreateDbContextAsync(token);
+        var existing = await FindSessionRecordAsync(db, entry.SessionId, entry.Key, token);
+        if (existing is null)
+        {
+            db.SessionJournal.Add(entry);
+            if (await TryInsertAsync(db, token)) return PaperSessionJournalWrite.Recorded;
+            existing = await FindSessionRecordAsync(db, entry.SessionId, entry.Key, token);
+        }
+        return existing == entry ? PaperSessionJournalWrite.AlreadyRecorded : PaperSessionJournalWrite.Conflict;
+    }
+
+    private static Task<PaperSessionJournalEntry?> FindSessionRecordAsync(PaperLedgerDbContext db, Guid sessionId, string key,
+        CancellationToken token) => db.SessionJournal.AsNoTracking().SingleOrDefaultAsync(row => row.SessionId == sessionId && row.Key == key, token);
+
     public async Task<PaperLedgerSnapshot> InitializeAsync(PaperAccountOpening request, CancellationToken cancellationToken)
     {
         var account = PaperAccount.Create(request.Id, request.Currency, request.Scope);

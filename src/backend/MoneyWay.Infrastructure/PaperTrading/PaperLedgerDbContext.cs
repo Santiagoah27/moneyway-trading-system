@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using MoneyWay.Application.PaperTrading;
 using MoneyWay.Domain.PaperTrading;
 
 namespace MoneyWay.Infrastructure.PaperTrading;
@@ -7,6 +8,7 @@ public sealed class PaperLedgerDbContext(DbContextOptions<PaperLedgerDbContext> 
 {
     internal DbSet<PaperAccount> Accounts => Set<PaperAccount>();
     internal DbSet<PaperMovement> Movements => Set<PaperMovement>();
+    internal DbSet<PaperSessionJournalEntry> SessionJournal => Set<PaperSessionJournalEntry>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -47,5 +49,12 @@ public sealed class PaperLedgerDbContext(DbContextOptions<PaperLedgerDbContext> 
             .HasPrincipalKey(row => new { row.Id, row.Currency }).OnDelete(DeleteBehavior.Restrict);
         movement.HasOne<PaperMovement>().WithMany().HasForeignKey(row => new { row.AccountId, row.ReversesId })
             .OnDelete(DeleteBehavior.Restrict);
+
+        var journal = model.Entity<PaperSessionJournalEntry>();
+        journal.ToTable("session_journal");
+        journal.HasKey(row => new { row.SessionId, row.Key });
+        journal.Property(row => row.Key).HasMaxLength(262);
+        journal.Property(row => row.PinJson).HasMaxLength(4096);
+        journal.HasOne<PaperAccount>().WithMany().HasForeignKey(row => row.AccountId).OnDelete(DeleteBehavior.Restrict);
     }
 }
