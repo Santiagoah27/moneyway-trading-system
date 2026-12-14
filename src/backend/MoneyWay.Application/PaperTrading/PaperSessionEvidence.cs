@@ -6,7 +6,7 @@ using MoneyWay.Domain.PaperTrading;
 
 namespace MoneyWay.Application.PaperTrading;
 
-public enum PaperSessionEvidenceKind { Binding, Risk, Entry, Outcome, Approval, RiskPolicy, RiskIntent, RiskRevocation }
+public enum PaperSessionEvidenceKind { Binding, Risk, Entry, Outcome, Approval, RiskPolicy, RiskIntent, RiskRevocation, FillRiskReview }
 
 public sealed record PaperSessionBinding(Guid SessionId, Guid AccountId, PaperAccountScope Scope, string Instrument,
     PaperProvenance Configuration, PaperProvenance? RiskPolicy);

@@ -42,6 +42,13 @@ public enum PaperPreEntryRiskStatus
 public sealed record PaperPreEntryRiskResult(PaperPreEntryRiskStatus Status, Guid? AuthorizationId = null,
     string? DecisionSha256 = null, DateTimeOffset? ObservedAtUtc = null);
 
+internal sealed record PaperProspectiveEntryCheck(Guid SessionId, Guid AccountId, PaperAccountScope Scope, string Instrument,
+    string ConfigurationSha256, string PositionId, DateTimeOffset EntryUtc, PaperPublishedEntryTerms Terms,
+    string TermsQuoteSha256, DateTimeOffset TermsCutUtc, string EntryQuoteSha256, string StopPivotId, DateTimeOffset EntryQuoteAvailableAtUtc,
+    string DecisionSha256, string FillRiskReviewReference);
+
+internal sealed record PaperProspectiveEntryRiskProof(Guid AuthorizationId, DateTimeOffset AuthorizedAtUtc, string ReviewSha256);
+
 /// <summary>Research-only verifier. The caller supplies trusted time, public anchors and independently observed originals.</summary>
 public sealed class PaperPreEntryRiskGate(IPaperSessionJournal journal, IPaperPreEntryRiskEvidenceSource source,
     PaperSessionEvidenceVerifier verifier, TimeProvider clock)
@@ -105,6 +112,49 @@ public sealed class PaperPreEntryRiskGate(IPaperSessionJournal journal, IPaperPr
         return new(status, decision.AuthorizationId, ObservationDigest(original), original.ObservedAtUtc);
     }
 
+    internal async Task<PaperProspectiveEntryRiskProof?> VerifyProspectiveEntryAsync(PaperProspectiveEntryCheck check,
+        CancellationToken token)
+    {
+        var at = check.EntryUtc;
+        if (!Utc(at) || await journal.ReadAsync(check.SessionId, DecisionKey, token) is not { } row ||
+            row.AccountId != check.AccountId ||
+            JsonSerializer.Deserialize<Decision>(row.PinJson) is not
+                { Status: PaperPreEntryRiskStatus.Authorized, AuthorizationId: { } authorization, Policy: { } policyPin,
+                    Risk: { } riskPin } decision ||
+            decision.ProposedEntryUtc != at || decision.PositionId != check.PositionId || decision.Terms != check.Terms ||
+            await ReadObservation(journal, row, token) is not { } observed || observed.ObservedAtUtc < riskPin.AvailableAtUtc ||
+            observed.ObservedAtUtc >= at || ObservationDigest(observed) != check.DecisionSha256)
+            return null;
+
+        var binding = await Read<PaperSessionBinding>(source, verifier, decision.Binding.Reference, PaperSessionEvidenceKind.Binding, at, token);
+        var intent = await Read<PaperPreEntryRiskIntent>(source, verifier, decision.Intent.Reference, PaperSessionEvidenceKind.RiskIntent, at, token);
+        var policy = await Read<PaperPreEntryRiskPolicy>(source, verifier, policyPin.Reference, PaperSessionEvidenceKind.RiskPolicy, at, token);
+        var risk = await Read<PaperSessionRisk>(source, verifier, riskPin.Reference, PaperSessionEvidenceKind.Risk, at, token);
+        var review = await Read<PaperPreEntryRiskIntent>(source, verifier, check.FillRiskReviewReference, PaperSessionEvidenceKind.FillRiskReview,
+            at, token);
+        if (binding?.Pin != decision.Binding || binding.Value.SessionId != check.SessionId || binding.Value.AccountId != check.AccountId ||
+            binding.Value.Scope != check.Scope || binding.Value.Instrument != check.Instrument ||
+            binding.Value.Configuration.Sha256 != check.ConfigurationSha256 || intent?.Pin != decision.Intent ||
+            policy?.Pin != policyPin || risk?.Pin != riskPin || review is null ||
+            intent.Value.EntryEvidence.Sha256 != check.TermsQuoteSha256 || intent.Value.StopEvidence.Reference != check.StopPivotId ||
+            intent.Pin.AvailableAtUtc < check.TermsCutUtc || observed.ObservedAtUtc < intent.Pin.AvailableAtUtc ||
+            review.Pin.AvailableAtUtc < check.EntryQuoteAvailableAtUtc || review.Pin.AvailableAtUtc <= observed.ObservedAtUtc)
+            return null;
+        var original = intent.Value;
+        var current = review.Value;
+        if (current.BindingSha256 != original.BindingSha256 || current.PositionId != original.PositionId ||
+            current.ProposedEntryUtc != at || current.Direction != original.Direction ||
+            current.PlannedEntry != original.PlannedEntry || current.ProtectiveStop != original.ProtectiveStop ||
+            current.Target != original.Target || current.EntryEvidence?.Sha256 != check.EntryQuoteSha256 ||
+            current.StopEvidence != original.StopEvidence || current.InitialStopRisk != original.InitialStopRisk ||
+            current.RequestedRiskBudget != original.RequestedRiskBudget || current.PlannedMaximumLoss > original.PlannedMaximumLoss ||
+            current.ProposedExposure != original.ProposedExposure || current.AccountBasisAtUtc < original.AccountBasisAtUtc ||
+            CheckInputs(review, policy.Value) != PaperPreEntryRiskStatus.Authorized ||
+            !await PolicyActive(source, verifier, policyPin.Sha256, at, at, token))
+            return null;
+        return new(authorization, observed.ObservedAtUtc, review.Pin.Sha256);
+    }
+
     private async Task<PaperPreEntryRiskStatus> Assess(VerifiedPaperSessionEvidence<PaperSessionBinding> binding,
         VerifiedPaperSessionEvidence<PaperPreEntryRiskIntent> intent, VerifiedPaperSessionEvidence<PaperPreEntryRiskPolicy>? policy,
         VerifiedPaperSessionEvidence<PaperSessionRisk>? risk, DateTimeOffset cut, CancellationToken token)
@@ -124,21 +174,8 @@ public sealed class PaperPreEntryRiskGate(IPaperSessionJournal journal, IPaperPr
             !await PolicyActive(source, verifier, policy.Pin.Sha256, cut, i.ProposedEntryUtc, token))
             return PaperPreEntryRiskStatus.PolicyInactive;
 
-        if (i.Currency != p.Currency || i.AccountBasis != p.AccountBasis || i.AccountBasisAmount <= 0 ||
-            !Utc(i.AccountBasisAtUtc) || i.AccountBasisAtUtc < p.ValidFromUtc || i.AccountBasisAtUtc > intent.Pin.AvailableAtUtc ||
-            i.ProposedEntryUtc - i.AccountBasisAtUtc > p.MaximumAccountBasisAge ||
-            !Utc(i.TermsValidThroughUtc) || i.ProposedEntryUtc > i.TermsValidThroughUtc ||
-            i.InitialStopRisk <= 0 || i.PlannedMaximumLoss < i.InitialStopRisk || i.RequestedRiskBudget <= 0 ||
-            i.CurrentExposure < 0 || i.ProposedExposure <= 0 || !ValidBracket(i) ||
-            i.CostTreatment != PaperPlannedCostTreatment.IncludedWithEvidence || i.CostTreatment != p.CostTreatment ||
-            !ValidProvenance(i.AccountEvidence) || !ValidProvenance(i.EntryEvidence) || !ValidProvenance(i.StopEvidence) ||
-            !ValidProvenance(i.LossEvidence) || !ValidProvenance(i.CostEvidence) || !ValidProvenance(i.ExposureEvidence))
-            return PaperPreEntryRiskStatus.EvidenceInvalid;
-
-        if (i.RequestedRiskBudget > p.MaximumPlannedLoss || i.PlannedMaximumLoss > i.RequestedRiskBudget ||
-            i.CurrentExposure > p.MaximumExposure || i.ProposedExposure > p.MaximumExposure - i.CurrentExposure ||
-            !NasdaqRiskExposureRuleFact.WithinMaximum(i.PlannedMaximumLoss, i.AccountBasisAmount))
-            return PaperPreEntryRiskStatus.RiskLimitExceeded;
+        var status = CheckInputs(intent, p);
+        if (status != PaperPreEntryRiskStatus.Authorized) return status;
 
         if (risk is null || risk.Pin.SignerSha256 != p.RiskSignerSha256 || risk.Value.BindingSha256 != binding.Pin.Sha256 ||
             risk.Value.PreEntryIntentSha256 != intent.Pin.Sha256 || risk.Value.Policy != reference ||
@@ -149,6 +186,26 @@ public sealed class PaperPreEntryRiskGate(IPaperSessionJournal journal, IPaperPr
             risk.Value.EstablishedAtUtc < intent.Pin.AvailableAtUtc || risk.Value.EstablishedAtUtc > risk.Pin.AvailableAtUtc ||
             risk.Pin.AvailableAtUtc >= i.ProposedEntryUtc)
             return PaperPreEntryRiskStatus.AuthorizationUnavailable;
+        return PaperPreEntryRiskStatus.Authorized;
+    }
+
+    private static PaperPreEntryRiskStatus CheckInputs(VerifiedPaperSessionEvidence<PaperPreEntryRiskIntent> evidence, PaperPreEntryRiskPolicy p)
+    {
+        var i = evidence.Value;
+        if (i.Currency != p.Currency || i.AccountBasis != p.AccountBasis || i.AccountBasisAmount <= 0 ||
+            !Utc(i.AccountBasisAtUtc) || i.AccountBasisAtUtc < p.ValidFromUtc || i.AccountBasisAtUtc > evidence.Pin.AvailableAtUtc ||
+            i.ProposedEntryUtc - i.AccountBasisAtUtc > p.MaximumAccountBasisAge ||
+            !Utc(i.TermsValidThroughUtc) || i.ProposedEntryUtc > i.TermsValidThroughUtc ||
+            i.InitialStopRisk <= 0 || i.PlannedMaximumLoss < i.InitialStopRisk || i.RequestedRiskBudget <= 0 ||
+            i.CurrentExposure < 0 || i.ProposedExposure <= 0 || !ValidBracket(i) ||
+            i.CostTreatment != PaperPlannedCostTreatment.IncludedWithEvidence || i.CostTreatment != p.CostTreatment ||
+            !ValidProvenance(i.AccountEvidence) || !ValidProvenance(i.EntryEvidence) || !ValidProvenance(i.StopEvidence) ||
+            !ValidProvenance(i.LossEvidence) || !ValidProvenance(i.CostEvidence) || !ValidProvenance(i.ExposureEvidence))
+            return PaperPreEntryRiskStatus.EvidenceInvalid;
+        if (i.RequestedRiskBudget > p.MaximumPlannedLoss || i.PlannedMaximumLoss > i.RequestedRiskBudget ||
+            i.CurrentExposure > p.MaximumExposure || i.ProposedExposure > p.MaximumExposure - i.CurrentExposure ||
+            !NasdaqRiskExposureRuleFact.WithinMaximum(i.PlannedMaximumLoss, i.AccountBasisAmount))
+            return PaperPreEntryRiskStatus.RiskLimitExceeded;
         return PaperPreEntryRiskStatus.Authorized;
     }
 

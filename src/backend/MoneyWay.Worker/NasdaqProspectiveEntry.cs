@@ -90,7 +90,7 @@ internal static class NasdaqProspectiveEntry
             .ThenBy(item => item.Decision.AsOfUtc).ThenBy(item => item.Quote.Evidence.Sha256, StringComparer.Ordinal).ToArray();
         foreach (var cut in visible.GroupBy(item => item.Entry.AsOfUtc))
         {
-            var assessed = cut.Select(attempt => (Attempt: attempt, Assessment: Assess(attempt))).ToArray();
+            var assessed = cut.Select(attempt => (Attempt: attempt, Assessment: Observe(request, attempt, frontier, hostBudgetMs, replay, readQuote))).ToArray();
             if (request.Arm == NasdaqClosureAwareInventory.ProfileId)
                 for (var index = 0; index < assessed.Length; index++)
                 {
@@ -134,78 +134,81 @@ internal static class NasdaqProspectiveEntry
             }
         }
         return Result(reservedAt.HasValue ? "QuoteBasedModeledEntry" : "Abstained");
+    }
 
-        (NasdaqProspectiveEntryTrace Trace, Mt5CorrelatedExecutionInput? Quote) Assess(NasdaqProspectiveEntryAttempt attempt)
+    internal static (NasdaqProspectiveEntryTrace Trace, Mt5CorrelatedExecutionInput? Quote) Observe(
+        NasdaqProspectiveEntryRequest request, NasdaqProspectiveEntryAttempt attempt, NasdaqProspectiveEntryCut frontier,
+        int hostBudgetMs, Func<NasdaqProspectiveEntryCut, NasdaqProspectiveQuoteBinding?, NasdaqCausalPreparationResult?> replay,
+        Func<NasdaqProspectiveQuoteBinding, DateTimeOffset, (Mt5CorrelatedExecutionInput? Input, string Status)> readQuote)
+    {
+        var eventId = attempt.Quote.RealignmentId;
+        var trace = new NasdaqProspectiveEntryTrace(eventId, attempt.Decision, attempt.Entry, "EntryDecisionOrderInvalid");
+        if (attempt.Decision.AsOfUtc.Offset != TimeSpan.Zero || attempt.Entry.AsOfUtc.Offset != TimeSpan.Zero ||
+            request.DeclaredAtUtc >= attempt.Decision.AsOfUtc || attempt.Decision.AsOfUtc >= attempt.Entry.AsOfUtc ||
+            attempt.Decision.Boundary.Sequence > attempt.Entry.Boundary.Sequence ||
+            attempt.Entry.Boundary.Sequence > frontier.Boundary.Sequence)
+            return (trace, null);
+        var decision = replay(attempt.Decision, null);
+        var original = Event(decision, eventId);
+        var signal = decision?.DecisionConsumer?.Prefix.SingleOrDefault(bar => bar.Timeframe == "M1" &&
+            bar.NominalClose == original?.SignalUtc);
+        if (original is null || signal is null || signal.HistoricalWarmup || signal.AvailableBy > attempt.Decision.AsOfUtc)
+            return (trace with { Status = "StrategyDecisionOrSignalReceiptUnavailable" }, null);
+        var decisionId = Hash(FormattableString.Invariant(
+            $"{request.Arm}|{request.StopProfile}|{request.TargetProfile}|{eventId}|{attempt.Decision.AsOfUtc:O}|{attempt.Decision.Boundary.RecordSha256}"));
+        trace = trace with { DecisionId = decisionId, SignalUtc = original.SignalUtc, SignalAvailableByUtc = signal.AvailableBy };
+        var originalStop = Stop(original);
+        var target = Target(original);
+        if (originalStop is not { Status: "ActiveProtectionObserved", Pivot: not null } ||
+            target is not { TargetPrice: > 0, SelectedIds.Count: 1 })
+            return (trace with { Status = "SelectedStrategyBracketUnavailable", Protection = originalStop }, null);
+
+        var (quote, quoteStatus) = readQuote(attempt.Quote, attempt.Entry.AsOfUtc);
+        if (quote is null) return (trace with { Status = quoteStatus }, null);
+        var entry = replay(attempt.Entry, attempt.Quote);
+        var current = Event(entry, eventId);
+        var protection = Stop(current);
+        if (current is null || entry is not { EstimatedOffsetSeconds: { } offset, EstimatedUncertaintyMs: { } uncertainty })
+            return (trace with { Status = entry?.Reason ?? "EntryCutUnavailable" }, null);
+        if (decision!.EstimatedOffsetSeconds != offset || current.SignalUtc != original.SignalUtc)
+            return (trace with { Status = "EntryClockOrSignalChanged" }, null);
+        if (protection is not { Status: "ActiveProtectionObserved", Pivot: { } pivot } || pivot != originalStop.Pivot)
+            return (trace with { Status = protection?.Status ?? "SelectedProtectionNoLongerEligible", Protection = protection }, null);
+        trace = trace with { Protection = protection };
+        if (protection.Execution is not { Status: NasdaqProtectionFeasibilityStatus.FeasibleUnderObservedConstraints,
+            QuotedEntry: { } price, Quote: { } prices, Specification: { } spec })
+            return (trace with { Status = protection.Execution?.Reason ?? "QualifiedEntryQuoteUnavailable" }, null);
+        var quoteAtCut = quote.Evidence.At(attempt.Entry.AsOfUtc, prices.Source.Provider, prices.Source.Symbol, quote.Qualification);
+        if (quoteAtCut.Capture is not { } capture || quote.Qualification is not { } qualified ||
+            quoteAtCut.Input is not { } evidence || evidence.Quote != prices || evidence.Specification != spec)
+            return (trace with { Status = "QualifiedQuoteDoesNotMatchProtectionReview" }, null);
+        var nominalQuote = DateTimeOffset.FromUnixTimeMilliseconds(capture.NativeQuoteTimeMs).AddSeconds(-offset);
+        var earliestQuote = nominalQuote.AddMilliseconds(-(double)uncertainty);
+        trace = trace with
         {
-            var eventId = attempt.Quote.RealignmentId;
-            var trace = new NasdaqProspectiveEntryTrace(eventId, attempt.Decision, attempt.Entry, "EntryDecisionOrderInvalid");
-            if (attempt.Decision.AsOfUtc.Offset != TimeSpan.Zero || attempt.Entry.AsOfUtc.Offset != TimeSpan.Zero ||
-                request.DeclaredAtUtc >= attempt.Decision.AsOfUtc || attempt.Decision.AsOfUtc >= attempt.Entry.AsOfUtc ||
-                attempt.Decision.Boundary.Sequence > attempt.Entry.Boundary.Sequence ||
-                attempt.Entry.Boundary.Sequence > frontier.Boundary.Sequence)
-                return (trace, null);
-            var decision = replay(attempt.Decision, null);
-            var original = Event(decision, eventId);
-            var signal = decision?.DecisionConsumer?.Prefix.SingleOrDefault(bar => bar.Timeframe == "M1" &&
-                bar.NominalClose == original?.SignalUtc);
-            if (original is null || signal is null || signal.HistoricalWarmup || signal.AvailableBy > attempt.Decision.AsOfUtc)
-                return (trace with { Status = "StrategyDecisionOrSignalReceiptUnavailable" }, null);
-            var decisionId = Hash(FormattableString.Invariant(
-                $"{request.Arm}|{request.StopProfile}|{request.TargetProfile}|{eventId}|{attempt.Decision.AsOfUtc:O}|{attempt.Decision.Boundary.RecordSha256}"));
-            trace = trace with { DecisionId = decisionId, SignalUtc = original.SignalUtc, SignalAvailableByUtc = signal.AvailableBy };
-            var originalStop = Stop(original);
-            var target = Target(original);
-            if (originalStop is not { Status: "ActiveProtectionObserved", Pivot: not null } ||
-                target is not { TargetPrice: > 0, SelectedIds.Count: 1 })
-                return (trace with { Status = "SelectedStrategyBracketUnavailable", Protection = originalStop }, null);
-
-            var (quote, quoteStatus) = readQuote(attempt.Quote, attempt.Entry.AsOfUtc);
-            if (quote is null) return (trace with { Status = quoteStatus }, null);
-            var entry = replay(attempt.Entry, attempt.Quote);
-            var current = Event(entry, eventId);
-            var protection = Stop(current);
-            if (current is null || entry is not { EstimatedOffsetSeconds: { } offset, EstimatedUncertaintyMs: { } uncertainty })
-                return (trace with { Status = entry?.Reason ?? "EntryCutUnavailable" }, null);
-            if (decision!.EstimatedOffsetSeconds != offset || current.SignalUtc != original.SignalUtc)
-                return (trace with { Status = "EntryClockOrSignalChanged" }, null);
-            if (protection is not { Status: "ActiveProtectionObserved", Pivot: { } pivot } || pivot != originalStop.Pivot)
-                return (trace with { Status = protection?.Status ?? "SelectedProtectionNoLongerEligible", Protection = protection }, null);
-            trace = trace with { Protection = protection };
-            if (protection.Execution is not { Status: NasdaqProtectionFeasibilityStatus.FeasibleUnderObservedConstraints,
-                QuotedEntry: { } price, Quote: { } prices, Specification: { } spec })
-                return (trace with { Status = protection.Execution?.Reason ?? "QualifiedEntryQuoteUnavailable" }, null);
-            var quoteAtCut = quote.Evidence.At(attempt.Entry.AsOfUtc, prices.Source.Provider, prices.Source.Symbol, quote.Qualification);
-            if (quoteAtCut.Capture is not { } capture || quote.Qualification is not { } qualified ||
-                quoteAtCut.Input is not { } evidence || evidence.Quote != prices || evidence.Specification != spec)
-                return (trace with { Status = "QualifiedQuoteDoesNotMatchProtectionReview" }, null);
-            var nominalQuote = DateTimeOffset.FromUnixTimeMilliseconds(capture.NativeQuoteTimeMs).AddSeconds(-offset);
-            var earliestQuote = nominalQuote.AddMilliseconds(-(double)uncertainty);
-            trace = trace with
-            {
-                QuoteEarliestUtc = earliestQuote, ObservationUpperUtc = qualified.ObservationUpperUtc,
-                CaptureAvailableByUtc = qualified.CaptureAvailableByUtc, QualificationAvailableByUtc = qualified.QualificationAvailableByUtc,
-                EvidenceSha256 = qualified.EvidenceSha256, ResponseSha256 = qualified.ResponseSha256, ReviewBasisSha256 = qualified.BasisSha256
-            };
-            if (QuoteClockBlock(attempt.Decision.AsOfUtc, hostBudgetMs, (double)uncertainty, capture, qualified, nominalQuote) is { } clockBlock)
-                return (trace with { Status = clockBlock }, null);
-            var buy = target.Direction == M5FvgDirection.Bullish;
-            var currentTarget = Target(current);
-            if (currentTarget is null || currentTarget.TargetPrice != target.TargetPrice || currentTarget.Direction != target.Direction ||
-                !currentTarget.SelectedIds.SequenceEqual(target.SelectedIds) || target.TargetPrice % spec.TickSize != 0m ||
-                (buy ? target.TargetPrice <= prices.Ask : target.TargetPrice >= prices.Bid))
-                return (trace with { Status = "SelectedTargetNoLongerEligible" }, null);
-            var position = new NasdaqResearchSimulationOutcome(eventId, original.SignalUtc, target.Direction, 1,
-                pivot.Price, target.TargetPrice, NasdaqResearchTradeStatus.Incomplete, "QuoteBasedEntryExitEvidencePending",
-                attempt.Entry.AsOfUtc, price)
-            {
-                StopPivotId = pivot.Id, TargetReferenceIds = target.SelectedIds
-            };
-            return (trace with
-            {
-                EntryId = Hash(FormattableString.Invariant($"{decisionId}|{attempt.Entry.AsOfUtc:O}|{qualified.EvidenceSha256}|{qualified.BasisSha256}")),
-                ModeledPosition = position, ClockOffsetSeconds = offset
-            }, quote);
-        }
+            QuoteEarliestUtc = earliestQuote, ObservationUpperUtc = qualified.ObservationUpperUtc,
+            CaptureAvailableByUtc = qualified.CaptureAvailableByUtc, QualificationAvailableByUtc = qualified.QualificationAvailableByUtc,
+            EvidenceSha256 = qualified.EvidenceSha256, ResponseSha256 = qualified.ResponseSha256, ReviewBasisSha256 = qualified.BasisSha256
+        };
+        if (QuoteClockBlock(attempt.Decision.AsOfUtc, hostBudgetMs, (double)uncertainty, capture, qualified, nominalQuote) is { } clockBlock)
+            return (trace with { Status = clockBlock }, null);
+        var buy = target.Direction == M5FvgDirection.Bullish;
+        var currentTarget = Target(current);
+        if (currentTarget is null || currentTarget.TargetPrice != target.TargetPrice || currentTarget.Direction != target.Direction ||
+            !currentTarget.SelectedIds.SequenceEqual(target.SelectedIds) || target.TargetPrice % spec.TickSize != 0m ||
+            (buy ? target.TargetPrice <= prices.Ask : target.TargetPrice >= prices.Bid))
+            return (trace with { Status = "SelectedTargetNoLongerEligible" }, null);
+        var position = new NasdaqResearchSimulationOutcome(eventId, original.SignalUtc, target.Direction, 1,
+            pivot.Price, target.TargetPrice, NasdaqResearchTradeStatus.Incomplete, "QuoteBasedEntryExitEvidencePending",
+            attempt.Entry.AsOfUtc, price)
+        {
+            StopPivotId = pivot.Id, TargetReferenceIds = target.SelectedIds
+        };
+        return (trace with
+        {
+            EntryId = Hash(FormattableString.Invariant($"{decisionId}|{attempt.Entry.AsOfUtc:O}|{qualified.EvidenceSha256}|{qualified.BasisSha256}")),
+            ModeledPosition = position, ClockOffsetSeconds = offset
+        }, quote);
 
         NasdaqProspectiveDecisionEvent? Event(NasdaqCausalPreparationResult? cut, string id) =>
             cut?.DecisionConsumer?.Arms.SingleOrDefault(arm => arm.Arm == request.Arm)?.Events.SingleOrDefault(item => item.RealignmentId == id);
