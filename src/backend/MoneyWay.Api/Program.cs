@@ -1,10 +1,23 @@
 using MoneyWay.Api;
 using MoneyWay.Api.Endpoints;
+using Microsoft.EntityFrameworkCore;
+using MoneyWay.Application.PaperTrading;
 using MoneyWay.Application.StrategyDefinitions;
 using MoneyWay.Application.StrategyEvaluation;
 using MoneyWay.Infrastructure.Strategies.Nasdaq;
+using MoneyWay.Infrastructure.PaperTrading;
 
 var builder = WebApplication.CreateBuilder(args);
+var paperLedgerEnabled = builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("PaperLedger:Enabled");
+if (paperLedgerEnabled)
+{
+    var connection = builder.Configuration.GetConnectionString("PaperLedger")
+        ?? throw new InvalidOperationException("A dedicated development PaperLedger connection is required.");
+    builder.Services.AddDbContextFactory<PaperLedgerDbContext>(options =>
+        options.UseNpgsql(connection, postgres => postgres.SetPostgresVersion(18, 0)));
+    builder.Services.AddSingleton(TimeProvider.System);
+    builder.Services.AddScoped<IPaperLedger, PostgresPaperLedger>();
+}
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
 builder.Services.AddSingleton<EvaluateStrategyUseCase>();
@@ -64,6 +77,8 @@ app.MapGet("/api/system/status", () => Results.Ok(new SystemStatusResponse(
     "MoneyWay Trading System", "bootstrap", "disabled", false)));
 app.MapStrategyEvaluationEndpoints();
 app.MapStrategyDefinitionEndpoints();
+if (paperLedgerEnabled)
+    app.MapPaperLedgerEndpoints();
 
 app.Run();
 

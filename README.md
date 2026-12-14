@@ -114,6 +114,9 @@ dotnet run --project src/backend/MoneyWay.Api
 
 ### Arranque aislado de DEV
 
+Para inicializar o consultar una cuenta de capital simulado local, consulta el
+[ledger interno de paper trading](docs/research/paper-trading-ledger-v1.md).
+
 Con la Demo desplegada en el puerto 5080, inicia la API de DEV en otro puerto:
 
 ```powershell
