@@ -403,14 +403,12 @@ function ReplayCut({
                     )}
                     <p className="mw-portfolio-foot">
                         {shown?.operation ? (
-                            <a
-                                className="mw-portfolio-link"
-                                href={`#operations/${shown.operation.id}`}
-                            >
-                                Open operation {shown.operation.id}
+                            <span>
+                                Observed operation {shown.operation.id}
                                 {shown.operation.outcome &&
                                     ` · ${shown.operation.outcome}`}
-                            </a>
+                                {" · Linked dossier unavailable"}
+                            </span>
                         ) : (
                             "Operation detail unavailable at this cut."
                         )}

@@ -105,7 +105,7 @@ describe("Research workspaces", () => {
         expect(
             evidence().queryByRole("button", { name: /QA future evidence/ }),
         ).toBeNull();
-        expect(screen.queryByRole("link", { name: /UI07-QA-33/ })).toBeNull();
+        expect(screen.queryByText(/UI07-QA-33/)).toBeNull();
         expect(screen.queryByText(/QA future geometry/)).toBeNull();
         await user.click(
             evidence().getByRole("button", { name: /QA missing anchor/ }),
@@ -119,8 +119,11 @@ describe("Research workspaces", () => {
         const slider = screen.getByRole("slider", { name: "Replay timeline" });
         expect(slider.getAttribute("aria-valuetext")).toBe(late);
         expect(
-            screen.getByRole("link", { name: /UI07-QA-33.*QA closed result/ }),
+            screen.getByText(
+                /UI07-QA-33.*QA closed result.*dossier unavailable/,
+            ),
         ).toBeTruthy();
+        expect(screen.queryByRole("link", { name: /UI07-QA-33/ })).toBeNull();
         expect(
             screen.getByRole("button", { name: "QA future geometry" }),
         ).toBeTruthy();
@@ -139,7 +142,7 @@ describe("Research workspaces", () => {
                 .getByRole("slider", { name: "Price Action" })
                 .getAttribute("aria-valuetext"),
         ).not.toMatch(/190|Pinned/);
-        expect(screen.queryByRole("link", { name: /UI07-QA-33/ })).toBeNull();
+        expect(screen.queryByText(/UI07-QA-33/)).toBeNull();
         expect(
             screen.queryByRole("button", { name: "Inspect closed candle" }),
         ).toBeNull();

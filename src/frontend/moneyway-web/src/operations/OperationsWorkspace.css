@@ -214,6 +214,14 @@ body:has(.mw-operations-page) {
     font-size: 14px;
 }
 
+.mw-shell[data-presentation-density="compact"]
+    .mw-operation-table
+    tbody
+    :is(th, td) {
+    height: 47px;
+    padding-block: 6px;
+}
+
 .mw-operation-table small {
     display: block;
     margin-block-start: var(--space-1);

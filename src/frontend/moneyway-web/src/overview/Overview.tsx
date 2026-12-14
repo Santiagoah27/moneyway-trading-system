@@ -102,7 +102,7 @@ function SessionOrbit({ observation }: { observation: Observation }) {
                         <dd>08:00</dd>
                     </div>
                     <div>
-                        <dt>Entry window</dt>
+                        <dt>Conditional window</dt>
                         <dd className="mw-window">08:30 – 11:30</dd>
                     </div>
                     <div>

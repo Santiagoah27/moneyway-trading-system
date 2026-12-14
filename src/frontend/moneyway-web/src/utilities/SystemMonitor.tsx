@@ -322,10 +322,7 @@ export function MonitorSurface({
                       ? "Try a different event filter."
                       : "Activity unavailable for this view."}
             </p>
-            <div
-                className="mw-utilities-grid"
-                data-compact={values.density === "compact"}
-            >
+            <div className="mw-utilities-grid">
                 <div>
                     <Heading aside="Select a signal to inspect">
                         Services &amp; Capabilities

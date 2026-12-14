@@ -164,7 +164,7 @@
     overflow-wrap: anywhere;
 }
 
-.mw-shell [data-compact="true"] .mw-monitor-service {
+.mw-shell[data-presentation-density="compact"] .mw-monitor-service {
     min-height: 29px;
 }
 .mw-monitor-service span,

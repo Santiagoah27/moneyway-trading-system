@@ -172,7 +172,8 @@ function MarketSnapshot({
                     </p>
                     <p className="mw-market-meta mw-mono">
                         {view?.provider && <>{view.provider} · </>}
-                        Preparation 08:00 · Entry window 08:30–11:30 Bogotá
+                        Preparation 08:00 · Conditional window 08:30–11:30
+                        Bogotá
                     </p>
                 </div>
                 <CurrentVerdict />

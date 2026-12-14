@@ -170,6 +170,7 @@ export function ApplicationShell({
     return (
         <div
             className="mw-shell"
+            data-presentation-density={values.density}
             data-motion={
                 !values.animations || values.motion === "reduce"
                     ? "reduce"

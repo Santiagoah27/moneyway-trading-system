@@ -6,6 +6,7 @@ import mark from "./assets/moneyway-mark.svg";
 
 afterEach(() => {
     history.replaceState(null, "", "/");
+    localStorage.removeItem("moneyway:appearance:v1");
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
 });
@@ -16,6 +17,24 @@ function openShell(hash = "#overview") {
 }
 
 describe("MoneyWay application shell", () => {
+    it("applies the saved density when navigating from Settings to Operations", async () => {
+        const user = userEvent.setup();
+        openShell("#settings");
+        await user.selectOptions(
+            screen.getByLabelText("Interface density"),
+            "compact",
+        );
+        await user.click(screen.getByRole("link", { name: "Operations" }));
+        const journal = await screen.findByRole("heading", {
+            name: "Operations Journal",
+        });
+        expect(
+            journal
+                .closest(".mw-shell")
+                ?.getAttribute("data-presentation-density"),
+        ).toBe("compact");
+    });
+
     it("routes unsupported operation details within Operations and returns focus to the Journal", async () => {
         openShell("#operations/bad%2Fid");
         const user = userEvent.setup();
