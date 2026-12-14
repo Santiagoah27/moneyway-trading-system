@@ -33,7 +33,7 @@ public sealed record PaperPublishedTrade(Guid SessionId, PaperAccountScope Scope
 public sealed class SupervisedPaperSession(IPaperLedger ledger, IPaperSessionJournal journal,
     IPaperSessionEvidenceSource source, PaperSessionEvidenceVerifier verifier)
 {
-    private const string BindingKey = "binding";
+    internal const string BindingKey = "binding";
     private sealed record EntryPins(PaperSessionPin Entry, PaperSessionPin Risk);
 
     public async Task<PaperSessionResult> BindAsync(string bindingReference, DateTimeOffset asOfUtc, CancellationToken token)
@@ -72,7 +72,8 @@ public sealed class SupervisedPaperSession(IPaperLedger ledger, IPaperSessionJou
             entry.Pin.AvailableAtUtc < trade.EntryObservedAtUtc))
             return new(PaperSessionStatus.PublicationMismatch);
         var risk = await ReadVerified<PaperSessionRisk>(riskReference, PaperSessionEvidenceKind.Risk, asOfUtc, token);
-        if (risk is null || Allocation(binding, account, entry, risk) is null)
+        if (risk is null || Allocation(binding, account, entry, risk) is null ||
+            !await PaperPreEntryRiskGate.MatchesEntryAsync(journal, source, verifier, binding, entry, risk, token))
             return new(PaperSessionStatus.RiskAuthorizationUnavailable);
 
         return new(await Append(binding.Value, EntryKey(entry.Value.PositionId), new EntryPins(entry.Pin, risk.Pin),
@@ -101,7 +102,8 @@ public sealed class SupervisedPaperSession(IPaperLedger ledger, IPaperSessionJou
         if (trade is null && (entry.Value.PublishedTerms is not null || entry.Value.PublicationReceipt is not null))
             return new(PaperSessionStatus.EvidenceUnavailable);
         var risk = await Reload<PaperSessionRisk>(pins.Risk, PaperSessionEvidenceKind.Risk, asOfUtc, token);
-        if (risk is null || Allocation(binding, account, entry, risk) is not { } allocation)
+        if (risk is null || Allocation(binding, account, entry, risk) is not { } allocation ||
+            !await PaperPreEntryRiskGate.MatchesEntryAsync(journal, source, verifier, binding, entry, risk, token))
             return new(PaperSessionStatus.RiskAuthorizationUnavailable);
 
         var prefix = await source.ReadOutcomePrefixAsync(sessionId, positionId, asOfUtc, token);

@@ -20,9 +20,15 @@ public sealed record NasdaqRiskExposureRuleFact : IReplayRuleFact
         decimal? ratio;
         try { ratio = exposure.ReportedMaximumLoss / exposure.AccountBasisAmount; }
         catch (OverflowException) { ratio = null; }
-        var (loss, lossScale) = Exact(exposure.ReportedMaximumLoss);
-        var (basis, basisScale) = Exact(exposure.AccountBasisAmount);
-        return (ratio, loss * 100 * BigInteger.Pow(10, basisScale) <= basis * BigInteger.Pow(10, lossScale));
+        return (ratio, WithinMaximum(exposure.ReportedMaximumLoss, exposure.AccountBasisAmount));
+    }
+
+    internal static bool WithinMaximum(decimal plannedLoss, decimal accountBasis)
+    {
+        if (plannedLoss < 0 || accountBasis <= 0) return false;
+        var (loss, lossScale) = Exact(plannedLoss);
+        var (basis, basisScale) = Exact(accountBasis);
+        return loss * 100 * BigInteger.Pow(10, basisScale) <= basis * BigInteger.Pow(10, lossScale);
     }
 
     public NasdaqRiskExposureSelection.Unique Selection { get; }

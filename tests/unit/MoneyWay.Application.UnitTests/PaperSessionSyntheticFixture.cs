@@ -6,13 +6,15 @@ using MoneyWay.Domain.PaperTrading;
 
 namespace MoneyWay.TestFixtures;
 
-internal sealed class PaperSessionSyntheticFixture : IPaperSessionEvidenceSource, IDisposable
+internal sealed class PaperSessionSyntheticFixture : IPaperPreEntryRiskEvidenceSource, IDisposable
 {
     private readonly RSA owner = RSA.Create(2048);
     private readonly RSA simulation = RSA.Create(2048);
+    private readonly RSA riskSigner = RSA.Create(2048);
     private readonly RSA untrusted = RSA.Create(2048);
     private readonly Dictionary<string, PaperSessionArtifact> artifacts = [];
     private readonly Dictionary<(Guid Session, string Position), List<string>> outcomes = [];
+    private readonly Dictionary<string, List<string>> revocations = [];
 
     internal static readonly DateTimeOffset At = new(2026, 12, 13, 14, 0, 0, TimeSpan.Zero);
     internal static readonly DateTimeOffset Cut = At.AddMinutes(20);
@@ -23,6 +25,16 @@ internal sealed class PaperSessionSyntheticFixture : IPaperSessionEvidenceSource
 
     internal PaperSessionEvidenceVerifier Verifier() => new(Enum.GetValues<PaperSessionEvidenceKind>()
         .ToDictionary(kind => kind, kind => Key(kind).ExportSubjectPublicKeyInfo()));
+
+    internal string SignerSha256(PaperSessionEvidenceKind kind) =>
+        Convert.ToHexStringLower(SHA256.HashData(Key(kind).ExportSubjectPublicKeyInfo()));
+
+    internal void Revoke(string policy, DateTimeOffset effective, DateTimeOffset available)
+    {
+        if (!revocations.TryGetValue(policy, out var references))
+            revocations.Add(policy, references = []);
+        references.Add(Add(PaperSessionEvidenceKind.RiskRevocation, new PaperRiskPolicyRevocation(policy, effective), available).Reference);
+    }
 
     internal (string Reference, string Hash) Add<T>(PaperSessionEvidenceKind kind, T value, DateTimeOffset available,
         bool wrongSigner = false)
@@ -74,13 +86,22 @@ internal sealed class PaperSessionSyntheticFixture : IPaperSessionEvidenceSource
         DateTimeOffset asOfUtc, CancellationToken token) => Task.FromResult<IReadOnlyList<PaperSessionArtifact>>(
             outcomes.TryGetValue((sessionId, positionId), out var references) ? references.Select(id => artifacts[id]).ToArray() : []);
 
-    private RSA Key(PaperSessionEvidenceKind kind) => kind is PaperSessionEvidenceKind.Entry or PaperSessionEvidenceKind.Outcome
-        ? simulation : owner;
+    public Task<IReadOnlyList<PaperSessionArtifact>?> ReadRevocationPrefixAsync(string policySha256, DateTimeOffset asOfUtc,
+        CancellationToken token) => Task.FromResult<IReadOnlyList<PaperSessionArtifact>?>(
+            revocations.TryGetValue(policySha256, out var references) ? references.Select(id => artifacts[id]).ToArray() : []);
+
+    private RSA Key(PaperSessionEvidenceKind kind) => kind switch
+    {
+        PaperSessionEvidenceKind.Entry or PaperSessionEvidenceKind.Outcome or PaperSessionEvidenceKind.RiskIntent => simulation,
+        PaperSessionEvidenceKind.Risk => riskSigner,
+        _ => owner
+    };
 
     public void Dispose()
     {
         owner.Dispose();
         simulation.Dispose();
+        riskSigner.Dispose();
         untrusted.Dispose();
     }
 }

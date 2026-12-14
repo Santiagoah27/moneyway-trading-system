@@ -6,13 +6,16 @@ using MoneyWay.Domain.PaperTrading;
 
 namespace MoneyWay.Application.PaperTrading;
 
-public enum PaperSessionEvidenceKind { Binding, Risk, Entry, Outcome, Approval }
+public enum PaperSessionEvidenceKind { Binding, Risk, Entry, Outcome, Approval, RiskPolicy, RiskIntent, RiskRevocation }
 
 public sealed record PaperSessionBinding(Guid SessionId, Guid AccountId, PaperAccountScope Scope, string Instrument,
     PaperProvenance Configuration, PaperProvenance? RiskPolicy);
 
 public sealed record PaperSessionRisk(string BindingSha256, Guid AuthorizationId, string PositionId,
-    string Currency, decimal InitialMonetaryRisk, DateTimeOffset EstablishedAtUtc, PaperProvenance Policy);
+    string Currency, decimal InitialMonetaryRisk, DateTimeOffset EstablishedAtUtc, PaperProvenance Policy)
+{
+    public string? PreEntryIntentSha256 { get; init; }
+}
 
 public sealed record PaperPublishedEntryTerms(string Direction, decimal EntryPrice, decimal Stop, decimal Target);
 public sealed record PaperPublishedReceipt(long Sequence, string Sha256);
@@ -21,6 +24,7 @@ public sealed record PaperSessionEntry(string BindingSha256, string PositionId, 
 {
     public PaperPublishedEntryTerms? PublishedTerms { get; init; }
     public PaperPublishedReceipt? PublicationReceipt { get; init; }
+    public string? PreEntryDecisionSha256 { get; init; }
 }
 
 public sealed record PaperSessionOutcome(string EntrySha256, Guid OutcomeId, ResearchOutcome Result)
