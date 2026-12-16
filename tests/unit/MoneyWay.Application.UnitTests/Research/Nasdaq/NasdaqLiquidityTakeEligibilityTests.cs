@@ -29,8 +29,16 @@ public sealed class NasdaqLiquidityTakeEligibilityTests
             Bar(0, 5, 26272.1m, 26292.8m, 26177.2m, 26192.1m, "15687", 6470)
         };
         var trigger = Trigger();
-        var report = Run(rows, [new("AH", 26191.7m, true), new("LH", 26258.4m, true)],
-            [trigger, trigger with { Id = "IFVG", Kind = M5ConfirmationKind.IFVG }], At(5).AddMilliseconds(6470));
+        var candidate = CompareCrossings(rows, [new("AH", 26191.7m, true), new("LH", 26258.4m, true)],
+            At(5).AddMilliseconds(6470), [trigger, trigger with { Id = "IFVG", Kind = M5ConfirmationKind.IFVG }]);
+        var report = candidate.BaselineEvidence;
+        Assert.False(candidate.GrantsTradeEligibility);
+        Assert.Equal("15686", candidate.Contrasts[0].FirstDemonstratedCrossing!.Evidence.EvidenceId);
+        Assert.Equal(2, candidate.Contrasts[0].DemonstratedCrossingIntervals);
+        Assert.Equal(NasdaqObservableCrossingStatus.DemonstratedCrossing, candidate.Contrasts[0].RequireCrossing);
+        Assert.Equal(NasdaqObservableCrossingStatus.ExcludedObservedPreWindowExceedance,
+            candidate.Contrasts[0].RequireCrossingAndExcludeObservedPreWindowExceedance);
+        Assert.Equal(NasdaqObservableCrossingStatus.UnresolvedOrder, candidate.Contrasts[1].RequireCrossing);
         Assert.True(report.CompleteWindowCoverage);
         Assert.True(report.M1M5AggregationMatches);
         Assert.False(report.GrantsTradeEligibility);
@@ -56,6 +64,69 @@ public sealed class NasdaqLiquidityTakeEligibilityTests
             row => Assert.Equal(At(5).AddMilliseconds(6470), row.Confirmation.AvailableAtUtc));
         // The preserved publication records UnresolvedTakeTriggerOrder in both lanes.
         // This positive diagnostic relationship does not promote the 08:33 recross to a V2/V3 take.
+    }
+
+    [Fact]
+    public void December16ContinuesThenReturnsWithoutAProvenRecross()
+    {
+        // Original V2/V3 abstention at 17075, publication e5f96f596959e6228734471f5bf030cf887673b1003c714ca6bbf7c9196a3e31.
+        var rows = new[]
+        {
+            Bar(-1, 1, 26100.6m, 26116.2m, 26100.6m, 26113.1m, "17070", 6794),
+            Bar(0, 1, 26111.7m, 26119.7m, 26082m, 26088.3m, "17071", 7336),
+            Bar(1, 1, 26087.3m, 26107.1m, 26086.5m, 26104.8m, "17072", 5088),
+            Bar(2, 1, 26106.6m, 26107.7m, 26095.6m, 26100.2m, "17073", 6406),
+            Bar(3, 1, 26099.2m, 26099.3m, 26076.2m, 26078m, "17074", 7780),
+            Bar(4, 1, 26076.8m, 26077.8m, 26068m, 26074.7m, "17075", 5677),
+            Bar(0, 5, 26111.7m, 26119.7m, 26068m, 26074.7m, "17075", 5677)
+        }.Select(row =>
+        {
+            var c = row.Candle;
+            return new NasdaqObservedCandle(new(Provider, Symbol, c.Timeframe, c.OpenTimeUtc.AddDays(1),
+                c.CloseTimeUtc.AddDays(1), c.Open, c.High, c.Low, c.Close, null), row.AvailableAtUtc.AddDays(1), row.EvidenceId);
+        });
+        var start = Opening.AddDays(1);
+        var close = start.AddMinutes(5);
+        var cut = close.AddMilliseconds(5677);
+        var result = NasdaqObservableLiquidityCrossingCandidate.Compare(Provider, Symbol, start, start.AddHours(3), cut,
+            [new("AH", 26081.7m, true), new("LH", 26121.1m, true)], rows,
+            [Trigger() with { ConfirmedAtUtc = close, AvailableAtUtc = cut }]);
+        Assert.True(result.BaselineEvidence.M1M5AggregationMatches);
+        var asia = result.Contrasts[0];
+        Assert.Contains(asia.Evidence.Observations, row => row.Relation == NasdaqLiquidityPriceRelation.PreWindowExceedance);
+        Assert.Equal(3, asia.Evidence.Observations.Count(row => row.Relation == NasdaqLiquidityPriceRelation.ContinuedPenetration));
+        Assert.Equal("17075", asia.Evidence.FirstE2M5Penetration!.EvidenceId);
+        Assert.Null(asia.FirstDemonstratedCrossing);
+        Assert.Equal(NasdaqObservableCrossingStatus.UnresolvedOrder, asia.RequireCrossing);
+        Assert.Equal(NasdaqObservableCrossingStatus.NoDemonstratedCrossing, result.Contrasts[1].RequireCrossing);
+        Assert.False(result.GrantsTradeEligibility);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OpeningGapAndExactTouchDoNotReplaceAStrictCrossing(bool high)
+    {
+        var rows = new[]
+        {
+            Bar(-1, 1, 99, 99, 99, 99, "before gap"),
+            Bar(0, 1, 101, 101, 101, 101, "opening gap"),
+            Bar(1, 1, 100, 101, 100, 101, "exact touch"),
+            Bar(2, 1, 99, 101, 99, 101, "strict"),
+            Bar(3, 1, 101, 101, 101, 101, "continued"),
+            Bar(4, 1, 101, 101, 101, 101, "continued"),
+            Bar(0, 5, 101, 101, 99, 101, "M5")
+        }.Select(row => Mirror(row, high)).ToArray();
+        var level = new NasdaqLiquidityLevel("level", 100, high);
+        var result = CompareCrossings(rows, [level], At(5)).Contrasts[0];
+        Assert.Equal("strict", result.FirstDemonstratedCrossing!.Evidence.EvidenceId);
+        Assert.Equal(1, result.DemonstratedCrossingIntervals);
+        Assert.True(result.UnresolvedOrderBeforeFirstDemonstratedCrossing);
+        Assert.Equal(NasdaqObservableCrossingStatus.DemonstratedCrossing, result.RequireCrossing);
+        Assert.Equal(result.RequireCrossing, result.RequireCrossingAndExcludeObservedPreWindowExceedance);
+
+        var unknownBoundary = CompareCrossings(rows.Skip(1), [level], At(5)).Contrasts[0];
+        Assert.Equal("strict", unknownBoundary.FirstDemonstratedCrossing!.Evidence.EvidenceId);
     }
 
     [Theory]
@@ -89,6 +160,23 @@ public sealed class NasdaqLiquidityTakeEligibilityTests
         Assert.Equal(JsonSerializer.Serialize(Run(all, [level], [Trigger()], At(10))),
             JsonSerializer.Serialize(Run(suffix, [level], [Trigger()], At(10))));
         Assert.Empty(Run(all, [level], [Trigger() with { AvailableAtUtc = At(11) }], At(10)).Levels[0].Ordering);
+        Assert.Equal(NasdaqObservableCrossingStatus.InsufficientCoverage, CompareCrossings(late, [level], At(10)).Contrasts[0].RequireCrossing);
+        Assert.Equal(JsonSerializer.Serialize(CompareCrossings(all, [level], At(10))),
+            JsonSerializer.Serialize(CompareCrossings(suffix, [level], At(10))));
+    }
+
+    [Fact]
+    public void CandleClosingAtTheExclusiveCutoffCannotQualifyACrossing()
+    {
+        var rows = Enumerable.Range(0, 4).Select(i => Bar(i, 1, 99, 99, 99, 99, $"m1-{i}"))
+            .Append(Bar(4, 1, 99, 101, 99, 101, "boundary"))
+            .Append(Bar(0, 5, 99, 101, 99, 101, "M5"));
+        var result = NasdaqObservableLiquidityCrossingCandidate.Compare(Provider, Symbol,
+            Opening, At(5), At(5), [new("high", 100, true)], rows, []);
+        Assert.True(result.BaselineEvidence.M1M5AggregationMatches);
+        var contrast = Assert.Single(result.Contrasts);
+        Assert.Null(contrast.Evidence.FirstE2M5Penetration);
+        Assert.Equal(NasdaqObservableCrossingStatus.NoDemonstratedCrossing, contrast.RequireCrossing);
     }
 
     private static IEnumerable<NasdaqObservedCandle> Synthetic(bool high)
@@ -112,6 +200,10 @@ public sealed class NasdaqLiquidityTakeEligibilityTests
     private static NasdaqLiquidityEligibilityReport Run(IEnumerable<NasdaqObservedCandle> rows, IReadOnlyList<NasdaqLiquidityLevel> levels,
         IEnumerable<NasdaqObservedM5Confirmation> triggers, DateTimeOffset cut) =>
         NasdaqLiquidityTakeEligibility.Compare(Provider, Symbol, Opening, At(180), cut, levels, rows, triggers);
+
+    private static NasdaqObservableLiquidityCrossingReport CompareCrossings(IEnumerable<NasdaqObservedCandle> rows,
+        IReadOnlyList<NasdaqLiquidityLevel> levels, DateTimeOffset cut, IEnumerable<NasdaqObservedM5Confirmation>? triggers = null) =>
+        NasdaqObservableLiquidityCrossingCandidate.Compare(Provider, Symbol, Opening, At(180), cut, levels, rows, triggers ?? []);
 
     private static NasdaqObservedM5Confirmation Trigger(bool high = true) =>
         new("SC", M5ConfirmationKind.StructuralChange, high ? M5FvgDirection.Bearish : M5FvgDirection.Bullish,
