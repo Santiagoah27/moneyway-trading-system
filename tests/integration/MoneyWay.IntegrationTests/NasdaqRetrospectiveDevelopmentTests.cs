@@ -51,13 +51,15 @@ public sealed class NasdaqRetrospectiveDevelopmentTests
         Assert.Contains("outside the sealed packet directory", error.ToString());
     }
 
-    [Fact]
-    public void ConsolidatedCommandRejectsAnUnapprovedDigestBeforeReadingTheInput()
+    [Theory]
+    [InlineData("--consolidated-research")]
+    [InlineData("--compare-observable-liquidity-crossings")]
+    public void PinnedDevelopmentCommandsRejectAnUnapprovedDigestBeforeReadingTheInput(string option)
     {
         using var error = new StringWriter();
         var status = new NasdaqRetrospectiveDevelopmentCommand().Execute(
             ["nasdaq-retrospective-development", "--packet", "nonexistent-protected-fixture.json",
-             "--sha256", new string('a', 64), "--output", "unused", "--consolidated-research"],
+             "--sha256", new string('a', 64), "--output", "unused", option],
             TextWriter.Null, error);
         Assert.Equal(2, status);
         Assert.Contains("three pinned Development packets", error.ToString());

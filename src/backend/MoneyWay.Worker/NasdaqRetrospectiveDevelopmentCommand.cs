@@ -41,6 +41,7 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
             var compareActiveTarget = args.Count == 8 && args[7] == "--compare-active-structural-target";
             var compareActiveStop = compareActiveTarget || args.Count == 8 && args[7] == "--compare-active-structural-stop";
             var consolidate = args.Count == 8 && args[7] == "--consolidated-research";
+            var compareCrossings = args.Count == 8 && args[7] == "--compare-observable-liquidity-crossings";
             var compareFakeoutContext = consolidate || args.Count == 8 && args[7] == "--compare-h4-fakeout-context";
             var compareWickfillContext = compareFakeoutContext || args.Count == 8 && args[7] == "--compare-h4-wickfill-context";
             var comparePersistentState = compareWickfillContext || compareActiveStop || args.Count == 8 && args[7] == "--compare-h4-persistent-state";
@@ -49,16 +50,17 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
             var diagnose = args.Count == 8 && args[7] == "--diagnose-trade-outcomes";
             var simulate = compareFvg || compareEntryTiming || diagnose || (args.Count == 8 && args[7] == "--simulate-trade-outcomes");
             if (args.Count != (compareLifecycles ? 14 : conditionalH1 || simulateConditionalH1 || simulateConditionalH1V2 ||
-                    comparePreparation || compareScenarios || compareFakeout || compareWickfill || comparePersistentState || simulate ? 8 : 7)
+                    comparePreparation || compareScenarios || compareFakeout || compareWickfill || comparePersistentState || simulate || compareCrossings ? 8 : 7)
                 || args[0] != "nasdaq-retrospective-development" || args[1] != "--packet"
                 || args[3] != "--sha256" || args[5] != "--output")
                 throw new ArgumentException(compareLifecycles ? NasdaqHistoricalLifecycleComparison.Arguments
                     : "nasdaq-retrospective-development --packet <absolute-json> --sha256 <digest> --output <absolute-directory> [--compare-h4-preparation | --compare-h4-scenarios | --compare-h4-fakeout | --compare-h4-fakeout-context | --compare-h4-wickfill | --compare-h4-wickfill-context | --compare-h4-persistent-state | --compare-active-structural-stop | --compare-active-structural-target | --simulate-trade-outcomes | --diagnose-trade-outcomes | --compare-entry-timing | --compare-fvg-confirmation | --consolidated-research | --conditional-h1-decision | --simulate-conditional-h1-trades | --simulate-conditional-h1-trades-v2]");
-            if (consolidate && !NasdaqConsolidatedResearch.DevelopmentPackets.Contains(args[4], StringComparer.Ordinal))
-                throw new ArgumentException("Consolidated research requires one of the three pinned Development packets.");
+            if ((consolidate || compareCrossings) && !NasdaqConsolidatedResearch.DevelopmentPackets.Contains(args[4], StringComparer.Ordinal))
+                throw new ArgumentException(consolidate ? "Consolidated research requires one of the three pinned Development packets."
+                    : "Observable crossing research requires one of the three pinned Development packets.");
             if ((conditionalH1 || simulateConditionalH1 || simulateConditionalH1V2) && args[4] != NasdaqConditionalH1Decision.OctoberPacket)
                 throw new ArgumentException(simulateConditionalH1V2 ? "Conditional H1 V2 requires the frozen October Development packet." : "Conditional H1 V1 requires the frozen October Development packet.");
-            if (simulateConditionalH1 || simulateConditionalH1V2 || compareLifecycles)
+            if (simulateConditionalH1 || simulateConditionalH1V2 || compareLifecycles || compareCrossings)
             {
                 var packetDirectory = Path.GetDirectoryName(Path.GetFullPath(args[2]))!;
                 var relativeOutput = Path.GetRelativePath(packetDirectory, Path.GetFullPath(args[6]));
@@ -86,6 +88,16 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
             if (scope.Sources is { } pins && packet.Frames.Any(frame =>
                 pins[frame.Timeframe] != new NasdaqRetrospectiveSourcePin(frame.OriginalSha256, frame.MetadataSha256)))
                 throw new ArgumentException("Packet source hashes do not match the reviewed Development authorization.");
+
+            if (compareCrossings)
+            {
+                const string file = "nasdaq-observable-liquidity-crossings.json";
+                var reportContent = NasdaqObservableCrossingDevelopmentStudy.Create(scope, packet, args[4], registry.ClockOffsetsHours);
+                var content = JsonSerializer.Serialize(reportContent, Json) + "\n";
+                NasdaqEvidenceReadinessCommand.Publish(args[6], new Dictionary<string, string> { [file] = content }, allowIdentical: true);
+                output.WriteLine(Path.Combine(args[6], file));
+                return 0;
+            }
 
             if (compareLifecycles)
             {
