@@ -9,6 +9,17 @@ namespace MoneyWay.IntegrationTests;
 
 public sealed class NasdaqCrossingBindingDevelopmentTests(Xunit.Abstractions.ITestOutputHelper output)
 {
+    internal static string DescribeH4(NasdaqH4DirectionReport report) =>
+        $"{report.ExpectedCloseUtc:HH:mm} {report.Blocker} {report.Compatibility} " +
+        string.Join(" | ", report.Profiles.Select(p =>
+        {
+            var s = p.Evidence.StructureEvidence;
+            return $"{s.Profile.LeftBars} {s.Status} {s.Classification} {s.ConfirmedPivots.Count(c => c.Kind == H4PivotKind.High)}/" +
+                $"{s.ConfirmedPivots.Count(c => c.Kind == H4PivotKind.Low)} {p.Persistent.Direction} {p.Retained.Decision.Status} " +
+                string.Join(',', p.Evidence.ContextEvents.Select(e => $"{e.Kind}/{e.Direction}/{e.ObservedAtUtc:ddHH}/{e.Reference.Price:F1}")) +
+                string.Join(',', p.Wickfill.ObservedSequences.Select(w => w.Status));
+        }));
+
     public sealed class DevelopmentFactAttribute : FactAttribute
     {
         public DevelopmentFactAttribute()
@@ -112,6 +123,9 @@ public sealed class NasdaqCrossingBindingDevelopmentTests(Xunit.Abstractions.ITe
             new JsonSerializerOptions(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } })!;
         ValidateIdentity(packet);
         var scope = NasdaqRetrospectiveAuthorization.Load().Resolve(hash, packet.Sessions);
+        var native = packet.Frames.Single(f => f.Timeframe == "H4");
+        var h4 = Project(native, 3, scope).Candles.Zip(native.Bars, (c, raw) =>
+            new NasdaqH4Source(raw.OriginalTime, new(c, c.CloseTimeUtc, $"{native.OriginalSha256}/{raw.OriginalTime}"))).ToArray();
         var frames = packet.Frames.Where(f => f.Timeframe is "H1" or "M1" or "M5")
             .ToDictionary(f => f.Timeframe, f => Project(f, 3, scope));
         // Coverage regression only, at the first M5 close. No lifecycle or financial simulation.
@@ -140,6 +154,20 @@ public sealed class NasdaqCrossingBindingDevelopmentTests(Xunit.Abstractions.ITe
         {
             Assert.Contains(day, packet.Sessions);
             var prep = NasdaqRetrospectiveScope.Preparation(day);
+            var confirm = prep.AddMinutes(minute == 120 ? 155 : 35);
+            var probe = new NasdaqH4DirectionProbe(category == "AL" ? H4ResearchDirection.Buy : H4ResearchDirection.Sell,
+                confirm, $"{hash}/{category}");
+            var (context, episode) = NasdaqH4ReceiptCompatibility.Compare(day, confirm, H4ClockBasis.DevelopmentNominalPlusThree,
+                h4, hash, probe);
+            output.WriteLine($"H4 {day:yyyy-MM-dd} {context.Sources.Count}/{context.RequiredBars} " + DescribeH4(context));
+            output.WriteLine($"H4 episode {day:yyyy-MM-dd} {episode.Sources.Count} " + DescribeH4(episode));
+            Assert.Equal(day.Month == 8 ? H4Compatibility.DirectionContradicted : H4Compatibility.DirectionIndeterminate,
+                context.Compatibility);
+            Assert.Equal(prep, context.ExpectedCloseUtc);
+            Assert.Equal(context.Compatibility, episode.Compatibility);
+            Assert.True(NasdaqH4DirectionalCompatibility.Evaluate(prep, H4ClockBasis.DevelopmentNominalPlusThree,
+                h4, hash, preparationWindow: true).ExactCloseAvailable);
+            Assert.False(context.CanonicalAdmissionPermitted);
             var end = prep.AddMinutes(210);
             CandleSeries Slice(string key) => new(frames[key].ProviderId, frames[key].Symbol, frames[key].Timeframe,
                 frames[key].Candles.Where(c => c.OpenTimeUtc >= prep.AddHours(key == "H1" ? -15 : -6) &&
@@ -153,6 +181,8 @@ public sealed class NasdaqCrossingBindingDevelopmentTests(Xunit.Abstractions.ITe
             var report = NasdaqCausalCrossingM5Binding.Evaluate(day, end, request.M1.ProviderId,
                 request.M1.Symbol, rows, hash + "/conditional-UTC+3");
             var b = report.Bindings.Single(r => r.Category == category);
+            Assert.Equal(probe.Direction, NasdaqH4DirectionProbe.FromConfirmation(b)!.Direction);
+            Assert.Equal(confirm, b.ConfirmationSupportingCutUtc);
             var arms = NasdaqM5StructuralAvailabilityResearch.Compare(day, end, request.M1.ProviderId,
                 request.M1.Symbol, rows, hash + "/conditional-UTC+3").References.Single(r => r.Category == category);
             Assert.Equal(JsonSerializer.Serialize(b), JsonSerializer.Serialize(arms.A.Binding));

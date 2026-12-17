@@ -100,6 +100,9 @@ public sealed class NasdaqConditionalH1CoverageTests(ITestOutputHelper output)
             if (c.Receipt < 18580) Assert.Empty(c.Binding.Claims!);
         });
         var first = report.FirstCompatible!;
+        var probe = NasdaqH4DirectionProbe.FromConfirmation(first.Binding);
+        Assert.Equal(H4ResearchDirection.Sell, probe!.Direction);
+        Assert.Equal(first.AsOfUtc, probe.AvailableAtUtc);
         Assert.Equal(18580, first.Receipt);
         Assert.Equal(new DateTimeOffset(2026, 12, 17, 15, 40, 0, TimeSpan.Zero), first.EvaluatedM5!.Candle.CloseTimeUtc);
         Assert.Equal(first.AsOfUtc, first.Binding.ConfirmationSupportingCutUtc);
@@ -150,6 +153,69 @@ public sealed class NasdaqConditionalH1CoverageTests(ITestOutputHelper output)
             "observer-launch.json")));
         var anchor = new Mt5ReceiptPrefixBoundary(baseline, launch.RootElement.GetProperty("baseline").GetProperty("sha256").GetString());
         var batch = new LocalMt5CollectorReceiptReader().ReadDiagnosticRange(manifest.SourceDirectory, anchor, boundary);
+        if (sequence is 14290 or 15687 or 17075 or 18455 or 18512 or 18515 or 18580)
+        {
+            void Inspect(DateTimeOffset at, bool preparationWindow = false)
+            {
+                var prefix = labels.Where(l => l.ObservedAtHostUtcCandidate <= at).ToArray();
+                var last = prefix[^1];
+                var through = new Mt5ReceiptPrefixBoundary(last.Sequence, last.Sha256);
+                var originalBatch = last.Sequence == sequence ? batch :
+                    new LocalMt5CollectorReceiptReader().ReadDiagnosticRange(manifest.SourceDirectory, anchor, through);
+                var cut = new Mt5ReceiptCutDiagnostic().Inspect(originalBatch, Mt5ReceiptCutDiagnostic.SupportedSource,
+                    through, anchor, prefix);
+                if (last.Sequence == sequence)
+                    Assert.Equal(latest.GetProperty("prefix_manifest_sha256").GetString(), cut.PrefixManifestSha256);
+                NasdaqH4DirectionProbe? probe = last.Sequence is 15687 or 18512 or 18515 or 18580
+                    ? new(H4ResearchDirection.Sell, at, last.Sha256) : null;
+                var (report, episode) = NasdaqH4ReceiptCompatibility.Evaluate(manifest.Date, at, cut, prefix, probe, preparationWindow);
+                output.WriteLine($"H4 {day} {last.Sequence} {at:O} {report.Sources.Count}/{report.RequiredBars} " +
+                    $"{report.AvailableByUtc:O} {report.Sources.LastOrDefault()?.Observation.EvidenceId.Split('/')[0]} " +
+                    NasdaqCrossingBindingDevelopmentTests.DescribeH4(report));
+                Assert.False(report.GrantsStrategicProgression);
+                output.WriteLine($"H4 episode {last.Sequence} {episode.Sources.Count} " +
+                    NasdaqCrossingBindingDevelopmentTests.DescribeH4(episode));
+                if (day is 14 or 15 && !preparationWindow)
+                    Assert.Equal(H4Compatibility.InsufficientCoverage, report.Compatibility);
+                if (day == 16 && !preparationWindow)
+                {
+                    Assert.Equal(H4ResearchDirection.Sell, report.Profiles[0].Persistent.Direction);
+                    Assert.Equal(H4Compatibility.ConflictingEvidence, episode.Compatibility);
+                    Assert.Equal(H4ResearchDirection.Buy, episode.Profiles[1].Retained.Decision.Direction);
+                }
+                if (day == 17)
+                {
+                    Assert.Equal(H4Compatibility.DirectionIndeterminate, report.Compatibility);
+                    Assert.All(report.Profiles, p => Assert.Equal(H4ResearchStatus.InsufficientConfirmedPivots,
+                        p.Evidence.StructureEvidence.Status));
+                    var before = last.Sequence < 18480;
+                    Assert.Equal(before ? 10 : 14, report.ExpectedCloseUtc.Hour);
+                    Assert.StartsWith(before ? "18240/" : "18480/", report.Sources[^1].Observation.EvidenceId);
+                    Assert.True(report.AvailableByUtc <= at);
+                    Assert.False(report.ExactCloseAvailable);
+                    Assert.Equal(H4Compatibility.DirectionIndeterminate, episode.Compatibility);
+                    if (!preparationWindow)
+                    {
+                        var structure = episode.Profiles[0].Evidence.StructureEvidence;
+                        Assert.Equal(H4StructureClassification.Mixed, structure.Classification);
+                        Assert.Equal(H4HighRelation.LowerHigh, structure.HighRelation);
+                        Assert.Equal(H4LowRelation.HigherLow, structure.LowRelation);
+                        Assert.Equal(before ? 16 : 17, episode.Sources.Count);
+                        Assert.Equal(before ? 26740.8m : 26699.8m,
+                            decimal.Round(episode.Sources[^1].Observation.Candle.Close, 1));
+                    }
+                }
+            }
+            if (day < 17) Inspect(NasdaqRetrospectiveScope.Preparation(manifest.Date), true);
+            if (sequence == 18455)
+            {
+                var prep = NasdaqRetrospectiveScope.Preparation(manifest.Date);
+                Inspect(prep, true);
+                Inspect(prep);
+                Inspect(prep.AddMinutes(30));
+            }
+            Inspect(labels[^1].ObservedAtHostUtcCandidate);
+        }
         var preparation = latest.GetProperty("preparation").Deserialize<NasdaqProspectiveEntryCut>(json)!;
         var request = new NasdaqConditionalReceiptSimulationRequest(NasdaqConditionalReceiptSimulation.Version,
             manifest.Date, anchor, boundary, labels[^1].ObservedAtHostUtcCandidate, preparation, manifest.Closure);
@@ -169,6 +235,7 @@ public sealed class NasdaqConditionalH1CoverageTests(ITestOutputHelper output)
                 preparation.AsOfUtc, batch, labels, "AH", out var cut);
             Assert.Null(coverage.Blocker);
             var followUp = NasdaqCrossingConfirmationFollowUp.Follow(manifest.Date, [cut!]);
+            Assert.Equal(H4ResearchDirection.Sell, NasdaqH4DirectionProbe.FromConfirmation(cut!.Binding)!.Direction);
             Assert.Equal("DistinctStructuralReferences", followUp.FirstCompatible!.Arbitration.Reason);
             Assert.Null(followUp.FirstStrategicallyEligible);
         }
