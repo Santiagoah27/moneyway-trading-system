@@ -61,6 +61,85 @@ public sealed class NasdaqIntegratedCausalLifecycleTests
     }
 
     [Fact]
+    public void DownstreamUsesFirstContinuationThenRangeReclaimAndPreservesBlockers()
+    {
+        var first = Frame(5, 108);
+        var upstream = Run(first);
+        NasdaqIntegratedPrefix Next(int minute)
+        {
+            var frame = Frame(minute, 108);
+            var rows = frame.Rows.Where(r => r.Candle.OpenTimeUtc < Open.AddMinutes(5)).ToList();
+            void Add(int start, int length, int open, int high, int low, int close)
+            {
+                var source = rows[0].Candle;
+                var end = Open.AddMinutes(start + length);
+                rows.Add(new(new(source.ProviderId, source.Symbol, new(length, TimeframeUnit.Minute),
+                    Open.AddMinutes(start), end, open, high, low, close, null), end, $"{length}/{start}"));
+            }
+            for (var i = 5; i < 20; i++)
+            {
+                if (i < 10) Add(i, 1, 108, 109, 106, 108);
+                else if (i < 15) Add(i, 1, 108, 116, 107, 115);
+                else Add(i, 1, 115, 117, 112, 115);
+            }
+            Add(5, 5, 108, 109, 106, 108);
+            Add(10, 5, 108, 116, 107, 115);
+            Add(15, 5, 115, 117, 112, 115);
+            Add(20, 1, 115, 116, 112, 113);
+            Add(21, 1, 113, 116, 112, 115);
+            Add(22, 1, 115, 118, 114, 117);
+            Add(23, 1, 117, 150, 113, 120);
+            return frame with { Rows = rows };
+        }
+        NasdaqIntegratedPrefix[] input = [first, Next(15), Next(20), Next(21), Next(22), Next(23), Next(24)];
+        NasdaqDownstreamReport Evaluate(DateTimeOffset at) => NasdaqIntegratedDownstream.Run(upstream, "AL", input, at);
+        var report = Evaluate(Open.AddMinutes(24));
+        var cuts = Assert.Single(report.Branches).Cuts;
+        Assert.Equal("WaitingForContinuationFvg", cuts[1].State);
+        Assert.Equal("WaitingForPullback", cuts[2].State);
+        Assert.Equal("WaitingForRealignment", cuts[3].State);
+        Assert.Equal("WaitingForRealignment", cuts[4].State);
+        Assert.Equal("DocumentaryRealignment", cuts[5].State);
+        Assert.Equal("ActiveTargetReached", cuts[6].State);
+        Assert.Equal(Open.AddMinutes(23), report.FirstDocumentaryReadyUtc);
+        Assert.Same(Low(upstream), report.Source);
+        Assert.False(report.GrantsStrategicProgression);
+        Assert.False(report.EntryAuthorized);
+        Assert.Equal(JsonSerializer.Serialize(cuts.Take(4)), JsonSerializer.Serialize(Evaluate(Open.AddMinutes(21)).Branches.Single().Cuts));
+        Assert.Equal("ExclusiveWindowEnd", Evaluate(Open.AddMinutes(180)).Stop);
+        var late = Next(20);
+        late = late with { Rows = late.Rows.Select(r => r.EvidenceId == "5/15"
+            ? r with { AvailableAtUtc = Open.AddMinutes(21) } : r).ToArray() };
+        Assert.Equal("RequiredM5CoverageUnavailable", NasdaqIntegratedDownstream.Run(upstream, "AL", [first, late], late.AsOfUtc).Stop);
+        var missing = Next(21);
+        missing = missing with { Rows = missing.Rows.Where(r => r.EvidenceId != "1/20").ToArray() };
+        Assert.Equal("RequiredM1CoverageUnavailable", NasdaqIntegratedDownstream.Run(upstream, "AL", [first, missing], missing.AsOfUtc).Stop);
+    }
+
+    [Theory]
+    [InlineData(102, 1)]
+    [InlineData(106, 2)]
+    public void InversionRetainsOriginAndSimultaneousClaimsStaySeparate(int close, int branches)
+    {
+        var first = Frame(5, close, true);
+        var report = NasdaqIntegratedDownstream.Run(Run(first), "AL", [first], first.AsOfUtc);
+        Assert.Equal(branches, report.Branches.Count);
+        var inversion = report.Branches.Single(b => b.Trigger.Kind == M5ConfirmationKind.IFVG);
+        var cut = Assert.Single(inversion.Cuts);
+        Assert.Contains(cut.Diagnostics, d => d.Reason == "OriginatingInvertedZone");
+        Assert.Null(cut.Scan);
+        Assert.Null(report.FirstDocumentaryReadyUtc);
+        var origin = cut.Origin!;
+        var invalid = origin with { InvalidationUtc = Open.AddMinutes(10) };
+        var wrong = origin with { Formation = origin.Formation with { Id = "other" } };
+        var result = NasdaqIntegratedDownstream.Assess(Frame(10), inversion.Trigger, null, [], [invalid, wrong],
+            [], [], Open, Open.AddMinutes(180));
+        Assert.Equal("TriggerContextInvalidated", result.State);
+        Assert.Equal("DirectionMismatch", EvaluateM5ContextualSequenceUseCase.AssessContinuation(
+            inversion.Trigger, wrong, NasdaqCausalCrossingM5Binding.Configuration, first.AsOfUtc, true, false).Reason);
+    }
+
+    [Fact]
     public void SelectionIsFrozenAcrossRevisionsAndExactContactCancels()
     {
         var trace = Run(Frame(2), Frame(5), Frame(10, extend: true), Frame(15, contact: 12, extend: true));

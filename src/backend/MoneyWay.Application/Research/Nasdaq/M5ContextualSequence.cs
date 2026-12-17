@@ -254,19 +254,8 @@ public sealed class EvaluateM5ContextualSequenceUseCase
                 .Select(z =>
                 {
                     var formed = z.Formation.FormationUtc;
-                    var trigger = c.Event.OriginZone;
-                    var reason = z.Formation.Id == trigger?.Formation.Id ? "OriginatingInvertedZone" :
-                        z.Formation.OriginalDirection != c.Event.Direction ? "DirectionMismatch" :
-                        formed < firstAt ? "BeforeConfirmation" :
-                        formed == firstAt ? "SameConfirmationClose" :
-                        !InSession(formed) ? "FvgOutsideSession" :
-                        configuration.FormationPolicy == M5SequenceFvgPolicy.FormationSequenceAfterConfirmation &&
-                        z.Formation.C1.OpenTimeUtc < firstAt ? "SequenceStartedBeforeConfirmation" :
-                        trigger?.InvalidationUtc <= formed ? "TriggerInvalidatedByFvgClose" :
-                        trigger?.EvidenceLimitedAtUtc <= formed || Missing(firstAt!.Value, formed) ?
-                            "MissingSourceBeforeFvg" : "Eligible";
-                    return new M5SequenceFvgDiagnostic(c.Event.Id, z, reason, z.StateAt(formed, false),
-                        z.StateAt(cutoff, false), trigger?.StateAt(formed, true));
+                    return AssessContinuation(c.Event, z, configuration, cutoff, InSession(formed),
+                        Missing(firstAt!.Value, formed));
                 })).OrderBy(d => d.Zone.Formation.FormationUtc).ThenBy(d => d.Zone.Formation.Id, StringComparer.Ordinal)
             .ThenBy(d => d.ConfirmationId, StringComparer.Ordinal).ToArray();
         var firstFvgs = First(fvgDiagnostics.Where(f => f.Eligible), f => f.Zone.Formation.FormationUtc);
@@ -313,6 +302,26 @@ public sealed class EvaluateM5ContextualSequenceUseCase
             outcome, Array.AsReadOnly(first.Select(c => c.Event.Id).ToArray()), firstAt, Array.AsReadOnly(fvgDiagnostics),
             Array.AsReadOnly(firstFvgs), completed, Array.AsReadOnly(lifecycle.OrderBy(e => e.ObservedAtUtc).ToArray()),
             Array.AsReadOnly(gaps), scEvidence ?? []);
+    }
+
+    internal static M5SequenceFvgDiagnostic AssessContinuation(M5SequenceConfirmation confirmation,
+        M5SequenceZone z, M5SequenceConfiguration configuration, DateTimeOffset cutoff, bool inSession, bool missing)
+    {
+        var formed = z.Formation.FormationUtc;
+        var firstAt = confirmation.ConfirmedAtUtc;
+        var trigger = confirmation.OriginZone;
+        var reason = z.Formation.Id == trigger?.Formation.Id ? "OriginatingInvertedZone" :
+            z.Formation.OriginalDirection != confirmation.Direction ? "DirectionMismatch" :
+            formed < firstAt ? "BeforeConfirmation" :
+            formed == firstAt ? "SameConfirmationClose" :
+            !inSession ? "FvgOutsideSession" :
+            configuration.FormationPolicy == M5SequenceFvgPolicy.FormationSequenceAfterConfirmation &&
+            z.Formation.C1.OpenTimeUtc < firstAt ? "SequenceStartedBeforeConfirmation" :
+            trigger?.InvalidationUtc <= formed ? "TriggerInvalidatedByFvgClose" :
+            trigger?.EvidenceLimitedAtUtc <= formed || missing ?
+                "MissingSourceBeforeFvg" : "Eligible";
+        return new M5SequenceFvgDiagnostic(confirmation.Id, z, reason, z.StateAt(formed, false),
+            z.StateAt(cutoff, false), trigger?.StateAt(formed, true));
     }
 
     private static T[] First<T>(IEnumerable<T> source, Func<T, DateTimeOffset> timestamp)

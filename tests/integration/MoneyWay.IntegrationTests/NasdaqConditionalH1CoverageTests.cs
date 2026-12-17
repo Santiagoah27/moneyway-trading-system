@@ -184,7 +184,8 @@ public sealed class NasdaqConditionalH1CoverageTests(ITestOutputHelper output)
         Assert.Equal(27049.6m, decimal.Round(claim.OriginZone!.Formation.LowerBoundary, 1));
         Assert.True(claim.OriginZone.Formation.FormationUtc <= claim.EvidenceCandle.OpenTimeUtc);
         Assert.Null(report.FirstStrategicallyEligible);
-        var timeline = Integrated(17).Steps;
+        var upstream = Integrated(17);
+        var timeline = upstream.Steps;
         var asia = timeline[0].References.Single(r => r.Category == "AH");
         Assert.Equal("NoDemonstratedCrossing", asia.Progress);
         Assert.Null(asia.CandidateId);
@@ -209,6 +210,84 @@ public sealed class NasdaqConditionalH1CoverageTests(ITestOutputHelper output)
         Assert.All(london.SkipLast(1), l => Assert.False(l.DocumentaryReady));
         Assert.Equal(27117.9m, decimal.Round(london[^1].Replacement!.Anchor.Candle.High, 1));
         Assert.Equal(M5ConfirmationKind.IFVG, Assert.Single(london[^1].Replacement!.Claims).Kind);
+        string[] downstreamHashes =
+        [
+            "011f4f1b6d26824940efc466111a08666dab59686465003accbc1f9f8ba4a714",
+            "beedda69ea9258fb2f5c65eb8dc66a83383274d6421cdef103a74ceaf62e1dd4",
+            "6c76ac16c1012f14b30f16f0e7f0ebca8bfaf015b3925ec8f3d6c8e6d6c5745c",
+            "e6a41284f06fe7bf56d0134400007aa1027947532b4c8547d8393b3ec5c6c20e",
+            "ba83f647bec37c44873017e9c770bc469dc44708886dcf7eb46afcd79cb16155",
+            "b4c520a51c8265a5febac320da2e404927b78f61bf415d169644a76906be8643",
+            "b48fe7e4792f7d12c6a50093ba64fc83ef305b3bae69d32ba68956a8400087d4",
+            "320aadb27d5e577d7ec84efb6db60731c82147e54079cef8cc503a2b720dd070",
+            "a039faf61acb459435d4381e85f1066627c702320d2443708cb18652b60675b3",
+            "ea4d5ebe8edd32b56c22d06ee0d96f7bc6db3a41fd5f1ed7d30dc59c3cac20fc",
+            "9a6e322073aa035108bc2d059418ac92a7a0ba025251915451d6dc0d48cd0d22",
+            "40ce77210a1f6ea0c1ea335f51378eb5f848bb7beefcc7288c35a38c13bcbaae",
+            "032343ab1614f3a8e85d0e71db4ffe22ecb55a4fe9f2478159e9a52ad6d8cd87",
+            "51bea55426bc41c863a2aaa89a6050fa276ccabd42dc55fc143badcbbc835888",
+            "a00f1bf5450159bfcdbf25fb0df4eb55d9bfecfeaf549c18033d8e12a55c4dd1",
+            "3bb3928dacba7c3689adade015fbc82ac49f00c7d079d635a66996ece6391679",
+            "a34384eec087c57d5d9cb4e9bec75d3daa4d68efabca78c1cffb5cfbd82cad83",
+            "4d76e5500b1ed2a447a8665502697c13ce4aed377d3fc42012344de2882849bf",
+            "0c5b31dd465e7c2a7fb79f7e7011ad3dca3411abd98010f525b481fdf1abcef7",
+            "6107e3f77b564baed5539e68e8d9583ceede7d4dca2f00d96adeefb675c9b809",
+            "b86283c066829bc499dd3d705ba44da9c6faec5ee9cb71f39f367be56652367b",
+            "6bd600649d8e32636111796d62eeecc963d6175a3fa4d92949a6a3493941c1f4",
+            "6c529b4c78f935bb286167aa923573c56616ef11f630d5e8d10804b642baa983",
+            "c8b6f17af9f78db456c32f80652632872045c9c11fb7b6d1a51d6b4dc8491552",
+            "6e9c272a9a59c66c0d47242ba464b46e5cef48a580c0260cb85793e4d556c7e2",
+            "c3001886be909b739121abf079a004561814a3b0989821eaf7d37b9b59004091",
+            "1a566843fe7bb1cddaa8313f861b3ebe9806ff2179398bf18508598cf6273708",
+            "55d4eb41cbe47aacf294b282fe2d66a7177e6ec3aa2b753bf75ba3c7858519f8",
+            "6b770a8299378e966373e05df4e3afe3c6eb5fbe933d8e4044fe94837e29ecc1",
+            "e8f2ef75395a73843b03692df4bf1ad96b8d8825fdeb66346fab2fd3697289cd",
+            "11e389548b3dd27267137ef5e00ae0880a10353c0c3d5ae588dd2f7750390fe1",
+            "1be98b3d53728adfa8793c4f77d71853539652f42689fce3188bfa0a11a66371",
+            "169d6661d9d7311f93bc489d55c9d1a53416d35909779980b38df8306fce10b1",
+            "0268d6c95a7344eb159bed83650f53c843449008c7bce81d0c84faac71190d92",
+            "8bf4b50ead5950b473d0502d3d1a2aa2cf992b184ee51f631050a02a7c7e741c",
+            "55fda0e9ab70b8a6378f375cc8dc4476e6ea62191d53308269c1b30994ae98ee",
+            "99a26f5c4e8a6570ccfc8cda7fcf3ec6249351e5df00fa8650159237e27bd1be",
+            "180e0a5a3caf8668cd75a2692c75c3b58a1a34658da49b140bbabb9fdadd7a81",
+            "92413aed087d3bb3dd6ba851cb3818ecac18360888ac3e2ea0f5bedd2645a045",
+            "a6127bee198d25e3a2403c282872f4f09ff33010e87abcbe46b026eef5df8be3",
+            "5cf1e1d2df63c67132d5a4d4ef699e19443fc0105fa9dfe35552515a10b1ed72",
+            "b25b1c5b6eca0af52df3e4b3543ea1f98833792efd94a8a4cde6ad5705f0d7fe",
+            "48d915f4bcf070758723eab4c67f06d01003163a15399f70e54283e9912cffeb",
+            "f9bf38441a38a57bf14aadb65a26761bb8744391cbe0bdab3293a8e56d7ec955",
+            "a59e280fcf4660bb6fbfc89170ad13e24fcac620317bbf4b6b4b43b4426fa092",
+            "ccf693a3d1c89fcb8347ba5bae5feba18a182f2497c0ec47fe5872909c0618c2",
+            "dc9a875231f706667ca766e2ff00367e8f14018b134fe320a48b1a08ab5c8836",
+            "833b5cbb86e8449358b3f1d908fb41357d2f6b6f9a890e57e5203045255c4e0c",
+            "9cc66a9d777b088f7cc505910c06a089ac4668de3754bed438a1d66c0c633fc6",
+            "8d278a6e444af0ceb8d1e23305fea49000487a4a289edaf3712cba7be694fcc5",
+        ];
+        for (var i = 0; i < downstreamHashes.Length; i++)
+            Check(17, 18039, 18581 + i, downstreamHashes[i], _ => { });
+        var downstream = NasdaqIntegratedDownstream.Run(upstream, "LH", prefixes.Where(p => p.Sequence >= 18580),
+            day.ToDateTime(new TimeOnly(16, 30), DateTimeKind.Utc));
+        output.WriteLine($"Tail stop {downstream.Stop}");
+        var branch = Assert.Single(downstream.Branches);
+        foreach (var row in branch.Cuts)
+            output.WriteLine($"Tail {row.Sequence} {row.AsOfUtc:O} {row.State} origin={row.Origin?.InvalidationUtc:HH:mm} " +
+                $"target={row.TargetContact?.Candle.CloseTimeUtc:HH:mm} " +
+                string.Join(",", row.Diagnostics.Select(d => $"{d.Zone.Formation.FormationUtc:HH:mm}/{d.Reason}")));
+        Assert.Equal("ExclusiveWindowEnd", downstream.Stop);
+        Assert.Equal(50, branch.Cuts.Count);
+        Assert.Equal(18629, branch.Cuts[^1].Sequence);
+        Assert.All(branch.Cuts, row =>
+        {
+            Assert.Null(row.TargetContact);
+            Assert.Null(row.OppositeTake);
+            Assert.Null(row.Continuation);
+            Assert.Null(row.Scan);
+            Assert.Equal(row.Sequence < 18585 ? "WaitingForContinuationFvg" : "TriggerContextInvalidated", row.State);
+        });
+        Assert.Equal(new DateTimeOffset(2026, 12, 17, 15, 45, 0, TimeSpan.Zero), branch.Cuts[5].Origin!.InvalidationUtc);
+        Assert.Null(downstream.FirstDocumentaryReadyUtc);
+        Assert.Same(london[^1], downstream.Source);
+        Assert.False(downstream.EntryAuthorized);
         Assert.False(report.GrantsStrategicProgression);
     }
 
@@ -248,6 +327,14 @@ public sealed class NasdaqConditionalH1CoverageTests(ITestOutputHelper output)
             "observer-launch.json")));
         var anchor = new Mt5ReceiptPrefixBoundary(baseline, launch.RootElement.GetProperty("baseline").GetProperty("sha256").GetString());
         var batch = new LocalMt5CollectorReceiptReader().ReadDiagnosticRange(manifest.SourceDirectory, anchor, boundary);
+        if (sequence == 18630)
+        {
+            Assert.True(labels[^1].ObservedAtHostUtcCandidate >= new DateTimeOffset(2026, 12, 17, 16, 30, 0, TimeSpan.Zero));
+            var boundaryCut = new Mt5ReceiptCutDiagnostic().Inspect(batch, Mt5ReceiptCutDiagnostic.SupportedSource,
+                boundary, anchor, labels);
+            Assert.Equal(latest.GetProperty("prefix_manifest_sha256").GetString(), boundaryCut.PrefixManifestSha256);
+            return;
+        }
         if (sequence is 14290 or 15687 or 17075 or 18455 or 18512 or 18515 or 18580)
         {
             void Inspect(DateTimeOffset at, bool preparationWindow = false)
