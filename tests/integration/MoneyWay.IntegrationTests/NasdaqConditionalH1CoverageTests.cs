@@ -100,6 +100,43 @@ public sealed class NasdaqConditionalH1CoverageTests(ITestOutputHelper output)
             if (c.Receipt < 18580) Assert.Empty(c.Binding.Claims!);
         });
         var first = report.FirstCompatible!;
+        var validity = NasdaqCausalCandidateValidity.Compare(day, report.Cuts);
+        foreach (var step in validity.Transitions)
+            output.WriteLine($"Validity {step.Cut.Receipt} {step.Replaced} {step.B.Anchor.Candle.High:F1} " +
+                $"{step.B.State} {step.B.Arbitration.Reason} {step.Invalidation.Reason} " +
+                string.Join(",", step.B.References.Select(r => $"{r.Price:F1}")) + " " +
+                string.Join(",", step.B.Assertions.Select(a => $"{a.Event.Kind}/{a.Reason}/{a.Event.FrozenStructuralReference?.Price:F1}")));
+        output.WriteLine($"Validity stop {validity.Stop}");
+        Assert.Equal(14, validity.Transitions.Count);
+        Assert.Equal("BranchesComplete", validity.Stop);
+        Assert.Equal(8, validity.Transitions.Count(t => t.Replaced));
+        Assert.All(validity.Transitions, step =>
+        {
+            Assert.Equal("unresolved", step.Validity);
+            Assert.Equal("NoEstablishedInvalidation", step.Invalidation.Reason);
+            Assert.Equal(step.Cut.Receipt > 18515, step.ExceedsOriginal);
+            Assert.Equal(step.Cut.Receipt is > 18515 and <= 18555, step.ExceedsCurrent);
+            Assert.Equal(step.ExceedsCurrent, step.Replaced);
+            Assert.Equal(step.A.Anchor.EvidenceId, step.C.Anchor.EvidenceId);
+            Assert.StartsWith("18515/", step.A.Anchor.EvidenceId);
+            Assert.All(new[] { step.A, step.B, step.C }, arm =>
+                Assert.Equal(step.Cut.Receipt == 18580, arm.Compatible));
+        });
+        var final = validity.Transitions[^1];
+        Assert.StartsWith("18555/", final.B.Anchor.EvidenceId);
+        Assert.Equal(27117.9m, decimal.Round(final.B.Anchor.Candle.High, 1));
+        Assert.Equal(final.B.Anchor.AvailableAtUtc, final.B.FreezeUtc);
+        Assert.Contains(final.B.References, r => decimal.Round(r.Price, 1) == 27025.2m);
+        var originalClaim = Assert.Single(final.A.Claims);
+        foreach (var arm in new[] { final.B, final.C })
+        {
+            Assert.Equal(CrossingM5Order.CrossingBeforeConfirmation, arm.Order);
+            Assert.Equal("SingleBranch", arm.Arbitration.Reason);
+            var same = Assert.Single(arm.Claims);
+            Assert.Equal(originalClaim.Id, same.Id);
+            Assert.Equal(originalClaim.OriginZone!.Formation.Id, same.OriginZone!.Formation.Id);
+        }
+        Assert.False(validity.GrantsStrategicProgression);
         var probe = NasdaqH4DirectionProbe.FromConfirmation(first.Binding);
         Assert.Equal(H4ResearchDirection.Sell, probe!.Direction);
         Assert.Equal(first.AsOfUtc, probe.AvailableAtUtc);
@@ -235,6 +272,8 @@ public sealed class NasdaqConditionalH1CoverageTests(ITestOutputHelper output)
                 preparation.AsOfUtc, batch, labels, "AH", out var cut);
             Assert.Null(coverage.Blocker);
             var followUp = NasdaqCrossingConfirmationFollowUp.Follow(manifest.Date, [cut!]);
+            var validity = NasdaqCausalCandidateValidity.Compare(manifest.Date, followUp.Cuts);
+            Assert.Equal("DistinctStructuralReferences", Assert.Single(validity.Transitions).B.Arbitration.Reason);
             Assert.Equal(H4ResearchDirection.Sell, NasdaqH4DirectionProbe.FromConfirmation(cut!.Binding)!.Direction);
             Assert.Equal("DistinctStructuralReferences", followUp.FirstCompatible!.Arbitration.Reason);
             Assert.Null(followUp.FirstStrategicallyEligible);

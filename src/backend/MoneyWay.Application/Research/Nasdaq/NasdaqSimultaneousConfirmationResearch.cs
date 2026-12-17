@@ -58,7 +58,8 @@ public static class NasdaqSimultaneousConfirmationResearch
             NasdaqConfirmationScope.SharedClose, null);
 
     internal static NasdaqConfirmationComparison Evaluate(DateTimeOffset asOfUtc,
-        IEnumerable<NasdaqConfirmationAssertion> assertions, NasdaqConfirmationScope scope, CrossingM5Order? order)
+        IEnumerable<NasdaqConfirmationAssertion> assertions, NasdaqConfirmationScope scope, CrossingM5Order? order,
+        NasdaqObservedCandle? revision = null)
     {
         if (asOfUtc.Offset != TimeSpan.Zero || !Enum.IsDefined(scope))
             throw new ArgumentException("An explicit UTC cutoff and confirmation scope are required.");
@@ -111,7 +112,13 @@ public static class NasdaqSimultaneousConfirmationResearch
             interval.CloseTimeUtc >= first.ConfirmedAtUtc || context.CrossingSupportedUtc < context.Crossing.AvailableAtUtc ||
             first.Candle.ProviderId != anchor.ProviderId || first.Candle.Symbol != anchor.Symbol)
             return Result("OrderingUnresolved");
-        if (visible.Any(a => !HasContext(a.Evidence, anchor)))
+        // A revised structural snapshot never moves the initiating crossing to another candle.
+        if (revision is not null && (revision.Candle.OpenTimeUtc < anchor.CloseTimeUtc ||
+            revision.Candle.ProviderId != anchor.ProviderId || revision.Candle.Symbol != anchor.Symbol ||
+            revision.Candle.Timeframe != anchor.Timeframe || revision.AvailableAtUtc < revision.Candle.CloseTimeUtc ||
+            revision.AvailableAtUtc >= first.ConfirmedAtUtc || revision.AvailableAtUtc > visible[0].AvailableAtUtc))
+            return Result("OrderingUnresolved");
+        if (visible.Any(a => !HasContext(a.Evidence, revision?.Candle ?? anchor)))
             return Result("StructuralOrZoneContextUnresolved");
         if (!simultaneous) return Result("SingleBranch");
         if (sc.Length > 1) return Result("DistinctStructuralReferences");

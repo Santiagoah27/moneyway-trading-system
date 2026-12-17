@@ -11,6 +11,7 @@ public sealed record NasdaqFollowUpCut(long Receipt, DateTimeOffset AsOfUtc, str
     NasdaqConfirmationComparison TriggerDependent, bool ExtendsOriginal, IReadOnlyList<string> OppositeTakes)
 {
     public int CrossingIntervals => Binding.Contrast?.DemonstratedCrossingIntervals ?? 0;
+    internal ContextualLiquidityTrackingResult? Tracking { get; init; }
     public bool ActiveTargetEstablished => false;
     public bool ActiveTriggerEstablished => false;
     public string InvalidationAssessment => OppositeTakes.Count > 0
@@ -49,11 +50,13 @@ public static class NasdaqCrossingConfirmationFollowUp
             r.Candle.CloseTimeUtc <= r.AvailableAtUtc && !string.IsNullOrWhiteSpace(r.EvidenceId))
             .OrderBy(r => r.Candle.CloseTimeUtc).ThenBy(r => r.EvidenceId, StringComparer.Ordinal).ToArray();
         ContextualStructuralSelection[] references = [];
+        ContextualLiquidityTrackingResult? tracking = null;
         M5SequenceResult? sequence = null;
         var report = NasdaqCausalCrossingM5Binding.EvaluatePrepared(day, asOfUtc, provider, symbol, rows, provenance,
             inventory, StructuralAvailabilityCut.BeforeCrossing, (id, sc, result) =>
             {
                 if (id != category) return;
+                tracking = sc.Tracking;
                 references = sc.Comparisons.Select(c => c.StructuralReference).OfType<ContextualStructuralSelection>().ToArray();
                 sequence = result;
             });
@@ -74,17 +77,15 @@ public static class NasdaqCrossingConfirmationFollowUp
             ? "InsufficientCoverage" : inventory is null ? "Strict" : "ConditionalClosure", binding, bar, rows,
             references, assertions, NasdaqSimultaneousConfirmationResearch.Compare(report, category),
             NasdaqSimultaneousConfirmationResearch.Compare(report, category, NasdaqConfirmationScope.TriggerDependentLifecycle),
-            extends, opposite);
+            extends, opposite) { Tracking = tracking };
     }
 
     // Enumerate on demand so a terminal prefix never reads the next publication.
-    public static NasdaqFollowUpReport Follow(DateOnly day, IEnumerable<NasdaqFollowUpCut> prefixes)
+    internal static string? ValidateNext(DateOnly day, NasdaqFollowUpCut? previous, NasdaqFollowUpCut cut)
     {
         DateTimeOffset end = TimeZoneInfo.ConvertTimeToUtc(day.ToDateTime(NasdaqTradingWindowAlignment.Closing),
             NasdaqSupervisedSessionPolicy.Zone);
-        var cuts = new List<NasdaqFollowUpCut>();
-        NasdaqFollowUpReport Stop(string reason) => new(cuts.AsReadOnly(), reason);
-        string Identity(NasdaqFollowUpCut cut) => JsonSerializer.Serialize(new
+        static string Identity(NasdaqFollowUpCut cut) => JsonSerializer.Serialize(new
         {
             cut.Coverage, cut.Binding.Category, cut.Binding.Reference?.Price, cut.Binding.Reference?.HighSide,
             cut.Binding.Reference?.SourceCandles, cut.Binding.Reference?.AvailableAtUtc,
@@ -92,25 +93,37 @@ public static class NasdaqCrossingConfirmationFollowUp
             cut.Binding.FirstSupportingCutUtc, cut.Binding.Anchor, cut.References
         });
 
+        if (cut.AsOfUtc >= end) return "ExclusiveWindowEnd";
+        var binding = cut.Binding;
+        if (binding.Reference is { } reference && reference.OperatingDate != day) return "SessionMismatch";
+        if (previous is not null && (cut.Receipt <= previous.Receipt || cut.AsOfUtc <= previous.AsOfUtc))
+            return "UnresolvedReceiptOrder";
+        if (binding.Order is CrossingM5Order.InsufficientCoverage or CrossingM5Order.NoDemonstratedCrossing
+            or CrossingM5Order.OrderingUnresolved) return binding.Order.ToString();
+        if (binding.Anchor is null || cut.EvaluatedM5 is not { } bar || binding.StructuralEvidence is null)
+            return "ContextUnavailable";
+        if (bar.Candle.OpenTimeUtc != (previous?.EvaluatedM5?.Candle.CloseTimeUtc ?? binding.Anchor.Candle.OpenTimeUtc))
+            return "MissingM5Cut";
+        if (previous is not null && (Identity(cut) != Identity(previous) ||
+            JsonSerializer.Serialize(previous.Prefix) != JsonSerializer.Serialize(cut.Prefix.Take(previous.Prefix.Count))))
+            return "ChangedEvidence";
+        return null;
+    }
+
+    public static NasdaqFollowUpReport Follow(DateOnly day, IEnumerable<NasdaqFollowUpCut> prefixes)
+    {
+        DateTimeOffset end = TimeZoneInfo.ConvertTimeToUtc(day.ToDateTime(NasdaqTradingWindowAlignment.Closing),
+            NasdaqSupervisedSessionPolicy.Zone);
+        var cuts = new List<NasdaqFollowUpCut>();
+        NasdaqFollowUpReport Stop(string reason) => new(cuts.AsReadOnly(), reason);
         foreach (var cut in prefixes)
         {
-            if (cut.AsOfUtc >= end) return Stop("ExclusiveWindowEnd");
-            var previous = cuts.LastOrDefault();
-            var binding = cut.Binding;
-            if (binding.Reference is { } reference && reference.OperatingDate != day)
-                return Stop("SessionMismatch");
-            if (previous is not null && (cut.Receipt <= previous.Receipt || cut.AsOfUtc <= previous.AsOfUtc))
-                return Stop("UnresolvedReceiptOrder");
+            var blocker = ValidateNext(day, cuts.LastOrDefault(), cut);
+            if (blocker is "ExclusiveWindowEnd" or "SessionMismatch" or "UnresolvedReceiptOrder") return Stop(blocker);
             cuts.Add(cut);
-            if (binding.Order is CrossingM5Order.InsufficientCoverage or CrossingM5Order.NoDemonstratedCrossing
-                or CrossingM5Order.OrderingUnresolved) return Stop(binding.Order.ToString());
-            if (binding.Anchor is null || cut.EvaluatedM5 is not { } bar || binding.StructuralEvidence is null)
-                return Stop("ContextUnavailable");
-            if (bar.Candle.OpenTimeUtc != (previous?.EvaluatedM5?.Candle.CloseTimeUtc ?? binding.Anchor.Candle.OpenTimeUtc))
-                return Stop("MissingM5Cut");
-            if (previous is not null && (Identity(cut) != Identity(cuts[0]) ||
-                JsonSerializer.Serialize(previous.Prefix) != JsonSerializer.Serialize(cut.Prefix.Take(previous.Prefix.Count))))
-                return Stop("ChangedEvidence");
+            if (blocker is not null) return Stop(blocker);
+            var binding = cut.Binding;
+            var bar = cut.EvaluatedM5!;
             if (cut.OppositeTakes.Count > 0) return Stop(cut.InvalidationAssessment);
             if (binding.Order == CrossingM5Order.CrossingBeforeConfirmation)
                 return Stop(binding.ConfirmationSupportingCutUtc <= cut.AsOfUtc &&

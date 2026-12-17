@@ -35,7 +35,7 @@ public sealed record CrossingM5Report(DateOnly Date, DateTimeOffset AsOfUtc, str
 public static class NasdaqCausalCrossingM5Binding
 {
     public const string CandidateId = "EXP-NQ-CAUSAL-CROSSING-M5-BINDING-V1";
-    private static readonly M5SequenceConfiguration Configuration = new(M5SweepPolicy.StrictAfterSweep,
+    internal static readonly M5SequenceConfiguration Configuration = new(M5SweepPolicy.StrictAfterSweep,
         M5SequenceWindowPolicy.WindowEventOnly, M5SequenceFvgPolicy.FormationSequenceAfterConfirmation,
         M5FvgProfile.MiddleCloseConfirmation, NasdaqTradingWindowAlignment.Opening, NasdaqTradingWindowAlignment.Closing);
 
