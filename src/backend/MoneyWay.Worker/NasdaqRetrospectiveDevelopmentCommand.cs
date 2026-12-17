@@ -41,7 +41,8 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
             var compareActiveTarget = args.Count == 8 && args[7] == "--compare-active-structural-target";
             var compareActiveStop = compareActiveTarget || args.Count == 8 && args[7] == "--compare-active-structural-stop";
             var consolidate = args.Count == 8 && args[7] == "--consolidated-research";
-            var compareCrossings = args.Count == 8 && args[7] == "--compare-observable-liquidity-crossings";
+            var causalCrossings = args.Count == 8 && args[7] == "--compare-causal-liquidity-m5";
+            var compareCrossings = causalCrossings || args.Count == 8 && args[7] == "--compare-observable-liquidity-crossings";
             var compareFakeoutContext = consolidate || args.Count == 8 && args[7] == "--compare-h4-fakeout-context";
             var compareWickfillContext = compareFakeoutContext || args.Count == 8 && args[7] == "--compare-h4-wickfill-context";
             var comparePersistentState = compareWickfillContext || compareActiveStop || args.Count == 8 && args[7] == "--compare-h4-persistent-state";
@@ -91,8 +92,8 @@ public sealed class NasdaqRetrospectiveDevelopmentCommand
 
             if (compareCrossings)
             {
-                const string file = "nasdaq-observable-liquidity-crossings.json";
-                var reportContent = NasdaqObservableCrossingDevelopmentStudy.Create(scope, packet, args[4], registry.ClockOffsetsHours);
+                var file = causalCrossings ? "nasdaq-causal-liquidity-m5.json" : "nasdaq-observable-liquidity-crossings.json";
+                var reportContent = NasdaqObservableCrossingDevelopmentStudy.Create(scope, packet, args[4], registry.ClockOffsetsHours, causalCrossings);
                 var content = JsonSerializer.Serialize(reportContent, Json) + "\n";
                 NasdaqEvidenceReadinessCommand.Publish(args[6], new Dictionary<string, string> { [file] = content }, allowIdentical: true);
                 output.WriteLine(Path.Combine(args[6], file));

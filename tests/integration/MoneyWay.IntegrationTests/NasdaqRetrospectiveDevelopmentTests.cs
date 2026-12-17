@@ -54,6 +54,7 @@ public sealed class NasdaqRetrospectiveDevelopmentTests
     [Theory]
     [InlineData("--consolidated-research")]
     [InlineData("--compare-observable-liquidity-crossings")]
+    [InlineData("--compare-causal-liquidity-m5")]
     public void PinnedDevelopmentCommandsRejectAnUnapprovedDigestBeforeReadingTheInput(string option)
     {
         using var error = new StringWriter();
@@ -63,6 +64,21 @@ public sealed class NasdaqRetrospectiveDevelopmentTests
             TextWriter.Null, error);
         Assert.Equal(2, status);
         Assert.Contains("three pinned Development packets", error.ToString());
+    }
+
+    [Theory]
+    [InlineData(-1, "CrossingBeforeConfirmation")]
+    [InlineData(2, "SameM5CrossingBeforeConfirmation")]
+    [InlineData(4, "UnresolvedOrder")]
+    [InlineData(5, "UnresolvedOrder")]
+    [InlineData(6, "ConfirmationBeforeCrossing")]
+    public void CausalLiquidityStudyDoesNotInferOrderingAtSharedBounds(int minute, string expected)
+    {
+        var open = new DateTimeOffset(2026, 7, 3, 13, 30, 0, TimeSpan.Zero);
+        MoneyWay.Domain.MarketData.Candle CandleAt(int start, int duration) => new(
+            new("demo"), new("US100"), new(duration, MoneyWay.Domain.MarketData.TimeframeUnit.Minute),
+            open.AddMinutes(start), open.AddMinutes(start + duration), 100, 101, 99, 100, null);
+        Assert.Equal(expected, NasdaqCausalLiquidityM5Study.CompareCrossing(true, CandleAt(minute, 1), CandleAt(0, 5), false));
     }
 
     [Fact]

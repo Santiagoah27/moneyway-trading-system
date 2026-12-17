@@ -7,11 +7,12 @@ namespace MoneyWay.Worker;
 internal static class NasdaqObservableCrossingDevelopmentStudy
 {
     internal static object Create(NasdaqRetrospectiveScope scope, NasdaqRetrospectiveDevelopmentCommand.Packet packet,
-        string packetSha256, IReadOnlyList<int> clockOffsets)
+        string packetSha256, IReadOnlyList<int> clockOffsets, bool causalCrossings = false)
     {
         return new
         {
-            Schema = "moneyway.nasdaq-observable-liquidity-crossings-development.v1",
+            Schema = causalCrossings ? "moneyway.nasdaq-causal-liquidity-m5-development.v1"
+                : "moneyway.nasdaq-observable-liquidity-crossings-development.v1",
             NasdaqObservableLiquidityCrossingCandidate.CandidateId,
             PacketSha256 = packetSha256,
             scope.DatasetId, packet.Provider, packet.Server, packet.Symbol, packet.Exposure, packet.ClockRepresentation,
@@ -27,7 +28,13 @@ internal static class NasdaqObservableCrossingDevelopmentStudy
         {
             var series = packet.Frames.Where(frame => frame.Timeframe != "H4").ToDictionary(frame => frame.Timeframe,
                 frame => NasdaqRetrospectiveDevelopmentCommand.Project(frame, offset, scope), StringComparer.Ordinal);
-            return new { OffsetHours = offset, Sessions = scope.Sessions.Order().Select(date => CompareSession(date, series, offset)).ToArray() };
+            return new
+            {
+                OffsetHours = offset,
+                Sessions = scope.Sessions.Order().Select(date => causalCrossings
+                    ? NasdaqCausalLiquidityM5Study.Compare(date, series, packetSha256, offset)
+                    : CompareSession(date, series, offset)).ToArray()
+            };
         }
     }
 
