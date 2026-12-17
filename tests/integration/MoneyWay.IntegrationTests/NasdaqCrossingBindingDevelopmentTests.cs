@@ -114,6 +114,23 @@ public sealed class NasdaqCrossingBindingDevelopmentTests(Xunit.Abstractions.ITe
         var scope = NasdaqRetrospectiveAuthorization.Load().Resolve(hash, packet.Sessions);
         var frames = packet.Frames.Where(f => f.Timeframe is "H1" or "M1" or "M5")
             .ToDictionary(f => f.Timeframe, f => Project(f, 3, scope));
+        // Coverage regression only, at the first M5 close. No lifecycle or financial simulation.
+        Assert.Equal(cases[0].Date.Month == 10 ? 22 : 21, packet.Sessions.Length);
+        foreach (var session in packet.Sessions)
+        {
+            var preparation = NasdaqRetrospectiveScope.Preparation(session);
+            var cutoff = preparation.AddMinutes(35);
+            var prefix = frames.SelectMany(pair => pair.Value.Candles.Where(c =>
+                c.OpenTimeUtc >= preparation.AddHours(pair.Key == "H1" ? -15 : -6) &&
+                c.CloseTimeUtc <= (pair.Key == "H1" ? preparation : cutoff)))
+                .Select(c => new NasdaqObservedCandle(c, c.CloseTimeUtc, $"{c.Timeframe}/{c.OpenTimeUtc:O}")).ToArray();
+            CrossingM5Report Strict(IEnumerable<NasdaqObservedCandle> source) =>
+                NasdaqCausalCrossingM5Binding.Evaluate(session, cutoff, frames["H1"].ProviderId,
+                    frames["H1"].Symbol, source, hash + "/conditional-UTC+3");
+            Assert.All(Strict(prefix).Bindings, b => Assert.NotNull(b.Contrast));
+            var missing = prefix.Where(row => row.Candle.OpenTimeUtc != preparation.AddHours(-15));
+            Assert.All(Strict(missing).Bindings, b => Assert.Equal(CrossingM5Order.InsufficientCoverage, b.Order));
+        }
         foreach (var (day, category, minute) in cases)
         {
             Assert.Contains(day, packet.Sessions);

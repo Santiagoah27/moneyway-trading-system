@@ -46,7 +46,12 @@ public static class NasdaqCausalCrossingM5Binding
         CrossingM5Order.OrderingUnresolved;
 
     public static CrossingM5Report Evaluate(DateOnly day, DateTimeOffset asOfUtc, MarketDataProviderId provider,
-        MarketSymbol symbol, IEnumerable<NasdaqObservedCandle> observations, string provenance)
+        MarketSymbol symbol, IEnumerable<NasdaqObservedCandle> observations, string provenance) =>
+        EvaluatePrepared(day, asOfUtc, provider, symbol, observations, provenance, null);
+
+    internal static CrossingM5Report EvaluatePrepared(DateOnly day, DateTimeOffset asOfUtc, MarketDataProviderId provider,
+        MarketSymbol symbol, IEnumerable<NasdaqObservedCandle> observations, string provenance,
+        NasdaqPreparedH1Inventory? prepared)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(provenance);
         DateTimeOffset Boundary(TimeOnly time) => TimeZoneInfo.ConvertTimeToUtc(day.ToDateTime(time), NasdaqSupervisedSessionPolicy.Zone);
@@ -75,16 +80,25 @@ public static class NasdaqCausalCrossingM5Binding
         }
         CrossingM5Report Missing() => new(day, asOfUtc, provenance, new[] { "AH", "AL", "LH", "LL" }
             .Select(id => new CrossingM5Binding(id, CrossingM5Order.InsufficientCoverage)).ToArray());
-        if (!Continuous(h1, 60, preparation.AddHours(-15), preparation) ||
-            !Continuous(m1, 1, london, asOfUtc) || !Continuous(m5, 5, london, asOfUtc) ||
-            visible.Any(r => r.Candle.Timeframe == h1 && r.AvailableAtUtc >
-                (r.Candle.CloseTimeUtc <= london ? london : preparation))) return Missing();
+        if (!Continuous(m1, 1, london, asOfUtc) || !Continuous(m5, 5, london, asOfUtc)) return Missing();
+        if (prepared is null)
+        {
+            if (!Continuous(h1, 60, preparation.AddHours(-15), preparation) ||
+                visible.Any(r => r.Candle.Timeframe == h1 && r.AvailableAtUtc >
+                    (r.Candle.CloseTimeUtc <= london ? london : preparation))) return Missing();
+        }
+        else if (prepared.Slots.Count != 15 || prepared.Slots[0].Status != "OmittedClosure" ||
+            prepared.Slots.Skip(1).Any(slot => slot.Status != "Eligible") ||
+            prepared.Sessions.Any(session => session.ResearchCoveragePolicy != NasdaqPreparedH1Inventory.ConditionalClosureId) ||
+            visible.Count(r => r.Candle.Timeframe == h1) != 14 ||
+            visible.Any(r => r.Candle.Timeframe == h1 && r.AvailableAtUtc > prepared.EffectiveAsOfUtc))
+            return Missing();
 
         CandleSeries Series(Timeframe frame) => new(provider, symbol, frame,
             visible.Where(r => r.Candle.Timeframe == frame).Select(r => r.Candle));
         var five = Series(m5);
-        var tracking = new TrackContextualLiquidityUseCase().Execute(Series(h1), five, day, london, asOfUtc,
-            M5ResearchDataOrigin.RetrospectiveDocumentary, provenance);
+        var tracking = new TrackContextualLiquidityUseCase().ExecutePrepared(Series(h1), five, day, london, asOfUtc,
+            M5ResearchDataOrigin.RetrospectiveDocumentary, provenance, null, prepared);
         if (tracking.References.Count != 4) return Missing();
         var levels = tracking.References.Select(r => new NasdaqLiquidityLevel(r.Reference.Category,
             r.Reference.Price, r.Reference.HighSide)).ToArray();

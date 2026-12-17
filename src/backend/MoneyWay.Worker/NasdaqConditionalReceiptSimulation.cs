@@ -26,6 +26,10 @@ internal sealed record NasdaqConditionalReceiptSimulationReport(DateTimeOffset O
     public bool OperationalSignal => false;
 }
 
+internal sealed record NasdaqConditionalReceiptProjection(NasdaqConditionalClosureAdmission Admission,
+    IReadOnlyList<CandleSeries> Streams, IReadOnlyDictionary<long, Mt5LocalReceiptLabel> Discoveries,
+    DateTimeOffset EntryEnd);
+
 internal static class NasdaqConditionalReceiptSimulation
 {
     internal const string Version = "EXP-NQ-END-TO-END-CONDITIONAL-RESEARCH-SIMULATION-V1";
@@ -36,6 +40,20 @@ internal static class NasdaqConditionalReceiptSimulation
         IReadOnlyList<Mt5ExecutionCapture> quotes,
         IReadOnlyDictionary<string, NasdaqConditionalReceiptSimulationLane>? previous = null)
     {
+        var report = Project(request, cut, journal, date, batch, quotes, out var projection);
+        if (projection is null) return report;
+        return report with
+        {
+            Lanes = Simulate(date, request.ObservedThroughHostUtcCandidate, request.Preparation.AsOfUtc, projection.EntryEnd,
+                projection.Admission, projection.Streams, report.Evidence, projection.Discoveries, previous)
+        };
+    }
+
+    internal static NasdaqConditionalReceiptSimulationReport Project(NasdaqConditionalReceiptSimulationRequest request,
+        Mt5ReceiptCutReport cut, IReadOnlyList<Mt5LocalReceiptLabel> journal, DateOnly date, Mt5ReceiptBatch batch,
+        IReadOnlyList<Mt5ExecutionCapture> quotes, out NasdaqConditionalReceiptProjection? projection)
+    {
+        projection = null;
         var at = request.ObservedThroughHostUtcCandidate;
         var effective = request.Preparation.AsOfUtc;
         NasdaqConditionalClosureTrace? closure = null;
@@ -117,7 +135,8 @@ internal static class NasdaqConditionalReceiptSimulation
         closure = closure with { Slots = inventory.Inventory.Slots };
         if (inventory.Inventory.Sessions.Any(session => !session.IsComplete))
             return Report("ConditionalClosureRequiredH1InventoryUnavailable", evidence.ToArray());
-        return Report(null, evidence.ToArray(), Simulate(date, at, effective, end, inventory, streams, evidence, discoveries, previous));
+        projection = new(inventory, streams, discoveries, end);
+        return Report(null, evidence.ToArray());
     }
 
     internal static NasdaqConditionalReceiptSimulationLane[] Simulate(DateOnly date, DateTimeOffset frontier, DateTimeOffset effective,

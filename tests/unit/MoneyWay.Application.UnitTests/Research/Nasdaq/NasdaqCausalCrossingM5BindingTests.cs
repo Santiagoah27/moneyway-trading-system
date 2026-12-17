@@ -71,6 +71,48 @@ public sealed class NasdaqCausalCrossingM5BindingTests
     }
 
     [Fact]
+    public void OnlyTheExactConditionalSlotMayBeAbsentAndStrictCallersStillRequireIt()
+    {
+        var full = Fixture(gap: true).ToArray();
+        var preparation = Open.AddMinutes(-30);
+        var first = preparation.AddHours(-15);
+        var rows = full.Where(r => r.Candle.OpenTimeUtc != first).ToArray();
+        Assert.Equal(CrossingM5Order.InsufficientCoverage, Evaluate(rows).Order);
+        Assert.Equal(CrossingM5Order.CrossingBeforeConfirmation, Evaluate(full).Order);
+
+        CrossingM5Binding Conditional(NasdaqObservedCandle[] input)
+        {
+            var h1 = new Timeframe(1, TimeframeUnit.Hour);
+            var hours = new CandleSeries(Provider, Symbol, h1,
+                input.Where(r => r.Candle.Timeframe == h1 && r.AvailableAtUtc <= preparation).Select(r => r.Candle));
+            var inventory = NasdaqPreparedH1Inventory.Build(hours, Day, preparation,
+                [new(first.AddHours(1), preparation)], new HashSet<DateTimeOffset>(),
+                NasdaqPreparedH1Inventory.ConditionalClosureId, NasdaqPreparedH1Inventory.ConditionalClosureId);
+            return NasdaqCausalCrossingM5Binding.EvaluatePrepared(Day, Open.AddMinutes(5), Provider, Symbol, input,
+                "synthetic-conditional", inventory).Bindings.Single(b => b.Category == "AL");
+        }
+
+        var valid = Conditional(rows);
+        foreach (var (provider, symbol) in new[] { (new MarketDataProviderId("other"), Symbol), (Provider, new MarketSymbol("OTHER")) })
+        {
+            var wrong = NasdaqCausalCrossingM5Binding.Evaluate(Day, Open.AddMinutes(5), provider, symbol, full, "wrong-source");
+            Assert.All(wrong.Bindings, b => Assert.Equal(CrossingM5Order.InsufficientCoverage, b.Order));
+        }
+        Assert.True(valid.ArbitrationUnresolved);
+        Assert.Equal(CrossingM5Order.CrossingBeforeConfirmation, valid.Order);
+        Assert.Equal(CrossingM5Order.InsufficientCoverage, Conditional(full).Order);
+        foreach (var missing in new[] { "60/-870", "1/1", "5/0" })
+            Assert.Equal(CrossingM5Order.InsufficientCoverage, Conditional(rows.Where(r => r.EvidenceId != missing).ToArray()).Order);
+        Assert.Equal(CrossingM5Order.InsufficientCoverage, Conditional(full.Where(r => r.EvidenceId != "60/-870").ToArray()).Order);
+        Assert.Equal(CrossingM5Order.InsufficientCoverage,
+            Conditional(rows.Where(r => r.Candle.OpenTimeUtc > first.AddHours(2)).ToArray()).Order);
+        Assert.Equal(CrossingM5Order.InsufficientCoverage, Conditional(rows.Select(r => r.EvidenceId == "60/-870"
+            ? r with { AvailableAtUtc = preparation.AddSeconds(1) } : r).ToArray()).Order);
+        var future = Fixture(duration: 10).Where(r => r.Candle.OpenTimeUtc >= Open.AddMinutes(5));
+        Assert.Equal(JsonSerializer.Serialize(valid), JsonSerializer.Serialize(Conditional([.. rows, .. future])));
+    }
+
+    [Fact]
     public void LastMinuteSharesBoundaryAndRequiresHumanEvidence()
     {
         var b = Evaluate(Fixture(crossing: 4));
