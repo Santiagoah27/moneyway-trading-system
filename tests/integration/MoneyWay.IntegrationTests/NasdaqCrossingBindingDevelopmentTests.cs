@@ -1,5 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using MoneyWay.Application.MarketData.Replay;
+using MoneyWay.Application.StrategyDefinitions.Nasdaq;
+using MoneyWay.Application.StrategyReplay;
 using MoneyWay.Application.Research.Nasdaq;
 using MoneyWay.Domain.MarketData;
 using MoneyWay.Worker;
@@ -173,6 +176,22 @@ public sealed class NasdaqCrossingBindingDevelopmentTests(Xunit.Abstractions.ITe
                 frames[key].Candles.Where(c => c.OpenTimeUtc >= prep.AddHours(key == "H1" ? -15 : -6) &&
                     c.CloseTimeUtc <= (key == "H1" ? prep : end)));
             var request = new NasdaqConditionalLifecycleRequest(day, end, Slice("H1"), Slice("M5"), Slice("M1"), hash);
+            var cursor = new CanonicalMultiTimeframeReplayCursor([request.H1, request.M5, request.M1,
+                new CandleSeries(request.M1.ProviderId, request.M1.Symbol, new(4, TimeframeUnit.Hour),
+                    h4.Where(r => r.Observation.AvailableAtUtc <= confirm).Select(r => r.Observation.Candle))]);
+            var integrated = new List<NasdaqIntegratedPrefix>();
+            while (cursor.TryAdvance(out var frame) && frame!.AsOfUtc <= confirm)
+            {
+                if (frame.AsOfUtc != confirm) continue;
+                var replay = new CreateStrategyReplayContextUseCase().ExecuteCanonical(MoneyWayNasdaqStrategyDefinition.Instance, frame);
+                integrated.Add(NasdaqIntegratedLifecycleEvidence.FromDevelopment(day, replay, hash));
+            }
+            var trace = NasdaqIntegratedCausalLifecycle.Run(day, new(NasdaqIntegratedCoverage.StrictDevelopment), confirm, integrated);
+            var lane = Assert.Single(trace.Steps).References.Single(l => l.Category == category);
+            output.WriteLine($"Integrated {day} {category} {lane.Progress} {lane.Window} {lane.Target?.Status} {lane.Replacement?.Arbitration.Reason}");
+            Assert.Equal(context.Compatibility, lane.Window);
+            Assert.False(lane.GrantsStrategicProgression);
+            if (minute != 1) Assert.Equal("StructuralAvailabilityUnavailable", lane.Progress);
             var expected = minute == 120 ? "ExclusiveWindowEnd" : "UnresolvedTakeTriggerOrder";
             Assert.Equal(expected, new NasdaqConditionalH1LifecycleProjectorV2().Project(request).Reason);
             Assert.Equal(expected, new NasdaqConditionalH1LifecycleProjectorV3().Project(request).Reason);

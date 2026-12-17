@@ -9,6 +9,26 @@ namespace MoneyWay.IntegrationTests;
 
 public sealed class NasdaqConditionalH1CoverageTests(ITestOutputHelper output)
 {
+    private readonly List<NasdaqIntegratedPrefix> prefixes = [];
+
+    private NasdaqIntegratedTrace Integrated(int day)
+    {
+        var date = new DateOnly(2026, 12, day);
+        var inputs = prefixes.Where(p => p.Day == date).ToArray();
+        var trace = NasdaqIntegratedCausalLifecycle.Run(date, new(NasdaqIntegratedCoverage.ConditionalReceipt),
+            inputs[^1].AsOfUtc, inputs);
+        Assert.False(trace.EntryAuthorized);
+        Assert.Equal(inputs.Length, trace.Steps.Count);
+        foreach (var step in trace.Steps)
+        foreach (var lane in step.References.Where(r => r.CandidateId is not null || r.Category == "AH" && step.Sequence <= 18455))
+            output.WriteLine($"Integrated {step.Sequence} {lane.Category} {lane.Progress} {lane.DocumentaryReady} " +
+                $"{lane.Window}/{lane.Episode} {lane.Target?.Status}/{lane.Target?.Selected?.Price:F1}/" +
+                $"{string.Join(",", lane.Target?.Considered.Select(r => $"{r.Category}={r.Price:F1}") ?? [])} " +
+                $"{lane.Target?.Contact?.Candle.OpenTimeUtc:O} {lane.Replacement?.Arbitration.Reason} " +
+                string.Join(",", lane.Blockers));
+        return trace;
+    }
+
     [Theory]
     [InlineData("no_usable_historical_observation", "IncompleteAcquisition")]
     [InlineData("position_zero_only", "UnknownInterval")]
@@ -38,11 +58,24 @@ public sealed class NasdaqConditionalH1CoverageTests(ITestOutputHelper output)
         Check(17, 18039, 18455, "32a34abc30d9be8af1a2cf53b9dcfc549ae47021afcc2a07f2abf8e4564cdae9");
         Check(17, 18039, 18512, "844cfcb29bff5c32c6d58bac476f10cc9770c6f57e3bcbfcd476d72e02820ce0");
         Check(17, 18039, 18515, "dc5de40fb30cdbb61e1c32808a7187406e9725ea8e14d93bea478a8e450b6a17");
+        Assert.Equal("RequiredM1CoverageUnavailable", Integrated(14).Stop);
+        var fifteen = Integrated(15).Steps[^1].References.Single(r => r.Category == "AH");
+        Assert.Equal("DistinctStructuralReferences", fifteen.Replacement!.Arbitration.Reason);
+        Assert.Equal(26057.7m, decimal.Round(fifteen.Target!.Selected!.Price, 1));
+        Assert.Equal(H4Compatibility.DirectionContradicted, fifteen.Preparation);
+        Assert.Equal("TriggerArbitrationUnresolved", fifteen.Progress);
+        Assert.False(fifteen.DocumentaryReady);
+        var sixteen = Integrated(16).Steps.Single().References.Single(r => r.Category == "AH");
+        Assert.Equal("OrderingUnresolved", sixteen.Progress);
+        Assert.Equal(H4Compatibility.ConflictingEvidence, sixteen.Episode);
+        Assert.Null(sixteen.CandidateId);
     }
 
     [NasdaqCrossingBindingDevelopmentTests.DevelopmentFact]
     public void LondonHighFollowUp()
     {
+        Check(17, 18039, 18455, "32a34abc30d9be8af1a2cf53b9dcfc549ae47021afcc2a07f2abf8e4564cdae9");
+        Check(17, 18039, 18512, "844cfcb29bff5c32c6d58bac476f10cc9770c6f57e3bcbfcd476d72e02820ce0");
         string[] hashes =
         [
             "dc5de40fb30cdbb61e1c32808a7187406e9725ea8e14d93bea478a8e450b6a17",
@@ -151,6 +184,31 @@ public sealed class NasdaqConditionalH1CoverageTests(ITestOutputHelper output)
         Assert.Equal(27049.6m, decimal.Round(claim.OriginZone!.Formation.LowerBoundary, 1));
         Assert.True(claim.OriginZone.Formation.FormationUtc <= claim.EvidenceCandle.OpenTimeUtc);
         Assert.Null(report.FirstStrategicallyEligible);
+        var timeline = Integrated(17).Steps;
+        var asia = timeline[0].References.Single(r => r.Category == "AH");
+        Assert.Equal("NoDemonstratedCrossing", asia.Progress);
+        Assert.Null(asia.CandidateId);
+        var london = timeline.Skip(1).Select(s => s.References.Single(r => r.Category == "LH")).ToArray();
+        Assert.Single(london.Select(l => l.CandidateId).Distinct());
+        Assert.Equal("AwaitingClosedAnchor", london[0].Progress);
+        Assert.Equal(8, london.Count(l => l.Replaced));
+        Assert.All(london, l => Assert.Equal(H4Compatibility.DirectionIndeterminate, l.Window));
+        Assert.All(london.Skip(1), l =>
+        {
+            Assert.Equal("LL", Assert.Single(l.Target!.Selected!.References).Category);
+            Assert.Equal(26527.3m, decimal.Round(l.Target.Selected.Price, 1));
+            Assert.Equal(timeline[2].AsOfUtc, l.Target.Selected.SelectedAtUtc);
+            Assert.NotEmpty(l.Target.Sources);
+            Assert.Null(l.Target.Contact);
+            Assert.False(l.GrantsStrategicProgression);
+            Assert.Equal("unresolved", l.CandidateValidity);
+        });
+        Assert.True(london[^1].DocumentaryReady);
+        Assert.Equal("SingleBranch", london[^1].TriggerDependent!.Reason);
+        Assert.Equal("H4/Preparation/DirectionIndeterminate", london[^1].FirstMaterialBlocker);
+        Assert.All(london.SkipLast(1), l => Assert.False(l.DocumentaryReady));
+        Assert.Equal(27117.9m, decimal.Round(london[^1].Replacement!.Anchor.Candle.High, 1));
+        Assert.Equal(M5ConfirmationKind.IFVG, Assert.Single(london[^1].Replacement!.Claims).Kind);
         Assert.False(report.GrantsStrategicProgression);
     }
 
@@ -259,7 +317,7 @@ public sealed class NasdaqConditionalH1CoverageTests(ITestOutputHelper output)
         if (follow is not null)
         {
             var coverage = NasdaqConditionalH1CoverageCompatibility.FollowUp(request, pin,
-                preparation.AsOfUtc, batch, labels, "LH", out var cut);
+                preparation.AsOfUtc, batch, labels, "LH", out var cut, prefixes.Add);
             Assert.Equal(latest.GetProperty("prefix_manifest_sha256").GetString(), coverage.PrefixManifestSha256);
             Assert.Null(coverage.Blocker);
             Assert.NotNull(cut);
@@ -279,7 +337,7 @@ public sealed class NasdaqConditionalH1CoverageTests(ITestOutputHelper output)
             Assert.Null(followUp.FirstStrategicallyEligible);
         }
         var result = NasdaqConditionalH1CoverageCompatibility.CompareStructuralAvailability(request, pin,
-            preparation.AsOfUtc, batch, labels, out var comparison);
+            preparation.AsOfUtc, batch, labels, out var comparison, prefixes.Add);
         output.WriteLine($"{sequence} {result.Blocker} {result.Evidence.Count}");
         Assert.Equal(latest.GetProperty("prefix_manifest_sha256").GetString(), result.PrefixManifestSha256);
         Assert.Equal(15, result.Closure!.Slots!.Count);

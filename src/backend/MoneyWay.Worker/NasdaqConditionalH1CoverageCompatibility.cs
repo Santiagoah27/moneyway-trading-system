@@ -36,18 +36,20 @@ internal static class NasdaqConditionalH1CoverageCompatibility
 
     internal static NasdaqConditionalCoverageReport CompareStructuralAvailability(NasdaqConditionalReceiptSimulationRequest request,
         NasdaqEvidenceFile authorizedSession, DateTimeOffset closureAvailableUtc,
-        Mt5ReceiptBatch batch, IReadOnlyList<Mt5LocalReceiptLabel> journal, out StructuralAvailabilityReport? comparison) =>
-        EvaluateCore(request, authorizedSession, closureAvailableUtc, batch, journal, true, out comparison);
+        Mt5ReceiptBatch batch, IReadOnlyList<Mt5LocalReceiptLabel> journal, out StructuralAvailabilityReport? comparison,
+        Action<NasdaqIntegratedPrefix>? integrated = null) =>
+        EvaluateCore(request, authorizedSession, closureAvailableUtc, batch, journal, true, out comparison, integrated: integrated);
 
     internal static NasdaqConditionalCoverageReport FollowUp(NasdaqConditionalReceiptSimulationRequest request,
         NasdaqEvidenceFile authorizedSession, DateTimeOffset closureAvailableUtc, Mt5ReceiptBatch batch,
-        IReadOnlyList<Mt5LocalReceiptLabel> journal, string category, out NasdaqFollowUpCut? cut)
+        IReadOnlyList<Mt5LocalReceiptLabel> journal, string category, out NasdaqFollowUpCut? cut,
+        Action<NasdaqIntegratedPrefix>? integrated = null)
     {
         NasdaqFollowUpCut? evaluated = null;
         var report = EvaluateCore(request, authorizedSession, closureAvailableUtc, batch, journal, false, out _,
             (observations, provenance, inventory) => evaluated = NasdaqCrossingConfirmationFollowUp.EvaluatePrepared(
                 request.Date, request.ObservedThroughHostUtcCandidate, request.Boundary.Sequence, category,
-                NasdaqEvidenceSources.Provider, NasdaqEvidenceSources.Instrument, observations, provenance, inventory));
+                NasdaqEvidenceSources.Provider, NasdaqEvidenceSources.Instrument, observations, provenance, inventory), integrated);
         cut = evaluated;
         return report;
     }
@@ -55,7 +57,8 @@ internal static class NasdaqConditionalH1CoverageCompatibility
     private static NasdaqConditionalCoverageReport EvaluateCore(NasdaqConditionalReceiptSimulationRequest request,
         NasdaqEvidenceFile authorizedSession, DateTimeOffset closureAvailableUtc,
         Mt5ReceiptBatch batch, IReadOnlyList<Mt5LocalReceiptLabel> journal, bool compare, out StructuralAvailabilityReport? comparison,
-        Action<IReadOnlyList<NasdaqObservedCandle>, string, NasdaqPreparedH1Inventory>? follow = null)
+        Action<IReadOnlyList<NasdaqObservedCandle>, string, NasdaqPreparedH1Inventory>? follow = null,
+        Action<NasdaqIntegratedPrefix>? integrated = null)
     {
         comparison = null;
         var at = request.ObservedThroughHostUtcCandidate;
@@ -64,11 +67,22 @@ internal static class NasdaqConditionalH1CoverageCompatibility
         var cut = new Mt5ReceiptCutDiagnostic().Inspect(batch, Mt5ReceiptCutDiagnostic.SupportedSource,
             request.Boundary, request.Anchor, labels);
         NasdaqConditionalReceiptSimulationReport? prefix = null;
-        NasdaqConditionalCoverageReport Report(string? blocker, CrossingM5Report? binding = null) =>
-            new(date, at, request.Boundary, cut.PrefixManifestSha256, authorizedSession.Sha256, closureAvailableUtc,
+        var observations = new List<NasdaqObservedCandle>();
+        NasdaqPreparedH1Inventory? inventory = null;
+        NasdaqConditionalCoverageReport Report(string? blocker, CrossingM5Report? binding = null)
+        {
+            if (integrated is not null)
+            {
+                var h4 = NasdaqH4ReceiptCompatibility.ReadRows(date, at, cut, labels);
+                integrated(NasdaqIntegratedLifecycleEvidence.Create(date, at, request.Boundary.Sequence,
+                    NasdaqIntegratedCoverage.ConditionalReceipt, binding?.Provenance ?? cut.PrefixManifestSha256!,
+                    observations, h4, inventory, blocker));
+            }
+            return new(date, at, request.Boundary, cut.PrefixManifestSha256, authorizedSession.Sha256, closureAvailableUtc,
                 prefix?.Closure, prefix?.Evidence ?? [],
                 blocker, binding, binding?.Bindings.Select(b =>
                     NasdaqSimultaneousConfirmationResearch.Compare(binding, b.Category)).ToArray() ?? []);
+        }
 
         if (closureAvailableUtc == default || closureAvailableUtc.Offset != TimeSpan.Zero ||
             closureAvailableUtc > request.Preparation.AsOfUtc || closureAvailableUtc > at)
@@ -93,7 +107,7 @@ internal static class NasdaqConditionalH1CoverageCompatibility
             if (slots.Any(slot => slot.Status == "UnknownInterval")) return Report("AmbiguousH1Coverage");
         }
         if (prefix.Blocker is not null || projection is null) return Report(prefix.Blocker ?? "ProjectionUnavailable");
-        var inventory = projection.Admission.Inventory;
+        inventory = projection.Admission.Inventory;
         var london = inventory.Sessions[1].StartUtc;
         var preparation = inventory.Sessions[1].EndUtc;
         if (at > projection.EntryEnd) return Report("OutsideResearchWindow");
@@ -101,7 +115,6 @@ internal static class NasdaqConditionalH1CoverageCompatibility
         var samples = cut.Samples.ToDictionary(s => (s.Timeframe, s.OpenTimeNative.Raw));
         var bars = projection.Streams.SelectMany(stream => stream.Candles)
             .ToDictionary(c => (c.Timeframe, c.CloseTimeUtc));
-        var observations = new List<NasdaqObservedCandle>();
         foreach (var item in prefix.Evidence)
         {
             if (!samples.TryGetValue((item.Timeframe, item.NativeOpen.Raw), out var sample) ||

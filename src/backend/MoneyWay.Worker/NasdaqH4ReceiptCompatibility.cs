@@ -11,6 +11,13 @@ internal static class NasdaqH4ReceiptCompatibility
         DateOnly date, DateTimeOffset asOfUtc, Mt5ReceiptCutReport cut,
         IReadOnlyList<Mt5LocalReceiptLabel> labels, NasdaqH4DirectionProbe? probe, bool preparationWindow = false)
     {
+        var rows = ReadRows(date, asOfUtc, cut, labels);
+        return Compare(date, asOfUtc, H4ClockBasis.DecemberReceiptPlusTwo, rows, cut.PrefixManifestSha256!, probe, preparationWindow);
+    }
+
+    internal static IReadOnlyList<NasdaqH4Source> ReadRows(DateOnly date, DateTimeOffset asOfUtc,
+        Mt5ReceiptCutReport cut, IReadOnlyList<Mt5LocalReceiptLabel> labels)
+    {
         if (NasdaqMt5ReceiptResearch.ScopeBlockers(cut, labels, date).Count > 0 ||
             NasdaqProspectiveShadowResearch.HasProtectedHistory(cut, date) ||
             cut.CutLocalReceiptClockLabel is not { } at || at > asOfUtc ||
@@ -31,7 +38,7 @@ internal static class NasdaqH4ReceiptCompatibility
             rows.Add(new(raw, new(candle, available, FormattableString.Invariant(
                 $"{first.Receipt.Sequence}/{first.Receipt.RecordSha256}/{first.Receipt.ProbeSha256}/H4/{raw}"))));
         }
-        return Compare(date, asOfUtc, H4ClockBasis.DecemberReceiptPlusTwo, rows, cut.PrefixManifestSha256, probe, preparationWindow);
+        return rows;
     }
 
     internal static (NasdaqH4DirectionReport Window, NasdaqH4DirectionReport Episode) Compare(
