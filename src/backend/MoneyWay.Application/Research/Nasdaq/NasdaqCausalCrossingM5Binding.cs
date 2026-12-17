@@ -51,7 +51,8 @@ public static class NasdaqCausalCrossingM5Binding
 
     internal static CrossingM5Report EvaluatePrepared(DateOnly day, DateTimeOffset asOfUtc, MarketDataProviderId provider,
         MarketSymbol symbol, IEnumerable<NasdaqObservedCandle> observations, string provenance,
-        NasdaqPreparedH1Inventory? prepared, StructuralAvailabilityCut freeze = StructuralAvailabilityCut.AnchorOpen)
+        NasdaqPreparedH1Inventory? prepared, StructuralAvailabilityCut freeze = StructuralAvailabilityCut.AnchorOpen,
+        Action<string, ContextualSwingScReport, M5SequenceResult>? inspect = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(provenance);
         DateTimeOffset Boundary(TimeOnly time) => TimeZoneInfo.ConvertTimeToUtc(day.ToDateTime(time), NasdaqSupervisedSessionPolicy.Zone);
@@ -138,7 +139,9 @@ public static class NasdaqCausalCrossingM5Binding
                 var selection = new ContextualScEventSelection(policy, "1.0.0", reference.Reference, "Selected",
                     "Documentary closed anchor only.", ev, ev, null, null, [], reference.ObservationCoverage);
                 var sc = CompareContextualSwingScUseCase.EvaluateSelections(tracking, five, [selection]);
-                return new EvaluateM5ContextualSequenceUseCase().Execute(provenance, sc, five, [Configuration]).Results.Single();
+                var sequence = new EvaluateM5ContextualSequenceUseCase().Execute(provenance, sc, five, [Configuration]).Results.Single();
+                if (policy == CandidateId) inspect?.Invoke(id, sc, sequence);
+                return sequence;
             }
             M5SequenceConfirmation[] First(M5SequenceResult? result) => result?.Confirmations
                 .Where(c => c.DirectionCompatible && c.WithinWindow && c.Event.Verified &&

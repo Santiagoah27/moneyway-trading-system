@@ -40,7 +40,81 @@ public sealed class NasdaqConditionalH1CoverageTests(ITestOutputHelper output)
         Check(17, 18039, 18515, "dc5de40fb30cdbb61e1c32808a7187406e9725ea8e14d93bea478a8e450b6a17");
     }
 
-    private void Check(int day, long baseline, int sequence, string hash)
+    [NasdaqCrossingBindingDevelopmentTests.DevelopmentFact]
+    public void LondonHighFollowUp()
+    {
+        string[] hashes =
+        [
+            "dc5de40fb30cdbb61e1c32808a7187406e9725ea8e14d93bea478a8e450b6a17",
+            "f24f3cb76e5296394a6ade94d923d1d4191afd8c47d8f5e882b35a94d0b5a6f3",
+            "0376a33c8afd6744cec4f3a205939b356280d1343a95492678b885b8ea801bc5",
+            "83dcd2822b61d46cba1e97dc831fb0a2c721a4ce216f3a6fd559d5ee2fc41822",
+            "17ed0c87bd74482b4c32d2e035b290affb49f5071933e792f9a03f481c5ea35b",
+            "44e839fe3f5bdf107de19390a3fd9fda2e3880582c936ffa8a44b9eaa8049be1",
+            "a47fcdb7333d3e7affdd452704c43d760cb0d972468d2492412913bad6d00845",
+            "94ad08455a2f93586aa59955a76fe68774e41ce0b0a66ef32fa6b56aef7170de",
+            "970074a17e398340588602aa157e17659873ca6b8737587f44581a47b0119b89",
+            "0e5bcddffb7d96a3f8a8bf3fec0e0b6207fa2e85b9a27509befa7160a4bc8fda",
+            "8bca12bea2a6750e41ea697f6322cd1e992d7aed5a861507c0adbb9209436691",
+            "e5b3ac162b550343da2c2d784e129287513d606390f99d3e624add8a73573ec1",
+            "08f9d66641ecb179e12f7d46e7fe90740b829c284d6383cfa9a2276e28d57fac",
+            "2f6242bb2076e5a97816030d806a0fe3da921d236f000cbe9009ad0560614bdf",
+            "ba83f647bec37c44873017e9c770bc469dc44708886dcf7eb46afcd79cb16155",
+            "ea4d5ebe8edd32b56c22d06ee0d96f7bc6db3a41fd5f1ed7d30dc59c3cac20fc",
+            "a00f1bf5450159bfcdbf25fb0df4eb55d9bfecfeaf549c18033d8e12a55c4dd1",
+            "6107e3f77b564baed5539e68e8d9583ceede7d4dca2f00d96adeefb675c9b809",
+            "6e9c272a9a59c66c0d47242ba464b46e5cef48a580c0260cb85793e4d556c7e2",
+            "e8f2ef75395a73843b03692df4bf1ad96b8d8825fdeb66346fab2fd3697289cd",
+            "8bf4b50ead5950b473d0502d3d1a2aa2cf992b184ee51f631050a02a7c7e741c",
+            "a6127bee198d25e3a2403c282872f4f09ff33010e87abcbe46b026eef5df8be3",
+            "a59e280fcf4660bb6fbfc89170ad13e24fcac620317bbf4b6b4b43b4426fa092",
+        ];
+        var day = new DateOnly(2026, 12, 17);
+        var report = NasdaqCrossingConfirmationFollowUp.Follow(day, hashes.Select((hash, i) =>
+        {
+            NasdaqFollowUpCut? cut = null;
+            Check(17, 18039, 18515 + 5 * i, hash, result => cut = result);
+            return cut!;
+        }));
+        foreach (var c in report.Cuts)
+            output.WriteLine($"Follow {c.Receipt} {c.AsOfUtc:O} {c.Binding.Order} {c.Arbitration.Reason} " +
+                $"ext={c.ExtendsOriginal} crosses={c.CrossingIntervals} opp={string.Join(',', c.OppositeTakes)} " +
+                $"H={c.EvaluatedM5!.Candle.High:F1} C={c.EvaluatedM5.Candle.Close:F1} " +
+                string.Join(',', c.Assertions.Select(a => $"{a.Event.Kind}/{a.Event.Direction}/{a.Reason}/" +
+                    $"{a.Event.OriginZone?.Formation.FormationUtc:O}/{a.Event.OriginZone?.Formation.LowerBoundary:F1}/{a.Event.OriginZone?.Formation.UpperBoundary:F1}")));
+        output.WriteLine($"Follow stop {report.Stop}");
+        Assert.Equal("DocumentaryConfirmation", report.Stop);
+        Assert.Equal(14, report.Cuts.Count);
+        Assert.Equal(18515, report.FirstObserved!.Receipt);
+        Assert.Equal("DirectionMismatch", Assert.Single(report.FirstObserved.Assertions).Reason);
+        Assert.All(report.Cuts, c =>
+        {
+            Assert.Equal("ConditionalClosure", c.Coverage);
+            Assert.Equal(2, c.CrossingIntervals);
+            Assert.Empty(c.OppositeTakes);
+            Assert.Equal(c.Receipt != 18515, c.ExtendsOriginal);
+            Assert.Equal(26785.6m, decimal.Round(c.Binding.Reference!.Price, 1));
+            Assert.StartsWith("18512/", c.Binding.Contrast!.FirstDemonstratedCrossing!.Evidence.EvidenceId);
+            Assert.StartsWith("18515/", c.Binding.Anchor!.EvidenceId);
+            Assert.Equal(2, c.References.Count);
+            if (c.Receipt < 18580) Assert.Empty(c.Binding.Claims!);
+        });
+        var first = report.FirstCompatible!;
+        Assert.Equal(18580, first.Receipt);
+        Assert.Equal(new DateTimeOffset(2026, 12, 17, 15, 40, 0, TimeSpan.Zero), first.EvaluatedM5!.Candle.CloseTimeUtc);
+        Assert.Equal(first.AsOfUtc, first.Binding.ConfirmationSupportingCutUtc);
+        Assert.Equal("SingleBranch", first.Arbitration.Reason);
+        Assert.Empty(first.Arbitration.StructuralChanges);
+        var claim = Assert.Single(first.Binding.Claims!);
+        Assert.Equal(M5ConfirmationKind.IFVG, claim.Kind);
+        Assert.Equal(M5FvgDirection.Bearish, claim.Direction);
+        Assert.Equal(27049.6m, decimal.Round(claim.OriginZone!.Formation.LowerBoundary, 1));
+        Assert.True(claim.OriginZone.Formation.FormationUtc <= claim.EvidenceCandle.OpenTimeUtc);
+        Assert.Null(report.FirstStrategicallyEligible);
+        Assert.False(report.GrantsStrategicProgression);
+    }
+
+    private void Check(int day, long baseline, int sequence, string hash, Action<NasdaqFollowUpCut>? follow = null)
     {
         var root = Environment.GetEnvironmentVariable("MONEYWAY_BINDING_DEVELOPMENT_ROOT")!;
         var directory = Path.Combine(root, $"demo-v1-conditional-tail-handoff-202612{day}-" + (day == 14 ? "27a9c5ab" : "v1"));
@@ -79,6 +153,25 @@ public sealed class NasdaqConditionalH1CoverageTests(ITestOutputHelper output)
         var preparation = latest.GetProperty("preparation").Deserialize<NasdaqProspectiveEntryCut>(json)!;
         var request = new NasdaqConditionalReceiptSimulationRequest(NasdaqConditionalReceiptSimulation.Version,
             manifest.Date, anchor, boundary, labels[^1].ObservedAtHostUtcCandidate, preparation, manifest.Closure);
+        if (follow is not null)
+        {
+            var coverage = NasdaqConditionalH1CoverageCompatibility.FollowUp(request, pin,
+                preparation.AsOfUtc, batch, labels, "LH", out var cut);
+            Assert.Equal(latest.GetProperty("prefix_manifest_sha256").GetString(), coverage.PrefixManifestSha256);
+            Assert.Null(coverage.Blocker);
+            Assert.NotNull(cut);
+            follow(cut);
+            return;
+        }
+        if (sequence == 15687)
+        {
+            var coverage = NasdaqConditionalH1CoverageCompatibility.FollowUp(request, pin,
+                preparation.AsOfUtc, batch, labels, "AH", out var cut);
+            Assert.Null(coverage.Blocker);
+            var followUp = NasdaqCrossingConfirmationFollowUp.Follow(manifest.Date, [cut!]);
+            Assert.Equal("DistinctStructuralReferences", followUp.FirstCompatible!.Arbitration.Reason);
+            Assert.Null(followUp.FirstStrategicallyEligible);
+        }
         var result = NasdaqConditionalH1CoverageCompatibility.CompareStructuralAvailability(request, pin,
             preparation.AsOfUtc, batch, labels, out var comparison);
         output.WriteLine($"{sequence} {result.Blocker} {result.Evidence.Count}");

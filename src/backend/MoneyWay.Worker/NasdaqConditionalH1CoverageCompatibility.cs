@@ -39,9 +39,23 @@ internal static class NasdaqConditionalH1CoverageCompatibility
         Mt5ReceiptBatch batch, IReadOnlyList<Mt5LocalReceiptLabel> journal, out StructuralAvailabilityReport? comparison) =>
         EvaluateCore(request, authorizedSession, closureAvailableUtc, batch, journal, true, out comparison);
 
+    internal static NasdaqConditionalCoverageReport FollowUp(NasdaqConditionalReceiptSimulationRequest request,
+        NasdaqEvidenceFile authorizedSession, DateTimeOffset closureAvailableUtc, Mt5ReceiptBatch batch,
+        IReadOnlyList<Mt5LocalReceiptLabel> journal, string category, out NasdaqFollowUpCut? cut)
+    {
+        NasdaqFollowUpCut? evaluated = null;
+        var report = EvaluateCore(request, authorizedSession, closureAvailableUtc, batch, journal, false, out _,
+            (observations, provenance, inventory) => evaluated = NasdaqCrossingConfirmationFollowUp.EvaluatePrepared(
+                request.Date, request.ObservedThroughHostUtcCandidate, request.Boundary.Sequence, category,
+                NasdaqEvidenceSources.Provider, NasdaqEvidenceSources.Instrument, observations, provenance, inventory));
+        cut = evaluated;
+        return report;
+    }
+
     private static NasdaqConditionalCoverageReport EvaluateCore(NasdaqConditionalReceiptSimulationRequest request,
         NasdaqEvidenceFile authorizedSession, DateTimeOffset closureAvailableUtc,
-        Mt5ReceiptBatch batch, IReadOnlyList<Mt5LocalReceiptLabel> journal, bool compare, out StructuralAvailabilityReport? comparison)
+        Mt5ReceiptBatch batch, IReadOnlyList<Mt5LocalReceiptLabel> journal, bool compare, out StructuralAvailabilityReport? comparison,
+        Action<IReadOnlyList<NasdaqObservedCandle>, string, NasdaqPreparedH1Inventory>? follow = null)
     {
         comparison = null;
         var at = request.ObservedThroughHostUtcCandidate;
@@ -111,6 +125,7 @@ internal static class NasdaqConditionalH1CoverageCompatibility
         var provenance = $"{CandidateId}/{projection.Admission.Trace.ProvenanceSha256}/{cut.PrefixManifestSha256}";
         var binding = NasdaqCausalCrossingM5Binding.EvaluatePrepared(date, at, NasdaqEvidenceSources.Provider,
             NasdaqEvidenceSources.Instrument, observations, provenance, inventory);
+        follow?.Invoke(observations, provenance, inventory);
         if (compare)
             comparison = NasdaqM5StructuralAvailabilityResearch.ComparePrepared(date, at, NasdaqEvidenceSources.Provider,
                 NasdaqEvidenceSources.Instrument, observations, provenance, inventory);
