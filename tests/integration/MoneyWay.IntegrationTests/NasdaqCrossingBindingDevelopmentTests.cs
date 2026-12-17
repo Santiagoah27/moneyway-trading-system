@@ -127,7 +127,12 @@ public sealed class NasdaqCrossingBindingDevelopmentTests(Xunit.Abstractions.ITe
             CrossingM5Report Strict(IEnumerable<NasdaqObservedCandle> source) =>
                 NasdaqCausalCrossingM5Binding.Evaluate(session, cutoff, frames["H1"].ProviderId,
                     frames["H1"].Symbol, source, hash + "/conditional-UTC+3");
-            Assert.All(Strict(prefix).Bindings, b => Assert.NotNull(b.Contrast));
+            var strict = Strict(prefix);
+            Assert.All(strict.Bindings, b => Assert.NotNull(b.Contrast));
+            var availability = NasdaqM5StructuralAvailabilityResearch.Compare(session, cutoff, frames["H1"].ProviderId,
+                frames["H1"].Symbol, prefix, hash + "/conditional-UTC+3");
+            Assert.Equal(JsonSerializer.Serialize(strict.Bindings),
+                JsonSerializer.Serialize(availability.References.Select(r => r.A.Binding)));
             var missing = prefix.Where(row => row.Candle.OpenTimeUtc != preparation.AddHours(-15));
             Assert.All(Strict(missing).Bindings, b => Assert.Equal(CrossingM5Order.InsufficientCoverage, b.Order));
         }
@@ -148,6 +153,14 @@ public sealed class NasdaqCrossingBindingDevelopmentTests(Xunit.Abstractions.ITe
             var report = NasdaqCausalCrossingM5Binding.Evaluate(day, end, request.M1.ProviderId,
                 request.M1.Symbol, rows, hash + "/conditional-UTC+3");
             var b = report.Bindings.Single(r => r.Category == category);
+            var arms = NasdaqM5StructuralAvailabilityResearch.Compare(day, end, request.M1.ProviderId,
+                request.M1.Symbol, rows, hash + "/conditional-UTC+3").References.Single(r => r.Category == category);
+            Assert.Equal(JsonSerializer.Serialize(b), JsonSerializer.Serialize(arms.A.Binding));
+            Assert.Equal(b.Order, arms.C.Binding.Order);
+            Assert.Equal(b.Anchor!.Candle.OpenTimeUtc, arms.B.Binding.Anchor!.Candle.OpenTimeUtc);
+            Assert.Equal(minute == 1, arms.B.ContextEvaluated);
+            if (minute != 1)
+                Assert.Equal(arms.LastStructuralDependency!.AvailableAtUtc, arms.EarliestPossibleCrossingUtc);
             var comparison = NasdaqSimultaneousConfirmationResearch.Compare(report, category);
             output.WriteLine($"{day:yyyy-MM-dd} {comparison.Reason} SC {comparison.StructuralChanges.Count} IFVG {comparison.Inversions.Count}");
             Assert.Equal(b.ArbitrationUnresolved, comparison.BaselineArbitrationUnresolved);

@@ -51,7 +51,7 @@ public static class NasdaqCausalCrossingM5Binding
 
     internal static CrossingM5Report EvaluatePrepared(DateOnly day, DateTimeOffset asOfUtc, MarketDataProviderId provider,
         MarketSymbol symbol, IEnumerable<NasdaqObservedCandle> observations, string provenance,
-        NasdaqPreparedH1Inventory? prepared)
+        NasdaqPreparedH1Inventory? prepared, StructuralAvailabilityCut freeze = StructuralAvailabilityCut.AnchorOpen)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(provenance);
         DateTimeOffset Boundary(TimeOnly time) => TimeZoneInfo.ConvertTimeToUtc(day.ToDateTime(time), NasdaqSupervisedSessionPolicy.Zone);
@@ -124,9 +124,14 @@ public static class NasdaqCausalCrossingM5Binding
             var reference = tracking.References.Single(r => r.Reference.Category == id);
             M5SequenceResult? Context(Candle bar, string policy)
             {
-                // Never reconstruct a structural snapshot from evidence arriving after the anchor opened.
-                if (visible.Any(r => r.Candle.Timeframe == m5 && r.Candle.CloseTimeUtc <= bar.OpenTimeUtc &&
-                    r.AvailableAtUtc > bar.OpenTimeUtc)) return null;
+                // The E2 comparison always retains the original nominal opening contract.
+                var mode = policy == CandidateId ? freeze : StructuralAvailabilityCut.AnchorOpen;
+                var dependencies = visible.Where(r => r.Candle.Timeframe == m5 && r.Candle.CloseTimeUtc <= bar.OpenTimeUtc);
+                if (mode == StructuralAvailabilityCut.AnchorOpen && dependencies.Any(r => r.AvailableAtUtc > bar.OpenTimeUtc))
+                    return null;
+                if (mode == StructuralAvailabilityCut.BeforeCrossing &&
+                    (reference.Reference.AvailableAtUtc >= interval.OpenTimeUtc ||
+                     dependencies.Any(r => r.AvailableAtUtc >= interval.OpenTimeUtc))) return null;
                 var ev = reference.Observations.SingleOrDefault(o => o.Candle.OpenTimeUtc == bar.OpenTimeUtc &&
                     o.Relationship.StrictPenetration);
                 if (ev is null) return null;
@@ -144,6 +149,14 @@ public static class NasdaqCausalCrossingM5Binding
             if (context is null) return new(id, CrossingM5Order.InsufficientCoverage, contrast, cut, anchor);
             var claims = First(context);
             var close = claims.FirstOrDefault()?.ConfirmedAtUtc;
+            if (freeze == StructuralAvailabilityCut.Confirmation)
+            {
+                var evaluation = visible.Last(r => r.Candle.Timeframe == m5 &&
+                    (close is null || r.Candle.CloseTimeUtc == close));
+                if (visible.Any(r => r.Candle.Timeframe == m5 && r.Candle.CloseTimeUtc <= anchor.Candle.OpenTimeUtc &&
+                    r.AvailableAtUtc > evaluation.AvailableAtUtc))
+                    return new(id, CrossingM5Order.InsufficientCoverage, contrast, cut, anchor);
+            }
             DateTimeOffset? previous = null;
             if (contrast.Evidence.FirstE2M5Penetration is { } e2 && e2.Candle.OpenTimeUtc != anchor.Candle.OpenTimeUtc)
                 previous = First(Context(e2.Candle, CompareContextualSwingScUseCase.EventPolicyId("E2")))

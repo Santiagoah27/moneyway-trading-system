@@ -32,6 +32,7 @@ public sealed class NasdaqConditionalH1CoverageTests(ITestOutputHelper output)
     public void RetainedDecemberPrefixesKeepTheirOriginalBoundaries()
     {
         Check(14, 13886, 14290, "ab32b9e0c4d8759231bbc3e0efba0321c6bb1be7fb7e24c0ca306426efe2f69e");
+        Check(15, 15269, 15686, "e5ed862fce63650f958c2518f2e2608a26e7030b844a7b7995ba69c309e94c84");
         Check(15, 15269, 15687, "b2ba4f21c5b48a1eea323e063c8fa8ed253f1b07e1873259089ff664d2d3b0e5");
         Check(16, 16659, 17075, "e5f96f596959e6228734471f5bf030cf887673b1003c714ca6bbf7c9196a3e31");
         Check(17, 18039, 18455, "32a34abc30d9be8af1a2cf53b9dcfc549ae47021afcc2a07f2abf8e4564cdae9");
@@ -58,8 +59,8 @@ public sealed class NasdaqConditionalH1CoverageTests(ITestOutputHelper output)
         Assert.Equal(new DateOnly(2026, 12, day), manifest.Date);
         var lanes = latest.GetProperty("lanes").EnumerateArray().ToArray();
         Assert.Equal(2, lanes.Length);
-        Assert.All(lanes, lane => Assert.Equal(day == 14 ? "RequiredM1CoverageUnavailable" : "UnresolvedTakeTriggerOrder",
-            lane.GetProperty("lifecycle").GetProperty("blocker").GetString()));
+        var expectedBlocker = sequence == 15686 ? null : day == 14 ? "RequiredM1CoverageUnavailable" : "UnresolvedTakeTriggerOrder";
+        Assert.All(lanes, lane => Assert.Equal(expectedBlocker, lane.GetProperty("lifecycle").GetProperty("blocker").GetString()));
 
         var journal = File.ReadAllBytes(manifest.ObserverJournal);
         var length = 0;
@@ -78,7 +79,8 @@ public sealed class NasdaqConditionalH1CoverageTests(ITestOutputHelper output)
         var preparation = latest.GetProperty("preparation").Deserialize<NasdaqProspectiveEntryCut>(json)!;
         var request = new NasdaqConditionalReceiptSimulationRequest(NasdaqConditionalReceiptSimulation.Version,
             manifest.Date, anchor, boundary, labels[^1].ObservedAtHostUtcCandidate, preparation, manifest.Closure);
-        var result = NasdaqConditionalH1CoverageCompatibility.Evaluate(request, pin, preparation.AsOfUtc, batch, labels);
+        var result = NasdaqConditionalH1CoverageCompatibility.CompareStructuralAvailability(request, pin,
+            preparation.AsOfUtc, batch, labels, out var comparison);
         output.WriteLine($"{sequence} {result.Blocker} {result.Evidence.Count}");
         Assert.Equal(latest.GetProperty("prefix_manifest_sha256").GetString(), result.PrefixManifestSha256);
         Assert.Equal(15, result.Closure!.Slots!.Count);
@@ -90,18 +92,50 @@ public sealed class NasdaqConditionalH1CoverageTests(ITestOutputHelper output)
         {
             Assert.Equal("RequiredM1CoverageUnavailable", result.Blocker);
             Assert.Null(result.Binding);
+            Assert.Null(comparison);
             return;
         }
 
         Assert.Null(result.Blocker);
         var id = sequence >= 18512 ? "LH" : "AH";
         var binding = result.Binding!.Bindings.Single(b => b.Category == id);
+        var arms = comparison!.References.Single(r => r.Category == id);
+        Assert.Equal(JsonSerializer.Serialize(binding), JsonSerializer.Serialize(arms.A.Binding));
+        foreach (var arm in new[] { arms.A, arms.B, arms.C })
+        {
+            Assert.False(arm.GrantsStrategicProgression);
+            output.WriteLine($"Cut {sequence} {arm.Cut} {arm.Binding.Order} {arm.Arbitration.Reason} " +
+                string.Join(",", (arm.Binding.Claims ?? []).Select(c => $"{c.Kind}/{c.FrozenStructuralReference?.Price}/{c.OriginZone?.Formation.LowerBoundary}")));
+        }
         var first = binding.Contrast!.FirstDemonstratedCrossing?.Evidence;
         output.WriteLine($"{id} {binding.Reference!.Price} {binding.Order} {binding.Contrast.RequireCrossing} " +
             $"{first?.EvidenceId} {binding.Anchor?.EvidenceId} {binding.Claims?.Count}");
         Assert.Equal(4, result.Comparisons.Count);
         if (day == 15)
         {
+            Assert.Equal(new DateTimeOffset(2026, 12, 15, 13, 33, 0, TimeSpan.Zero), arms.EarliestPossibleCrossingUtc);
+            Assert.Equal(arms.EarliestPossibleCrossingUtc!.Value.AddMinutes(1), arms.LatestPossibleCrossingUtc);
+            if (sequence == 15686)
+            {
+                Assert.Equal(1, binding.Contrast.DemonstratedCrossingIntervals);
+                Assert.Null(arms.B.Binding.Anchor);
+                Assert.Null(arms.C.Binding.Claims);
+                return;
+            }
+            Assert.True(arms.B.ContextEvaluated);
+            Assert.True(arms.C.ContextEvaluated);
+            foreach (var arm in new[] { arms.B, arms.C })
+            {
+                Assert.Equal("DistinctStructuralReferences", arm.Arbitration.Reason);
+                Assert.Equal(2, arm.Arbitration.StructuralChanges.Count);
+                Assert.Single(arm.Arbitration.Inversions);
+                Assert.Equal(3, arm.Binding.Claims!.Count);
+                Assert.All(arm.Binding.Claims, c => Assert.Equal(M5FvgDirection.Bearish, c.Direction));
+                Assert.StartsWith("15687/", arm.ConfirmationEvidence!.EvidenceId);
+            }
+            var second = binding.Contrast.Evidence.Observations.Single(o => o.Evidence.EvidenceId.StartsWith("15687/", StringComparison.Ordinal));
+            Assert.Equal(arms.LatestPossibleCrossingUtc, second.Evidence.Candle.OpenTimeUtc);
+            Assert.Equal(binding.Anchor!.Candle.CloseTimeUtc, second.Evidence.Candle.CloseTimeUtc);
             Assert.Equal(CrossingM5Order.InsufficientCoverage, binding.Order);
             Assert.Equal(15682, Assert.Single(result.LateStructuralSources(id)).Sequence);
             Assert.StartsWith("15686/", first!.EvidenceId);
@@ -109,11 +143,15 @@ public sealed class NasdaqConditionalH1CoverageTests(ITestOutputHelper output)
         }
         else if (day == 16)
         {
+            Assert.Equal(binding.Order, arms.B.Binding.Order);
+            Assert.Equal(binding.Order, arms.C.Binding.Order);
             Assert.Equal(CrossingM5Order.OrderingUnresolved, binding.Order);
             Assert.Null(first);
         }
         else if (sequence == 18455)
         {
+            Assert.Equal(CrossingM5Order.NoDemonstratedCrossing, arms.B.Binding.Order);
+            Assert.Null(arms.C.Binding.Claims);
             string? Reject(NasdaqConditionalClosurePolicy closure, DateTimeOffset? available = null) =>
                 NasdaqConditionalH1CoverageCompatibility.Evaluate(request with { Closure = closure }, pin,
                     available ?? preparation.AsOfUtc, batch, labels).Blocker;
@@ -147,6 +185,13 @@ public sealed class NasdaqConditionalH1CoverageTests(ITestOutputHelper output)
             }
             else
             {
+                Assert.True(arms.B.ContextEvaluated);
+                Assert.True(arms.C.ContextEvaluated);
+                Assert.Empty(arms.B.Binding.Claims!);
+                Assert.Empty(arms.C.Binding.Claims!);
+                Assert.Equal(CrossingM5Order.ConfirmationUnavailable, arms.B.Binding.Order);
+                Assert.StartsWith("18510/", arms.LastStructuralDependency!.EvidenceId);
+                Assert.True(arms.LastStructuralDependency.AvailableAtUtc < arms.EarliestPossibleCrossingUtc);
                 Assert.Equal(CrossingM5Order.InsufficientCoverage, binding.Order);
                 var late = Assert.Single(result.LateStructuralSources(id));
                 Assert.Equal(18510, late.Sequence);

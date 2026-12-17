@@ -31,8 +31,19 @@ internal static class NasdaqConditionalH1CoverageCompatibility
 
     internal static NasdaqConditionalCoverageReport Evaluate(NasdaqConditionalReceiptSimulationRequest request,
         NasdaqEvidenceFile authorizedSession, DateTimeOffset closureAvailableUtc,
-        Mt5ReceiptBatch batch, IReadOnlyList<Mt5LocalReceiptLabel> journal)
+        Mt5ReceiptBatch batch, IReadOnlyList<Mt5LocalReceiptLabel> journal) =>
+        EvaluateCore(request, authorizedSession, closureAvailableUtc, batch, journal, false, out _);
+
+    internal static NasdaqConditionalCoverageReport CompareStructuralAvailability(NasdaqConditionalReceiptSimulationRequest request,
+        NasdaqEvidenceFile authorizedSession, DateTimeOffset closureAvailableUtc,
+        Mt5ReceiptBatch batch, IReadOnlyList<Mt5LocalReceiptLabel> journal, out StructuralAvailabilityReport? comparison) =>
+        EvaluateCore(request, authorizedSession, closureAvailableUtc, batch, journal, true, out comparison);
+
+    private static NasdaqConditionalCoverageReport EvaluateCore(NasdaqConditionalReceiptSimulationRequest request,
+        NasdaqEvidenceFile authorizedSession, DateTimeOffset closureAvailableUtc,
+        Mt5ReceiptBatch batch, IReadOnlyList<Mt5LocalReceiptLabel> journal, bool compare, out StructuralAvailabilityReport? comparison)
     {
+        comparison = null;
         var at = request.ObservedThroughHostUtcCandidate;
         var date = request.Date;
         var labels = journal.Where(r => r.Sequence > request.Anchor.Sequence && r.Sequence <= request.Boundary.Sequence).ToArray();
@@ -100,6 +111,9 @@ internal static class NasdaqConditionalH1CoverageCompatibility
         var provenance = $"{CandidateId}/{projection.Admission.Trace.ProvenanceSha256}/{cut.PrefixManifestSha256}";
         var binding = NasdaqCausalCrossingM5Binding.EvaluatePrepared(date, at, NasdaqEvidenceSources.Provider,
             NasdaqEvidenceSources.Instrument, observations, provenance, inventory);
+        if (compare)
+            comparison = NasdaqM5StructuralAvailabilityResearch.ComparePrepared(date, at, NasdaqEvidenceSources.Provider,
+                NasdaqEvidenceSources.Instrument, observations, provenance, inventory);
         return Report(binding.Bindings.All(b => b.Contrast is null) ? "InsufficientCoverage" : null, binding);
     }
 
