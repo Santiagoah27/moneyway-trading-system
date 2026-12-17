@@ -1,0 +1,101 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using MoneyWay.Application.Research.Nasdaq;
+using MoneyWay.Domain.MarketData;
+using MoneyWay.Worker;
+using static MoneyWay.Worker.NasdaqRetrospectiveDevelopmentCommand;
+
+namespace MoneyWay.IntegrationTests;
+
+public sealed class NasdaqCrossingBindingDevelopmentTests(Xunit.Abstractions.ITestOutputHelper output)
+{
+    public sealed class DevelopmentFactAttribute : FactAttribute
+    {
+        public DevelopmentFactAttribute()
+        {
+            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("MONEYWAY_BINDING_DEVELOPMENT_ROOT")))
+                Skip = "Requires three pinned Development packets and two original December publications.";
+        }
+    }
+
+    [DevelopmentFact]
+    public void FivePinnedSessionsReevaluateBAndDecemberPublicationsRetainTheirAbstentions()
+    {
+        const string summer = "nasdaq-retrospective-development-202607-202608-v1/";
+        Check(summer + "2026-07/authorized-retrospective-packet-v1.json",
+            "1dbe9031fbb500957ed6b6e213be5f66f0f2159096ebdad81d855490a5ce9811",
+            (new(2026, 7, 8), "AL", 0), (new(2026, 7, 21), "AH", 1), (new(2026, 7, 3), "AH", 120));
+        Check(summer + "2026-08/authorized-retrospective-packet-v1.json",
+            "f74feac2cc7e02c0d5cfd627c77dde7dab99cfc3ad54894d40e3f104d09f59c1", (new(2026, 8, 14), "AH", 0));
+        Check("nasdaq-retrospective-development-202610-v1/retrospective-packet-v1.json",
+            "6b1bd98440f1a7237905230b2cbafdcfcdc01ff3cb5d29321bc91cba7b24f34b", (new(2026, 10, 6), "LH", 0));
+        CheckPublication(15, 15687, "b2ba4f21c5b48a1eea323e063c8fa8ed253f1b07e1873259089ff664d2d3b0e5");
+        CheckPublication(16, 17075, "e5f96f596959e6228734471f5bf030cf887673b1003c714ca6bbf7c9196a3e31");
+    }
+
+    private static void CheckPublication(int day, int sequence, string hash)
+    {
+        var root = Environment.GetEnvironmentVariable("MONEYWAY_BINDING_DEVELOPMENT_ROOT")!;
+        var path = Path.Combine(root, $"demo-v1-conditional-tail-handoff-202612{day}-v1", "publication", hash + ".json");
+        using var original = JsonDocument.Parse(NasdaqEvidenceSources.ReadPinned(path, hash));
+        var demo = original.RootElement.GetProperty("demo");
+        Assert.Equal(sequence, demo.GetProperty("boundary").GetProperty("sequence").GetInt32());
+        var latest = demo.GetProperty("latest");
+        Assert.All(latest.GetProperty("evidence").EnumerateArray(), e =>
+            Assert.True(e.GetProperty("sequence").GetInt32() <= sequence));
+        var lanes = latest.GetProperty("lanes").EnumerateArray().Select(l => l.GetProperty("lifecycle")).ToArray();
+        Assert.Equal(new[] { "EXP-NQ-CONDITIONAL-H1-LIFECYCLE-V2", "EXP-NQ-CONDITIONAL-H1-LIFECYCLE-V3" },
+            lanes.Select(l => l.GetProperty("candidate_id").GetString()));
+        Assert.All(lanes, l => Assert.Equal("UnresolvedTakeTriggerOrder", l.GetProperty("blocker").GetString()));
+    }
+
+    private void Check(string path, string hash, params (DateOnly Date, string Category, int Minute)[] cases)
+    {
+        var root = Environment.GetEnvironmentVariable("MONEYWAY_BINDING_DEVELOPMENT_ROOT")!;
+        var packet = JsonSerializer.Deserialize<Packet>(NasdaqEvidenceSources.ReadPinned(Path.Combine(root, path), hash),
+            new JsonSerializerOptions(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } })!;
+        ValidateIdentity(packet);
+        var scope = NasdaqRetrospectiveAuthorization.Load().Resolve(hash, packet.Sessions);
+        var frames = packet.Frames.Where(f => f.Timeframe is "H1" or "M1" or "M5")
+            .ToDictionary(f => f.Timeframe, f => Project(f, 3, scope));
+        foreach (var (day, category, minute) in cases)
+        {
+            Assert.Contains(day, packet.Sessions);
+            var prep = NasdaqRetrospectiveScope.Preparation(day);
+            var end = prep.AddMinutes(210);
+            CandleSeries Slice(string key) => new(frames[key].ProviderId, frames[key].Symbol, frames[key].Timeframe,
+                frames[key].Candles.Where(c => c.OpenTimeUtc >= prep.AddHours(key == "H1" ? -15 : -6) &&
+                    c.CloseTimeUtc <= (key == "H1" ? prep : end)));
+            var request = new NasdaqConditionalLifecycleRequest(day, end, Slice("H1"), Slice("M5"), Slice("M1"), hash);
+            var expected = minute == 120 ? "ExclusiveWindowEnd" : "UnresolvedTakeTriggerOrder";
+            Assert.Equal(expected, new NasdaqConditionalH1LifecycleProjectorV2().Project(request).Reason);
+            Assert.Equal(expected, new NasdaqConditionalH1LifecycleProjectorV3().Project(request).Reason);
+            var rows = request.H1.Candles.Concat(request.M5.Candles).Concat(request.M1.Candles)
+                .Select(c => new NasdaqObservedCandle(c, c.CloseTimeUtc, $"{c.Timeframe}/{c.OpenTimeUtc.AddHours(3).ToUnixTimeSeconds()}"));
+            var report = NasdaqCausalCrossingM5Binding.Evaluate(day, end, request.M1.ProviderId,
+                request.M1.Symbol, rows, hash + "/conditional-UTC+3");
+            var b = report.Bindings.Single(r => r.Category == category);
+            output.WriteLine($"{day:yyyy-MM-dd} {category} {b.Order} {b.ConfirmationSupportingCutUtc:O} " +
+                string.Join(",", b.Claims!.Select(c => c.Kind)));
+            Assert.Equal(prep.AddMinutes(31 + minute), b.FirstSupportingCutUtc);
+            Assert.False(b.GrantsTradeEligibility);
+            Assert.Null(b.FirstVerifiedAvailabilityUtc);
+            if (minute == 120)
+            {
+                Assert.Equal(prep.AddMinutes(75), b.PreviousConfirmationUtc);
+                Assert.Equal(CrossingM5Order.ConfirmationBeforeCrossing, b.PreviousAnchorOrder);
+                Assert.Equal(prep.AddMinutes(150), b.Anchor!.Candle.OpenTimeUtc);
+                var sc = Assert.Single(b.Claims!);
+                Assert.Equal(M5ConfirmationKind.StructuralChange, sc.Kind);
+                Assert.Equal(prep.AddMinutes(155), sc.ConfirmedAtUtc);
+                Assert.Equal(prep.AddMinutes(150), sc.FrozenStructuralReference!.SelectedAtUtc);
+                continue;
+            }
+            Assert.Equal(prep.AddMinutes(30), b.Anchor!.Candle.OpenTimeUtc);
+            Assert.Equal(prep.AddMinutes(35), b.ConfirmationSupportingCutUtc);
+            Assert.Equal(CrossingM5Order.CrossingBeforeConfirmation, b.Order);
+            Assert.True(b.ArbitrationUnresolved);
+            Assert.True(b.HumanValidationRequired);
+        }
+    }
+}
