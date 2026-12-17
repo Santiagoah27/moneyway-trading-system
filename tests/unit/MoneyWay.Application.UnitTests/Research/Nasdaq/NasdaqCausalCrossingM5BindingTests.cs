@@ -15,7 +15,7 @@ public sealed class NasdaqCausalCrossingM5BindingTests
         NasdaqCausalCrossingM5Binding.Evaluate(Day, Open.AddMinutes(minutes), Provider, Symbol, rows, "synthetic-binding")
             .Bindings.Single(b => b.Category == (high ? "AH" : "AL"));
 
-    private static IEnumerable<NasdaqObservedCandle> Fixture(bool high = false, bool gap = false,
+    internal static IEnumerable<NasdaqObservedCandle> Fixture(bool high = false, bool gap = false,
         int crossing = 0, int close = 108, int duration = 5)
     {
         NasdaqObservedCandle Bar(int start, int length, int top = 105, int bottom = 95, int last = 100, int first = 100)

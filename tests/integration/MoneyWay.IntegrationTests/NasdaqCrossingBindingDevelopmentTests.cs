@@ -14,7 +14,7 @@ public sealed class NasdaqCrossingBindingDevelopmentTests(Xunit.Abstractions.ITe
         public DevelopmentFactAttribute()
         {
             if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("MONEYWAY_BINDING_DEVELOPMENT_ROOT")))
-                Skip = "Requires three pinned Development packets and two original December publications.";
+                Skip = "Requires three pinned Development packets and the December publications.";
         }
     }
 
@@ -31,6 +31,8 @@ public sealed class NasdaqCrossingBindingDevelopmentTests(Xunit.Abstractions.ITe
             "6b1bd98440f1a7237905230b2cbafdcfcdc01ff3cb5d29321bc91cba7b24f34b", (new(2026, 10, 6), "LH", 0));
         CheckPublication(15, 15687, "b2ba4f21c5b48a1eea323e063c8fa8ed253f1b07e1873259089ff664d2d3b0e5");
         CheckPublication(16, 17075, "e5f96f596959e6228734471f5bf030cf887673b1003c714ca6bbf7c9196a3e31");
+        CheckPublication(17, 18455, "32a34abc30d9be8af1a2cf53b9dcfc549ae47021afcc2a07f2abf8e4564cdae9");
+        CheckPublication(17, 18512, "844cfcb29bff5c32c6d58bac476f10cc9770c6f57e3bcbfcd476d72e02820ce0");
     }
 
     private static void CheckPublication(int day, int sequence, string hash)
@@ -47,6 +49,60 @@ public sealed class NasdaqCrossingBindingDevelopmentTests(Xunit.Abstractions.ITe
         Assert.Equal(new[] { "EXP-NQ-CONDITIONAL-H1-LIFECYCLE-V2", "EXP-NQ-CONDITIONAL-H1-LIFECYCLE-V3" },
             lanes.Select(l => l.GetProperty("candidate_id").GetString()));
         Assert.All(lanes, l => Assert.Equal("UnresolvedTakeTriggerOrder", l.GetProperty("blocker").GetString()));
+        if (day != 17) return;
+        Assert.Equal(14, latest.GetProperty("evidence").EnumerateArray().Count(e => e.GetProperty("timeframe").GetString() == "H1"));
+        if (sequence == 18512)
+        {
+            var minute = Assert.Single(latest.GetProperty("evidence").EnumerateArray(),
+                e => e.GetProperty("sequence").GetInt32() == sequence && e.GetProperty("timeframe").GetString() == "M1");
+            Assert.Equal("dcbb1edd64a3dd799801fdc4b24364d679c16494c524f3a2a16f7a099e3ea55b",
+                minute.GetProperty("probe_sha256").GetString());
+            // Separate documented M1 extract. London High belongs to a later lifecycle investigation.
+            const decimal open = 26768.7m, high = 26808.4m;
+            var levels = lanes[0].GetProperty("nominal_projection").GetProperty("inventory");
+            var london = levels.EnumerateArray().Single(e => e.GetProperty("category").GetString() == "LH");
+            var price = london.GetProperty("price").GetDecimal();
+            Assert.True(open < price && high > price);
+            Assert.All(lanes, lane => Assert.Single(lane.GetProperty("steps").EnumerateArray()));
+            return;
+        }
+        var options = new JsonSerializerOptions
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+            Converters = { new JsonStringEnumConverter() }
+        };
+        foreach (var lane in lanes)
+        {
+            var projection = lane.GetProperty("nominal_projection");
+            var branch = Assert.Single(projection.GetProperty("confirmation_branches").EnumerateArray());
+            var evidence = branch.GetProperty("confirmations")
+                .Deserialize<NasdaqConditionalLifecycleConfirmationEvidence[]>(options)!;
+            var comparison = NasdaqSimultaneousConfirmationResearch.InspectPublication(
+                latest.GetProperty("observed_through_host_utc_candidate").GetDateTimeOffset(), hash, evidence);
+            Assert.Equal(2, Assert.Single(comparison.StructuralChanges).Assertions.Count);
+            Assert.Equal(2, comparison.Inversions.Count);
+            Assert.Equal(4, evidence.Length);
+            Assert.Equal(0, comparison.DuplicateCount);
+            Assert.Equal("MissingCrossingBinding", comparison.Reason);
+            Assert.Null(comparison.BaselineArbitrationUnresolved);
+            Assert.True(comparison.ArbitrationUnresolved);
+            var asia = projection.GetProperty("inventory").EnumerateArray()
+                .Single(e => e.GetProperty("category").GetString() == "AH");
+            Assert.Equal(asia.GetProperty("id").GetString(), branch.GetProperty("reference_id").GetString());
+            var asiaHigh = asia.GetProperty("price").GetDecimal();
+            Assert.Equal(26606.6m, decimal.Round(asiaHigh, 1));
+            Assert.Null(comparison.JointConfirmation);
+            Assert.All(evidence, e =>
+            {
+                Assert.Equal(26643.0999999999985448m, e.Candle.Close);
+                Assert.True(e.Candle.Low > asiaHigh);
+                Assert.Equal(M5FvgDirection.Bearish, e.Direction);
+                if (e.FrozenStructuralReference is { } sc) Assert.Equal(26694.5m, sc.Price);
+            });
+            Assert.Equal(new[] { (26675.5m, 26687.5m), (26686.7999999999992725m, 26700.0999999999985448m) },
+                evidence.Where(e => e.Origin is not null).Select(e => (e.Origin!.LowerBoundary, e.Origin.UpperBoundary))
+                    .OrderBy(zone => zone.LowerBoundary));
+        }
     }
 
     private void Check(string path, string hash, params (DateOnly Date, string Category, int Minute)[] cases)
@@ -75,6 +131,13 @@ public sealed class NasdaqCrossingBindingDevelopmentTests(Xunit.Abstractions.ITe
             var report = NasdaqCausalCrossingM5Binding.Evaluate(day, end, request.M1.ProviderId,
                 request.M1.Symbol, rows, hash + "/conditional-UTC+3");
             var b = report.Bindings.Single(r => r.Category == category);
+            var comparison = NasdaqSimultaneousConfirmationResearch.Compare(report, category);
+            output.WriteLine($"{day:yyyy-MM-dd} {comparison.Reason} SC {comparison.StructuralChanges.Count} IFVG {comparison.Inversions.Count}");
+            Assert.Equal(b.ArbitrationUnresolved, comparison.BaselineArbitrationUnresolved);
+            Assert.Equal(b.Claims!.Count, comparison.StructuralChanges.Concat(comparison.Inversions).Sum(e => e.Assertions.Count));
+            Assert.False(comparison.GrantsStrategicProgression);
+            Assert.Null(NasdaqSimultaneousConfirmationResearch.Compare(report, category,
+                NasdaqConfirmationScope.TriggerDependentLifecycle).JointConfirmation);
             output.WriteLine($"{day:yyyy-MM-dd} {category} {b.Order} {b.ConfirmationSupportingCutUtc:O} " +
                 string.Join(",", b.Claims!.Select(c => c.Kind)));
             Assert.Equal(prep.AddMinutes(31 + minute), b.FirstSupportingCutUtc);
@@ -82,6 +145,7 @@ public sealed class NasdaqCrossingBindingDevelopmentTests(Xunit.Abstractions.ITe
             Assert.Null(b.FirstVerifiedAvailabilityUtc);
             if (minute == 120)
             {
+                Assert.Null(comparison.JointConfirmation);
                 Assert.Equal(prep.AddMinutes(75), b.PreviousConfirmationUtc);
                 Assert.Equal(CrossingM5Order.ConfirmationBeforeCrossing, b.PreviousAnchorOrder);
                 Assert.Equal(prep.AddMinutes(150), b.Anchor!.Candle.OpenTimeUtc);
@@ -92,6 +156,11 @@ public sealed class NasdaqCrossingBindingDevelopmentTests(Xunit.Abstractions.ITe
                 continue;
             }
             Assert.Equal(prep.AddMinutes(30), b.Anchor!.Candle.OpenTimeUtc);
+            var distinctStructure = day == new DateOnly(2026, 7, 21);
+            Assert.Equal(distinctStructure ? 2 : 1, comparison.StructuralChanges.Count);
+            Assert.Equal(distinctStructure || day.Month == 10 ? 2 : 1, comparison.Inversions.Count);
+            Assert.Equal(!distinctStructure, comparison.JointConfirmation is not null);
+            Assert.Equal(distinctStructure ? "DistinctStructuralReferences" : "SharedConfirmationClose", comparison.Reason);
             Assert.Equal(prep.AddMinutes(35), b.ConfirmationSupportingCutUtc);
             Assert.Equal(CrossingM5Order.CrossingBeforeConfirmation, b.Order);
             Assert.True(b.ArbitrationUnresolved);
