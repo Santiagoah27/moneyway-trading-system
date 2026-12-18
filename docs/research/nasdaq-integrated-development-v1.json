@@ -1,0 +1,158 @@
+{
+  "id": "EXP-NQ-INTEGRATED-CAUSAL-DEVELOPMENT-STUDY-V1",
+  "base": "6fde2a421f248a521f19f2390051d348a6091a9f",
+  "population": [
+    {
+      "datasetId": "development-2026-07",
+      "rawStart": "2026-07-01T08:00:00Z",
+      "rawEnd": "2026-08-01T00:00:00Z",
+      "sessions": [
+        "2026-07-03",
+        "2026-07-06",
+        "2026-07-07",
+        "2026-07-08",
+        "2026-07-09",
+        "2026-07-10",
+        "2026-07-13",
+        "2026-07-14",
+        "2026-07-15",
+        "2026-07-16",
+        "2026-07-17",
+        "2026-07-20",
+        "2026-07-21",
+        "2026-07-22",
+        "2026-07-23",
+        "2026-07-24",
+        "2026-07-27",
+        "2026-07-28",
+        "2026-07-29",
+        "2026-07-30",
+        "2026-07-31"
+      ],
+      "packetSha256": "1dbe9031fbb500957ed6b6e213be5f66f0f2159096ebdad81d855490a5ce9811",
+      "sources": {
+        "H4": {
+          "originalSha256": "fd5864aa1ce15ddfa2ae79f05ba72fc505d9220d11c781924479be515bf74946",
+          "metadataSha256": "d13decbc3393aa02e0ab17775be16027874adb39147f3d624ee66c538f09d531"
+        },
+        "H1": {
+          "originalSha256": "dd686e4744698642fa51767a9313a3c9c9cb42401d0ec1770edf86da1e2f5c58",
+          "metadataSha256": "4bdb8746f242a4608deee2d777e4b94058a318fda2ea5b8cc1660bdba3b5a5a2"
+        },
+        "M5": {
+          "originalSha256": "44aa56ea2e229348f43bbabc812115a3a26744ef89c3266a86a64e3aa68f51f2",
+          "metadataSha256": "2068776ee1b68f232fcfdf2bb51d88e58674478b3c14932d8607a0ea39641a04"
+        },
+        "M1": {
+          "originalSha256": "3a996f2d0113104b460063a5421c294a946ae0962c2f8b102fd5577eee698d59",
+          "metadataSha256": "e0c5fad80675eadb202d05ff775b8e5ae8ef9ef54e0c3a98c644e2398e3e9188"
+        }
+      },
+      "path": "nasdaq-retrospective-development-202607-202608-v1/2026-07/authorized-retrospective-packet-v1.json"
+    },
+    {
+      "datasetId": "development-2026-08",
+      "rawStart": "2026-07-29T00:00:00Z",
+      "rawEnd": "2026-09-01T00:00:00Z",
+      "sessions": [
+        "2026-08-03",
+        "2026-08-04",
+        "2026-08-05",
+        "2026-08-06",
+        "2026-08-07",
+        "2026-08-10",
+        "2026-08-11",
+        "2026-08-12",
+        "2026-08-13",
+        "2026-08-14",
+        "2026-08-17",
+        "2026-08-18",
+        "2026-08-19",
+        "2026-08-20",
+        "2026-08-21",
+        "2026-08-24",
+        "2026-08-25",
+        "2026-08-26",
+        "2026-08-27",
+        "2026-08-28",
+        "2026-08-31"
+      ],
+      "packetSha256": "f74feac2cc7e02c0d5cfd627c77dde7dab99cfc3ad54894d40e3f104d09f59c1",
+      "sources": {
+        "H4": {
+          "originalSha256": "98cdbf9b1070edbaa39351b4e95046c78fb2a5d09ef65875f83c87d0a1b3b124",
+          "metadataSha256": "a28362c518f462f6f34c09dbbefa0bca1912fc9a157b5a61eb70a4029d4c24d6"
+        },
+        "H1": {
+          "originalSha256": "0e4cc31fa00fcd6bcb02898431ff96c1de621f7b9589c261c68760214ed875ec",
+          "metadataSha256": "1d5a7b2b550f99fbd0d27d1e1c0ac90338a1b785c136de5c1bb1ee0fa189a5b8"
+        },
+        "M5": {
+          "originalSha256": "e24989c812781d5a02f92c7e7f21d3b5b8e69baab3b800d134b08e1dbcba551e",
+          "metadataSha256": "e487fbba062c30a33b875d3f2328e6b95d5948711d753177e8e5b573fdcb4aa6"
+        },
+        "M1": {
+          "originalSha256": "8ee562a4cfd46458562eb07087b3b4f1f1c6bd10aac4df5b65fbdb756fb451e8",
+          "metadataSha256": "d11a039f42fc3440ace15b4e7ecff8c4708411b3dfa7f642b7b39fd0c5f9e84e"
+        }
+      },
+      "path": "nasdaq-retrospective-development-202607-202608-v1/2026-08/authorized-retrospective-packet-v1.json"
+    },
+    {
+      "datasetId": "october-development-202610",
+      "rawStart": "2026-09-24T00:00:00Z",
+      "rawEnd": "2026-10-31T00:00:00Z",
+      "sessions": [
+        "2026-10-01",
+        "2026-10-02",
+        "2026-10-05",
+        "2026-10-06",
+        "2026-10-07",
+        "2026-10-08",
+        "2026-10-09",
+        "2026-10-12",
+        "2026-10-13",
+        "2026-10-14",
+        "2026-10-15",
+        "2026-10-16",
+        "2026-10-19",
+        "2026-10-20",
+        "2026-10-21",
+        "2026-10-22",
+        "2026-10-23",
+        "2026-10-26",
+        "2026-10-27",
+        "2026-10-28",
+        "2026-10-29",
+        "2026-10-30"
+      ],
+      "packetSha256": "6b1bd98440f1a7237905230b2cbafdcfcdc01ff3cb5d29321bc91cba7b24f34b",
+      "sources": {
+        "H4": {
+          "originalSha256": "3beab5d722c3b2c9f9b14840323b840f7bcf63566a428acf39da3ad396e55b46",
+          "metadataSha256": "4ba114946d0177c856333a5c8ca558381a8f1996b97b7da0127f966c393a9a7a"
+        },
+        "H1": {
+          "originalSha256": "983c0741853547bb80d928a6c4511e08cc89fb76f6b85ff2848d2a3c4f6212ad",
+          "metadataSha256": "28225c3d0fd65668188e0d998f78f07b6ca7d81dde0fd529144cacbac1b9da74"
+        },
+        "M5": {
+          "originalSha256": "fa39e3d64e0a5700c67eb530dd4f1f1734facd67f56f3d548f757f30265d5edf",
+          "metadataSha256": "0ff1cd50f5a2e825c5459218367367f66c56b8326aeb7d669b3f1a7a9b6d8ce6"
+        },
+        "M1": {
+          "originalSha256": "2bb23bb156f7476df2c642ffd9bb0e4e42c3aeb426bcad1aa763eb848b5d81f9",
+          "metadataSha256": "1a61046d369d32565e7df166d29225052f156787f10056809e823621fde0ef8d"
+        }
+      },
+      "path": "nasdaq-retrospective-development-202610-v1/retrospective-packet-v1.json"
+    }
+  ],
+  "rules": [
+    "ADR0030 US100 OANDA Demo. Conditional UTC+3 nominal close only. UTC and UTC+2 coverage controls only. Strict 15 H1 at 08:00 Bogota, continuous London M1/M5 through 11:30. Count missing separately. No December or independent data.",
+    "Freeze all algorithms at base. Canonical prefixes every minute from preparation through [08:30,11:30). StrictDevelopment H4 preparation, window and episode diagnostic only. Crossing B per AH AL LH LL, strict structural B before crossing (equality fails), validity ABC, replacement B, session target V3, contact and opposite invalidation, arbitration ABC, unique compatible branch. SC invalidation unresolved.",
+    "First documentary confirmation per candidate. FvgAnchored, PullbackRangeReclaim. First complete M1 decision only. Active M5 stop 1/1 and nearest confirmed untouched M5 swing. SessionReservation earliest available geometry, ties abstain, no retry. EXP-NQ-M1-DELAYED-OPEN-BRACKET-V1 1.0.0. Entry T+1 strictly before 11:30 observable T+2. ResolveOutcome from entry through contiguous M1 until first gap, authorized bound or same day end. No forced exit. Ambiguous or incomplete R null.",
+    "Paired NasdaqHistoricalLifecycleComparison.CompareSession V2/V3 ADR0030 same sessions, session target bracket, original and continuous observation. No costs. No strategic admission.",
+    "All dates monthly and pooled by arm. Count crossing intervals, distinct candidates and sessions reaching each stage, first candidate blocker and terminal bottleneck separately, independent blockers overlap. Rejection = reservation without entry except pending evidence. Frequency per date. Trade = modeled entry. Resolved only: sum gross R, mean, TP fraction, mean positive and negative R, positive sum / absolute negative sum, peak to trough closed R from zero chronologically. Empty or zero denominator null. No selection by outcome."
+  ]
+}

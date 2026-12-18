@@ -1,0 +1,777 @@
+{
+  "07": {
+    "comparable": 21,
+    "controls": {
+      "v2": {
+        "NoExitBeforeDatasetCutoff": 1,
+        "OppositeReferencesAtFirstTake": 1,
+        "TargetReachedBeforeSelection": 4,
+        "UnresolvedSameSideAnchorReplacement": 11,
+        "UnresolvedTakeTriggerOrder": 4
+      },
+      "v3": {
+        "AmbiguousFirstTrigger": 3,
+        "FrozenPivotBreachedWithoutEligibleReplacement": 3,
+        "MaterialEventsAtSameCut": 2,
+        "NoExitBeforeDatasetCutoff": 1,
+        "OppositeReferencesAtFirstTake": 1,
+        "TargetReachedBeforeSelection": 4,
+        "TriggerContextInvalidated": 2,
+        "UnresolvedTakeTriggerOrder": 4
+      }
+    },
+    "first": {
+      "H4/Episode/ConflictingEvidence": 2,
+      "H4/HumanDirectionRequired": 2,
+      "H4/Preparation/DirectionContradicted": 1,
+      "H4/Preparation/DirectionIndeterminate": 31,
+      "H4/Preparation/InsufficientCoverage": 8
+    },
+    "h1FailuresByOffset": {
+      "0": 21,
+      "2": 21
+    },
+    "independent": {
+      "ActiveStructuralStopUnavailable": 1,
+      "AnchorReplaced": 22,
+      "AwaitingClosedAnchor": 40,
+      "AwaitingConfirmation": 28,
+      "CandidateIndependenceUnresolved": 38,
+      "CandidateValidityUnresolved": 44,
+      "DistinctStructuralReferences": 2,
+      "ExecutableQuoteUnavailable": 1,
+      "H4/Episode/ConflictingEvidence": 9,
+      "H4/Episode/DirectionContradicted": 4,
+      "H4/Episode/DirectionIndeterminate": 21,
+      "H4/Episode/InsufficientCoverage": 8,
+      "H4/HumanDirectionRequired": 44,
+      "H4/Preparation/DirectionContradicted": 1,
+      "H4/Preparation/DirectionIndeterminate": 31,
+      "H4/Preparation/InsufficientCoverage": 8,
+      "H4/Window/DirectionContradicted": 1,
+      "H4/Window/DirectionIndeterminate": 31,
+      "H4/Window/InsufficientCoverage": 8,
+      "MaterialEventsAtSameCut": 4,
+      "OppositeTakeObserved": 3,
+      "OppositeTakeRequiresValidatedDirection": 4,
+      "OrderingUnresolved": 1,
+      "PriorOrderingUnresolved": 4,
+      "RepeatedCrossingNotIndependent": 38,
+      "ScInvalidationUndefined": 1,
+      "SharedConfirmationClose": 8,
+      "SingleBranch": 1,
+      "StructuralAvailabilityUnavailable": 13,
+      "TargetNotEstablished": 41,
+      "TargetOrderUnresolved": 1,
+      "TargetReachedBeforeSelection": 14,
+      "TemporalAuthenticationRequired": 44,
+      "TriggerArbitrationUnresolved": 8,
+      "VersionedTradingWindowCorrectionPending": 1
+    },
+    "intervals": 406,
+    "metrics": {
+      "integrated": {
+        "absent": 21,
+        "abstentionRate": 1.0,
+        "ambiguous": 0,
+        "drawdown": null,
+        "entries": 0,
+        "entryRate": 0.0,
+        "expectancy": null,
+        "grossR": null,
+        "incomplete": 0,
+        "meanLoss": null,
+        "meanWin": null,
+        "pending": 0,
+        "profitFactor": null,
+        "rejected": 0,
+        "reserved": 0,
+        "resolved": 0,
+        "sl": 0,
+        "tp": 0,
+        "winRate": null
+      },
+      "v2": {
+        "absent": 20,
+        "abstentionRate": 0.9523809523809523,
+        "ambiguous": 0,
+        "drawdown": null,
+        "entries": 1,
+        "entryRate": 0.047619047619047616,
+        "expectancy": null,
+        "grossR": null,
+        "incomplete": 1,
+        "meanLoss": null,
+        "meanWin": null,
+        "pending": 0,
+        "profitFactor": null,
+        "rejected": 0,
+        "reserved": 1,
+        "resolved": 0,
+        "sl": 0,
+        "tp": 0,
+        "winRate": null
+      },
+      "v3": {
+        "absent": 19,
+        "abstentionRate": 0.9047619047619048,
+        "ambiguous": 0,
+        "drawdown": 1.0,
+        "entries": 2,
+        "entryRate": 0.09523809523809523,
+        "expectancy": -1.0,
+        "grossR": -1.0,
+        "incomplete": 1,
+        "meanLoss": -1.0,
+        "meanWin": null,
+        "pending": 0,
+        "profitFactor": -0.0,
+        "rejected": 0,
+        "reserved": 2,
+        "resolved": 1,
+        "sl": 1,
+        "tp": 0,
+        "winRate": 0.0
+      }
+    },
+    "revisions": 97,
+    "sessions": 21,
+    "stages": {
+      "aligned": {
+        "candidates": 1,
+        "sessions": 1
+      },
+      "confirmed": {
+        "candidates": 21,
+        "sessions": 13
+      },
+      "demonstratedIntervals": {
+        "candidates": 44,
+        "sessions": 21
+      },
+      "equality": {
+        "candidates": 13,
+        "sessions": 11
+      },
+      "fvg": {
+        "candidates": 6,
+        "sessions": 4
+      },
+      "geometry": {
+        "candidates": 0,
+        "sessions": 0
+      },
+      "pullback": {
+        "candidates": 6,
+        "sessions": 4
+      },
+      "resolved": {
+        "candidates": 13,
+        "sessions": 9
+      },
+      "revisions": {
+        "candidates": 22,
+        "sessions": 15
+      }
+    },
+    "terminal": {
+      "ActiveStructuralStopUnavailable": 1,
+      "ActiveTargetReached": 3,
+      "AwaitingConfirmation": 1,
+      "ContinuationInverted": 1,
+      "MaterialEventsAtSameCut": 4,
+      "OppositeTakeObserved": 3,
+      "OrderingUnresolved": 1,
+      "StructuralAvailabilityUnavailable": 13,
+      "TargetNotEstablished": 2,
+      "TargetOrderUnresolved": 1,
+      "TriggerArbitrationUnresolved": 8,
+      "TriggerContextInvalidated": 4,
+      "WaitingForContinuationFvg": 2
+    },
+    "triggers": {
+      "IFVG": 7,
+      "StructuralChange": 6
+    }
+  },
+  "08": {
+    "comparable": 21,
+    "controls": {
+      "v2": {
+        "AmbiguousFirstTrigger": 3,
+        "OppositeReferencesAtFirstTake": 1,
+        "TargetReachedBeforeSelection": 5,
+        "UnresolvedSameSideAnchorReplacement": 8,
+        "UnresolvedTakeTriggerOrder": 4
+      },
+      "v3": {
+        "AmbiguousFirstTrigger": 4,
+        "FrozenPivotBreachedWithoutEligibleReplacement": 4,
+        "NoExitBeforeDatasetCutoff": 1,
+        "OppositeReferencesAtFirstTake": 1,
+        "TargetReachedBeforeSelection": 5,
+        "UnresolvedTakeTriggerOrder": 4
+      }
+    },
+    "first": {
+      "H4/HumanDirectionRequired": 2,
+      "H4/Preparation/DirectionContradicted": 3,
+      "H4/Preparation/DirectionIndeterminate": 30,
+      "H4/Preparation/InsufficientCoverage": 11
+    },
+    "h1FailuresByOffset": {
+      "0": 21,
+      "2": 21
+    },
+    "independent": {
+      "ActiveStructuralStopUnavailable": 2,
+      "AnchorReplaced": 22,
+      "AwaitingClosedAnchor": 38,
+      "AwaitingConfirmation": 30,
+      "CandidateIndependenceUnresolved": 40,
+      "CandidateValidityUnresolved": 46,
+      "DistinctStructuralReferences": 1,
+      "ExecutableQuoteUnavailable": 6,
+      "H4/Episode/DirectionContradicted": 14,
+      "H4/Episode/DirectionIndeterminate": 12,
+      "H4/Episode/InsufficientCoverage": 11,
+      "H4/HumanDirectionRequired": 46,
+      "H4/Preparation/DirectionContradicted": 3,
+      "H4/Preparation/DirectionIndeterminate": 30,
+      "H4/Preparation/InsufficientCoverage": 11,
+      "H4/Window/DirectionContradicted": 3,
+      "H4/Window/DirectionIndeterminate": 30,
+      "H4/Window/InsufficientCoverage": 11,
+      "MaterialEventsAtSameCut": 1,
+      "OppositeTakeRequiresValidatedDirection": 1,
+      "OrderingUnresolved": 1,
+      "PriorOrderingUnresolved": 3,
+      "RepeatedCrossingNotIndependent": 41,
+      "ScInvalidationUndefined": 2,
+      "SharedConfirmationClose": 9,
+      "StructuralAvailabilityUnavailable": 12,
+      "StructuralTargetConsumed": 2,
+      "TargetNotEstablished": 39,
+      "TargetOrderUnresolved": 1,
+      "TargetReachedBeforeSelection": 21,
+      "TemporalAuthenticationRequired": 46,
+      "TriggerArbitrationUnresolved": 9,
+      "VersionedTradingWindowCorrectionPending": 6
+    },
+    "intervals": 433,
+    "metrics": {
+      "integrated": {
+        "absent": 21,
+        "abstentionRate": 1.0,
+        "ambiguous": 0,
+        "drawdown": null,
+        "entries": 0,
+        "entryRate": 0.0,
+        "expectancy": null,
+        "grossR": null,
+        "incomplete": 0,
+        "meanLoss": null,
+        "meanWin": null,
+        "pending": 0,
+        "profitFactor": null,
+        "rejected": 1,
+        "reserved": 1,
+        "resolved": 0,
+        "sl": 0,
+        "tp": 0,
+        "winRate": null
+      },
+      "v2": {
+        "absent": 21,
+        "abstentionRate": 1.0,
+        "ambiguous": 0,
+        "drawdown": null,
+        "entries": 0,
+        "entryRate": 0.0,
+        "expectancy": null,
+        "grossR": null,
+        "incomplete": 0,
+        "meanLoss": null,
+        "meanWin": null,
+        "pending": 0,
+        "profitFactor": null,
+        "rejected": 0,
+        "reserved": 0,
+        "resolved": 0,
+        "sl": 0,
+        "tp": 0,
+        "winRate": null
+      },
+      "v3": {
+        "absent": 18,
+        "abstentionRate": 0.8571428571428572,
+        "ambiguous": 0,
+        "drawdown": 1.0,
+        "entries": 3,
+        "entryRate": 0.14285714285714285,
+        "expectancy": -0.3586675291073739,
+        "grossR": -0.7173350582147477,
+        "incomplete": 1,
+        "meanLoss": -1.0,
+        "meanWin": 0.28266494178525226,
+        "pending": 0,
+        "profitFactor": 0.28266494178525226,
+        "rejected": 0,
+        "reserved": 3,
+        "resolved": 2,
+        "sl": 1,
+        "tp": 1,
+        "winRate": 0.5
+      }
+    },
+    "revisions": 95,
+    "sessions": 21,
+    "stages": {
+      "aligned": {
+        "candidates": 6,
+        "sessions": 3
+      },
+      "confirmed": {
+        "candidates": 31,
+        "sessions": 17
+      },
+      "demonstratedIntervals": {
+        "candidates": 46,
+        "sessions": 20
+      },
+      "equality": {
+        "candidates": 12,
+        "sessions": 10
+      },
+      "fvg": {
+        "candidates": 13,
+        "sessions": 8
+      },
+      "geometry": {
+        "candidates": 2,
+        "sessions": 1
+      },
+      "pullback": {
+        "candidates": 11,
+        "sessions": 7
+      },
+      "resolved": {
+        "candidates": 22,
+        "sessions": 14
+      },
+      "revisions": {
+        "candidates": 22,
+        "sessions": 15
+      }
+    },
+    "terminal": {
+      "ActiveStructuralStopUnavailable": 2,
+      "ContinuationInverted": 1,
+      "DocumentaryGeometry": 2,
+      "MaterialEventsAtSameCut": 1,
+      "OppositeTakeObserved": 4,
+      "OrderingUnresolved": 1,
+      "StructuralAvailabilityUnavailable": 12,
+      "StructuralTargetConsumed": 2,
+      "TargetNotEstablished": 1,
+      "TargetOrderUnresolved": 1,
+      "TriggerArbitrationUnresolved": 9,
+      "TriggerContextInvalidated": 7,
+      "WaitingForContinuationFvg": 3
+    },
+    "triggers": {
+      "IFVG": 12,
+      "StructuralChange": 10
+    }
+  },
+  "10": {
+    "comparable": 22,
+    "controls": {
+      "v2": {
+        "AmbiguousFirstTrigger": 3,
+        "MaterialEventsAtSameCut": 1,
+        "OppositeReferencesAtFirstTake": 1,
+        "TargetReachedBeforeSelection": 6,
+        "UnresolvedSameSideAnchorReplacement": 6,
+        "UnresolvedTakeTriggerOrder": 4
+      },
+      "v3": {
+        "AmbiguousFirstTrigger": 3,
+        "FrozenPivotBreachedWithoutEligibleReplacement": 2,
+        "MaterialEventsAtSameCut": 1,
+        "OppositeReferencesAtFirstTake": 1,
+        "TargetReachedBeforeSelection": 6,
+        "UnresolvedReplacementTriggerOrder": 1,
+        "UnresolvedTakeTriggerOrder": 4
+      }
+    },
+    "first": {
+      "H4/Preparation/DirectionContradicted": 5,
+      "H4/Preparation/DirectionIndeterminate": 33,
+      "H4/Preparation/InsufficientCoverage": 8
+    },
+    "h1FailuresByOffset": {
+      "0": 22,
+      "2": 22
+    },
+    "independent": {
+      "AnchorReplaced": 14,
+      "AwaitingClosedAnchor": 43,
+      "AwaitingConfirmation": 23,
+      "CandidateIndependenceUnresolved": 39,
+      "CandidateValidityUnresolved": 46,
+      "DistinctStructuralReferences": 4,
+      "ExecutableQuoteUnavailable": 4,
+      "H4/Episode/ConflictingEvidence": 7,
+      "H4/Episode/DirectionContradicted": 8,
+      "H4/Episode/DirectionIndeterminate": 14,
+      "H4/Episode/InsufficientCoverage": 8,
+      "H4/HumanDirectionRequired": 46,
+      "H4/Preparation/DirectionContradicted": 5,
+      "H4/Preparation/DirectionIndeterminate": 33,
+      "H4/Preparation/InsufficientCoverage": 8,
+      "H4/Window/DirectionContradicted": 5,
+      "H4/Window/DirectionIndeterminate": 33,
+      "H4/Window/InsufficientCoverage": 8,
+      "MaterialEventsAtSameCut": 1,
+      "OppositeTakeObserved": 1,
+      "OppositeTakeRequiresValidatedDirection": 2,
+      "PriorOrderingUnresolved": 3,
+      "RepeatedCrossingNotIndependent": 41,
+      "ScInvalidationUndefined": 2,
+      "SharedConfirmationClose": 5,
+      "SingleBranch": 3,
+      "StructuralAvailabilityUnavailable": 22,
+      "StructuralTargetConsumed": 3,
+      "TargetNotEstablished": 43,
+      "TargetReachedBeforeSelection": 13,
+      "TemporalAuthenticationRequired": 46,
+      "TriggerArbitrationUnresolved": 11,
+      "VersionedTradingWindowCorrectionPending": 4
+    },
+    "intervals": 414,
+    "metrics": {
+      "integrated": {
+        "absent": 21,
+        "abstentionRate": 0.9545454545454546,
+        "ambiguous": 0,
+        "drawdown": 0.0,
+        "entries": 1,
+        "entryRate": 0.045454545454545456,
+        "expectancy": 0.29024767801857587,
+        "grossR": 0.29024767801857587,
+        "incomplete": 0,
+        "meanLoss": null,
+        "meanWin": 0.29024767801857587,
+        "pending": 0,
+        "profitFactor": null,
+        "rejected": 0,
+        "reserved": 1,
+        "resolved": 1,
+        "sl": 0,
+        "tp": 1,
+        "winRate": 1.0
+      },
+      "v2": {
+        "absent": 21,
+        "abstentionRate": 0.9545454545454546,
+        "ambiguous": 0,
+        "drawdown": 0.0,
+        "entries": 1,
+        "entryRate": 0.045454545454545456,
+        "expectancy": 0.4726027397260274,
+        "grossR": 0.4726027397260274,
+        "incomplete": 0,
+        "meanLoss": null,
+        "meanWin": 0.4726027397260274,
+        "pending": 0,
+        "profitFactor": null,
+        "rejected": 0,
+        "reserved": 1,
+        "resolved": 1,
+        "sl": 0,
+        "tp": 1,
+        "winRate": 1.0
+      },
+      "v3": {
+        "absent": 18,
+        "abstentionRate": 0.8181818181818181,
+        "ambiguous": 0,
+        "drawdown": 2.5273972602739727,
+        "entries": 4,
+        "entryRate": 0.18181818181818182,
+        "expectancy": -0.6318493150684932,
+        "grossR": -2.5273972602739727,
+        "incomplete": 0,
+        "meanLoss": -1.0,
+        "meanWin": 0.4726027397260274,
+        "pending": 0,
+        "profitFactor": 0.15753424657534246,
+        "rejected": 0,
+        "reserved": 4,
+        "resolved": 4,
+        "sl": 3,
+        "tp": 1,
+        "winRate": 0.25
+      }
+    },
+    "revisions": 54,
+    "sessions": 22,
+    "stages": {
+      "aligned": {
+        "candidates": 4,
+        "sessions": 3
+      },
+      "confirmed": {
+        "candidates": 22,
+        "sessions": 16
+      },
+      "demonstratedIntervals": {
+        "candidates": 46,
+        "sessions": 22
+      },
+      "equality": {
+        "candidates": 22,
+        "sessions": 17
+      },
+      "fvg": {
+        "candidates": 8,
+        "sessions": 6
+      },
+      "geometry": {
+        "candidates": 1,
+        "sessions": 1
+      },
+      "pullback": {
+        "candidates": 6,
+        "sessions": 5
+      },
+      "resolved": {
+        "candidates": 11,
+        "sessions": 9
+      },
+      "revisions": {
+        "candidates": 14,
+        "sessions": 12
+      }
+    },
+    "terminal": {
+      "ActiveTargetReached": 1,
+      "ContinuationInverted": 1,
+      "DocumentaryGeometry": 1,
+      "MaterialEventsAtSameCut": 1,
+      "OppositeTakeObserved": 2,
+      "StructuralAvailabilityUnavailable": 22,
+      "StructuralTargetConsumed": 3,
+      "TargetNotEstablished": 1,
+      "TriggerArbitrationUnresolved": 11,
+      "TriggerContextInvalidated": 3
+    },
+    "triggers": {
+      "IFVG": 5,
+      "StructuralChange": 6
+    }
+  },
+  "all": {
+    "comparable": 64,
+    "controls": {
+      "v2": {
+        "AmbiguousFirstTrigger": 6,
+        "MaterialEventsAtSameCut": 1,
+        "NoExitBeforeDatasetCutoff": 1,
+        "OppositeReferencesAtFirstTake": 3,
+        "TargetReachedBeforeSelection": 15,
+        "UnresolvedSameSideAnchorReplacement": 25,
+        "UnresolvedTakeTriggerOrder": 12
+      },
+      "v3": {
+        "AmbiguousFirstTrigger": 10,
+        "FrozenPivotBreachedWithoutEligibleReplacement": 9,
+        "MaterialEventsAtSameCut": 3,
+        "NoExitBeforeDatasetCutoff": 2,
+        "OppositeReferencesAtFirstTake": 3,
+        "TargetReachedBeforeSelection": 15,
+        "TriggerContextInvalidated": 2,
+        "UnresolvedReplacementTriggerOrder": 1,
+        "UnresolvedTakeTriggerOrder": 12
+      }
+    },
+    "first": {
+      "H4/Episode/ConflictingEvidence": 2,
+      "H4/HumanDirectionRequired": 4,
+      "H4/Preparation/DirectionContradicted": 9,
+      "H4/Preparation/DirectionIndeterminate": 94,
+      "H4/Preparation/InsufficientCoverage": 27
+    },
+    "h1FailuresByOffset": {
+      "0": 64,
+      "2": 64
+    },
+    "independent": {
+      "ActiveStructuralStopUnavailable": 3,
+      "AnchorReplaced": 58,
+      "AwaitingClosedAnchor": 121,
+      "AwaitingConfirmation": 81,
+      "CandidateIndependenceUnresolved": 117,
+      "CandidateValidityUnresolved": 136,
+      "DistinctStructuralReferences": 7,
+      "ExecutableQuoteUnavailable": 11,
+      "H4/Episode/ConflictingEvidence": 16,
+      "H4/Episode/DirectionContradicted": 26,
+      "H4/Episode/DirectionIndeterminate": 47,
+      "H4/Episode/InsufficientCoverage": 27,
+      "H4/HumanDirectionRequired": 136,
+      "H4/Preparation/DirectionContradicted": 9,
+      "H4/Preparation/DirectionIndeterminate": 94,
+      "H4/Preparation/InsufficientCoverage": 27,
+      "H4/Window/DirectionContradicted": 9,
+      "H4/Window/DirectionIndeterminate": 94,
+      "H4/Window/InsufficientCoverage": 27,
+      "MaterialEventsAtSameCut": 6,
+      "OppositeTakeObserved": 4,
+      "OppositeTakeRequiresValidatedDirection": 7,
+      "OrderingUnresolved": 2,
+      "PriorOrderingUnresolved": 10,
+      "RepeatedCrossingNotIndependent": 120,
+      "ScInvalidationUndefined": 5,
+      "SharedConfirmationClose": 22,
+      "SingleBranch": 4,
+      "StructuralAvailabilityUnavailable": 47,
+      "StructuralTargetConsumed": 5,
+      "TargetNotEstablished": 123,
+      "TargetOrderUnresolved": 2,
+      "TargetReachedBeforeSelection": 48,
+      "TemporalAuthenticationRequired": 136,
+      "TriggerArbitrationUnresolved": 28,
+      "VersionedTradingWindowCorrectionPending": 11
+    },
+    "intervals": 1253,
+    "metrics": {
+      "integrated": {
+        "absent": 63,
+        "abstentionRate": 0.984375,
+        "ambiguous": 0,
+        "drawdown": 0.0,
+        "entries": 1,
+        "entryRate": 0.015625,
+        "expectancy": 0.29024767801857587,
+        "grossR": 0.29024767801857587,
+        "incomplete": 0,
+        "meanLoss": null,
+        "meanWin": 0.29024767801857587,
+        "pending": 0,
+        "profitFactor": null,
+        "rejected": 1,
+        "reserved": 2,
+        "resolved": 1,
+        "sl": 0,
+        "tp": 1,
+        "winRate": 1.0
+      },
+      "v2": {
+        "absent": 62,
+        "abstentionRate": 0.96875,
+        "ambiguous": 0,
+        "drawdown": 0.0,
+        "entries": 2,
+        "entryRate": 0.03125,
+        "expectancy": 0.4726027397260274,
+        "grossR": 0.4726027397260274,
+        "incomplete": 1,
+        "meanLoss": null,
+        "meanWin": 0.4726027397260274,
+        "pending": 0,
+        "profitFactor": null,
+        "rejected": 0,
+        "reserved": 2,
+        "resolved": 1,
+        "sl": 0,
+        "tp": 1,
+        "winRate": 1.0
+      },
+      "v3": {
+        "absent": 55,
+        "abstentionRate": 0.859375,
+        "ambiguous": 0,
+        "drawdown": 4.244732318488721,
+        "entries": 9,
+        "entryRate": 0.140625,
+        "expectancy": -0.6063903312126744,
+        "grossR": -4.244732318488721,
+        "incomplete": 2,
+        "meanLoss": -1.0,
+        "meanWin": 0.3776338407556398,
+        "pending": 0,
+        "profitFactor": 0.15105353630225593,
+        "rejected": 0,
+        "reserved": 9,
+        "resolved": 7,
+        "sl": 5,
+        "tp": 2,
+        "winRate": 0.2857142857142857
+      }
+    },
+    "revisions": 246,
+    "sessions": 64,
+    "stages": {
+      "aligned": {
+        "candidates": 11,
+        "sessions": 7
+      },
+      "confirmed": {
+        "candidates": 74,
+        "sessions": 46
+      },
+      "demonstratedIntervals": {
+        "candidates": 136,
+        "sessions": 63
+      },
+      "equality": {
+        "candidates": 47,
+        "sessions": 38
+      },
+      "fvg": {
+        "candidates": 27,
+        "sessions": 18
+      },
+      "geometry": {
+        "candidates": 3,
+        "sessions": 2
+      },
+      "pullback": {
+        "candidates": 23,
+        "sessions": 16
+      },
+      "resolved": {
+        "candidates": 46,
+        "sessions": 32
+      },
+      "revisions": {
+        "candidates": 58,
+        "sessions": 42
+      }
+    },
+    "terminal": {
+      "ActiveStructuralStopUnavailable": 3,
+      "ActiveTargetReached": 4,
+      "AwaitingConfirmation": 1,
+      "ContinuationInverted": 3,
+      "DocumentaryGeometry": 3,
+      "MaterialEventsAtSameCut": 6,
+      "OppositeTakeObserved": 9,
+      "OrderingUnresolved": 2,
+      "StructuralAvailabilityUnavailable": 47,
+      "StructuralTargetConsumed": 5,
+      "TargetNotEstablished": 4,
+      "TargetOrderUnresolved": 2,
+      "TriggerArbitrationUnresolved": 28,
+      "TriggerContextInvalidated": 14,
+      "WaitingForContinuationFvg": 5
+    },
+    "triggers": {
+      "IFVG": 24,
+      "StructuralChange": 22
+    }
+  },
+  "protocol": "80b2263394268f2176c929924a365e7b2093c3f46e1e598a41d9d61d09712f38"
+}
