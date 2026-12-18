@@ -286,6 +286,16 @@ public sealed class NasdaqConditionalH1CoverageTests(ITestOutputHelper output)
         });
         Assert.Equal(new DateTimeOffset(2026, 12, 17, 15, 45, 0, TimeSpan.Zero), branch.Cuts[5].Origin!.InvalidationUtc);
         Assert.Null(downstream.FirstDocumentaryReadyUtc);
+        var invalidatedAt = branch.Cuts[5].AsOfUtc;
+        var entry = NasdaqIntegratedEntry.Evaluate(NasdaqIntegratedDownstream.Run(upstream, "LH",
+            prefixes.Where(p => p.Sequence >= 18580), invalidatedAt), invalidatedAt);
+        Assert.Equal("TriggerContextInvalidated", entry.State);
+        Assert.Null(entry.Structure);
+        Assert.Null(entry.Geometry);
+        Assert.Equal(27075m, branch.Cuts[5].Evidence.Single(e => e.Candle.Timeframe ==
+            new MoneyWay.Domain.MarketData.Timeframe(5, MoneyWay.Domain.MarketData.TimeframeUnit.Minute)).Candle.Close);
+        Assert.Equal(DateTimeOffset.Parse("2026-12-17T15:45:08.582718Z"), branch.Cuts[5].AsOfUtc);
+        Assert.All(downstream.Source.Blockers, b => Assert.Contains(b, entry.Blockers));
         Assert.Same(london[^1], downstream.Source);
         Assert.False(downstream.EntryAuthorized);
         Assert.False(report.GrantsStrategicProgression);

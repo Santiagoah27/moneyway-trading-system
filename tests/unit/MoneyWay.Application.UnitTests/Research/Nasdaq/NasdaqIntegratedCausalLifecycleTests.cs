@@ -60,11 +60,9 @@ public sealed class NasdaqIntegratedCausalLifecycleTests
         Assert.False(trace.CanonicalAdmissionPermitted);
     }
 
-    [Fact]
-    public void DownstreamUsesFirstContinuationThenRangeReclaimAndPreservesBlockers()
+    private static NasdaqIntegratedPrefix[] SyntheticContinuation()
     {
         var first = Frame(5, 108);
-        var upstream = Run(first);
         NasdaqIntegratedPrefix Next(int minute)
         {
             var frame = Frame(minute, 108);
@@ -91,7 +89,15 @@ public sealed class NasdaqIntegratedCausalLifecycleTests
             Add(23, 1, 117, 150, 113, 120);
             return frame with { Rows = rows };
         }
-        NasdaqIntegratedPrefix[] input = [first, Next(15), Next(20), Next(21), Next(22), Next(23), Next(24)];
+        return [first, Next(15), Next(20), Next(21), Next(22), Next(23), Next(24)];
+    }
+
+    [Fact]
+    public void DownstreamUsesFirstContinuationThenRangeReclaimAndPreservesBlockers()
+    {
+        var input = SyntheticContinuation();
+        var first = input[0];
+        var upstream = Run(first);
         NasdaqDownstreamReport Evaluate(DateTimeOffset at) => NasdaqIntegratedDownstream.Run(upstream, "AL", input, at);
         var report = Evaluate(Open.AddMinutes(24));
         var cuts = Assert.Single(report.Branches).Cuts;
@@ -107,13 +113,75 @@ public sealed class NasdaqIntegratedCausalLifecycleTests
         Assert.False(report.EntryAuthorized);
         Assert.Equal(JsonSerializer.Serialize(cuts.Take(4)), JsonSerializer.Serialize(Evaluate(Open.AddMinutes(21)).Branches.Single().Cuts));
         Assert.Equal("ExclusiveWindowEnd", Evaluate(Open.AddMinutes(180)).Stop);
-        var late = Next(20);
+        Assert.Equal("ActiveTargetReached", NasdaqIntegratedEntry.Evaluate(report, Open.AddMinutes(24)).State);
+        Assert.Null(NasdaqIntegratedEntry.Evaluate(Evaluate(Open.AddMinutes(22)), Open.AddMinutes(22)).Structure);
+        Assert.Equal("ActiveStructuralStopUnavailable",
+            NasdaqIntegratedEntry.Evaluate(Evaluate(Open.AddMinutes(23)), Open.AddMinutes(23)).State);
+        var late = input[2];
         late = late with { Rows = late.Rows.Select(r => r.EvidenceId == "5/15"
             ? r with { AvailableAtUtc = Open.AddMinutes(21) } : r).ToArray() };
         Assert.Equal("RequiredM5CoverageUnavailable", NasdaqIntegratedDownstream.Run(upstream, "AL", [first, late], late.AsOfUtc).Stop);
-        var missing = Next(21);
+        var missing = input[3];
         missing = missing with { Rows = missing.Rows.Where(r => r.EvidenceId != "1/20").ToArray() };
         Assert.Equal("RequiredM1CoverageUnavailable", NasdaqIntegratedDownstream.Run(upstream, "AL", [first, missing], missing.AsOfUtc).Stop);
+    }
+
+    [Theory]
+    [InlineData(false, 117, 104, 130)]
+    [InlineData(true, 83, 96, 70)]
+    public void SyntheticEntryFreezesActiveStructureAndIndependentSwing(bool sell, int entry, int stop, int target)
+    {
+        NasdaqObservedCandle Edit(NasdaqObservedCandle row)
+        {
+            var c = row.Candle;
+            var minute = (c.OpenTimeUtc - Open).TotalMinutes;
+            var high = minute is >= -60 and < -55 ? 130 : c.High;
+            var low = minute is >= 10 and < 15 && c.Low == 107 ? 104 : c.Low;
+            return row with { Candle = new Candle(c.ProviderId, c.Symbol, c.Timeframe, c.OpenTimeUtc, c.CloseTimeUtc,
+                sell ? 200 - c.Open : c.Open, sell ? 200 - low : high, sell ? 200 - high : low,
+                sell ? 200 - c.Close : c.Close, c.Volume) };
+        }
+        var frames = SyntheticContinuation().Select(p => p with { Rows = p.Rows.Select(Edit).ToArray() }).ToArray();
+        var upstream = Run(frames[0]);
+        var at = Open.AddMinutes(23);
+        NasdaqIntegratedEntryReport Replay(IEnumerable<NasdaqIntegratedPrefix> input, DateTimeOffset cutoff) =>
+            NasdaqIntegratedEntry.Evaluate(NasdaqIntegratedDownstream.Run(upstream, sell ? "AH" : "AL", input, cutoff), cutoff);
+        var result = Replay(frames, at);
+        Assert.Equal("DocumentaryGeometry", result.State);
+        Assert.Equal(entry, result.Geometry!.EntryReference);
+        Assert.Equal(stop, result.Geometry.Stop);
+        Assert.Equal(target, result.Geometry.Target);
+        Assert.Equal(1m, result.Geometry.RewardToRisk);
+        Assert.NotEqual(result.Downstream.Source.Target!.Selected!.Price, result.Geometry.Target);
+        Assert.Equal(Open.AddMinutes(20), result.ActiveStop!.ConfirmedAtUtc);
+        Assert.Equal(at, result.SignalCloseUtc);
+        Assert.Null(result.ExecutableQuote);
+        Assert.False(result.EntryAuthorized);
+        Assert.Contains("ScInvalidationUndefined", result.Blockers);
+        Assert.Contains("VersionedTradingWindowCorrectionPending", result.Blockers);
+        Assert.All(result.Downstream.Source.Blockers, b => Assert.Contains(b, result.Blockers));
+        Assert.Equal(JsonSerializer.Serialize(result.Geometry), JsonSerializer.Serialize(Replay(frames.Take(6), at).Geometry));
+        Assert.Equal("ExclusiveWindowEnd", Replay(frames, Open.AddMinutes(180)).State);
+        var late = frames[5] with { Rows = frames[5].Rows.Select(r => r.EvidenceId == "1/22"
+            ? r with { AvailableAtUtc = at.AddSeconds(7) } : r).ToArray() };
+        Assert.Null(Replay([frames[0], late], at).Geometry);
+        var received = Replay([frames[0], late with { AsOfUtc = at.AddSeconds(7) }], at.AddSeconds(7));
+        Assert.Equal(at, received.SignalCloseUtc);
+        Assert.Equal(at.AddSeconds(7), received.EvidenceAvailableUtc);
+        var consumed = frames[5] with { Rows = frames[5].Rows.Select(r =>
+            r.EvidenceId == "1/22" ? r with { Candle = new Candle(r.Candle.ProviderId, r.Candle.Symbol,
+                r.Candle.Timeframe, r.Candle.OpenTimeUtc, r.Candle.CloseTimeUtc, r.Candle.Open,
+                sell ? r.Candle.High : target, sell ? target : r.Candle.Low, r.Candle.Close, null) } : r).ToArray() };
+        Assert.Equal("StructuralTargetConsumed", Replay([frames[0], consumed], at).State);
+    }
+
+    [Fact]
+    public void WrongSideAndZeroDistancesCannotProduceRatios()
+    {
+        Assert.Null(NasdaqIntegratedEntry.Measure(M5FvgDirection.Bullish, 100, 100, 120));
+        Assert.Null(NasdaqIntegratedEntry.Measure(M5FvgDirection.Bearish, 100, 90, 80));
+        Assert.Null(NasdaqIntegratedEntry.Measure(M5FvgDirection.Bullish, 100, 90, 99));
+        Assert.Null(NasdaqIntegratedEntry.Measure(M5FvgDirection.Bearish, 100, 110, 100));
     }
 
     [Theory]
