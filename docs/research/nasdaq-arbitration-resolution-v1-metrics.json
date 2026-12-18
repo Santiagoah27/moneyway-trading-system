@@ -1,0 +1,1531 @@
+{
+  "allDiagnostics": {
+    "assertions": {
+      "IFVG": 34,
+      "StructuralChange": 55
+    },
+    "branches": 70,
+    "candidates": 28,
+    "days": 20,
+    "events": {
+      "IFVG": 34,
+      "StructuralChange": 36
+    },
+    "fvg": {
+      "branches": 25,
+      "candidates": 14,
+      "days": 13
+    },
+    "geometry": {
+      "branches": 0,
+      "candidates": 0,
+      "days": 0
+    },
+    "invalidated": {
+      "branches": 44,
+      "candidates": 21,
+      "days": 16
+    },
+    "pullback": {
+      "branches": 22,
+      "candidates": 13,
+      "days": 12
+    },
+    "realignment": {
+      "branches": 9,
+      "candidates": 4,
+      "days": 4
+    },
+    "targets": {
+      "TargetReachedBeforeSelection": 15,
+      "Tracking": 13
+    },
+    "terminal": {
+      "ActiveTargetReached": 20,
+      "ContinuationInverted": 3,
+      "DocumentaryRealignment": 9,
+      "OppositeTakeObserved": 8,
+      "TargetNotEstablished": 10,
+      "TriggerContextInvalidated": 13,
+      "WaitingForContinuationFvg": 7
+    }
+  },
+  "excluded": {
+    "assertions": {
+      "IFVG": 6,
+      "StructuralChange": 33
+    },
+    "branches": 23,
+    "candidates": 7,
+    "days": 6,
+    "events": {
+      "IFVG": 6,
+      "StructuralChange": 17
+    },
+    "fvg": {
+      "branches": 8,
+      "candidates": 3,
+      "days": 3
+    },
+    "geometry": {
+      "branches": 0,
+      "candidates": 0,
+      "days": 0
+    },
+    "invalidated": {
+      "branches": 15,
+      "candidates": 5,
+      "days": 4
+    },
+    "pullback": {
+      "branches": 8,
+      "candidates": 3,
+      "days": 3
+    },
+    "realignment": {
+      "branches": 8,
+      "candidates": 3,
+      "days": 3
+    },
+    "targets": {
+      "Tracking": 7
+    },
+    "terminal": {
+      "ActiveTargetReached": 12,
+      "DocumentaryRealignment": 8,
+      "TriggerContextInvalidated": 3
+    }
+  },
+  "independent": {
+    "assertions": {
+      "IFVG": 28,
+      "StructuralChange": 22
+    },
+    "branches": 47,
+    "candidates": 21,
+    "days": 16,
+    "events": {
+      "IFVG": 28,
+      "StructuralChange": 19
+    },
+    "fvg": {
+      "branches": 17,
+      "candidates": 11,
+      "days": 10
+    },
+    "geometry": {
+      "branches": 0,
+      "candidates": 0,
+      "days": 0
+    },
+    "invalidated": {
+      "branches": 29,
+      "candidates": 16,
+      "days": 14
+    },
+    "pullback": {
+      "branches": 14,
+      "candidates": 10,
+      "days": 9
+    },
+    "realignment": {
+      "branches": 1,
+      "candidates": 1,
+      "days": 1
+    },
+    "targets": {
+      "TargetReachedBeforeSelection": 15,
+      "Tracking": 6
+    },
+    "terminal": {
+      "ActiveTargetReached": 8,
+      "ContinuationInverted": 3,
+      "DocumentaryRealignment": 1,
+      "OppositeTakeObserved": 8,
+      "TargetNotEstablished": 10,
+      "TriggerContextInvalidated": 10,
+      "WaitingForContinuationFvg": 7
+    }
+  },
+  "sessions": {
+    "2026-07-16": {
+      "affected": 1,
+      "attempts": 0,
+      "conflicts": [],
+      "diagnostics": {
+        "20260716/LL/M1/1784220060": {
+          "A": "Indeterminate",
+          "B1": "Contradicted",
+          "B15": "Indeterminate",
+          "C": "Indeterminate",
+          "D": "Indeterminate",
+          "E": "Bypass",
+          "Episode": "Indeterminate",
+          "H4": "Indeterminate"
+        }
+      },
+      "independent": {
+        "assertions": {
+          "IFVG": 1,
+          "StructuralChange": 1
+        },
+        "branches": 2,
+        "candidates": 1,
+        "days": 1,
+        "events": {
+          "IFVG": 1,
+          "StructuralChange": 1
+        },
+        "fvg": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "geometry": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "invalidated": {
+          "branches": 1,
+          "candidates": 1,
+          "days": 1
+        },
+        "pullback": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "realignment": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "targets": {
+          "Tracking": 1
+        },
+        "terminal": {
+          "TriggerContextInvalidated": 1,
+          "WaitingForContinuationFvg": 1
+        }
+      },
+      "outcome": null,
+      "peers": 0,
+      "shared": 1
+    },
+    "2026-07-17": {
+      "affected": 2,
+      "attempts": 0,
+      "conflicts": [],
+      "diagnostics": {
+        "20260717/AL/M1/1784307660": {
+          "A": "Indeterminate",
+          "B1": "Contradicted",
+          "B15": "Indeterminate",
+          "C": "Indeterminate",
+          "D": "Indeterminate",
+          "E": "Bypass",
+          "Episode": "Indeterminate",
+          "H4": "Indeterminate"
+        },
+        "20260717/LL/M1/1784306040": {
+          "A": "Indeterminate",
+          "B1": "Contradicted",
+          "B15": "Indeterminate",
+          "C": "Indeterminate",
+          "D": "Indeterminate",
+          "E": "Bypass",
+          "Episode": "Indeterminate",
+          "H4": "Indeterminate"
+        }
+      },
+      "independent": {
+        "assertions": {
+          "IFVG": 2,
+          "StructuralChange": 1
+        },
+        "branches": 3,
+        "candidates": 1,
+        "days": 1,
+        "events": {
+          "IFVG": 2,
+          "StructuralChange": 1
+        },
+        "fvg": {
+          "branches": 3,
+          "candidates": 1,
+          "days": 1
+        },
+        "geometry": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "invalidated": {
+          "branches": 3,
+          "candidates": 1,
+          "days": 1
+        },
+        "pullback": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "realignment": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "targets": {
+          "Tracking": 1
+        },
+        "terminal": {
+          "ActiveTargetReached": 3
+        }
+      },
+      "outcome": null,
+      "peers": 1,
+      "shared": 1
+    },
+    "2026-07-20": {
+      "affected": 1,
+      "attempts": 0,
+      "conflicts": [],
+      "diagnostics": {
+        "20260720/AH/M1/1784566860": {
+          "A": "Unavailable",
+          "B1": "Indeterminate",
+          "B15": "Indeterminate",
+          "C": "Indeterminate",
+          "D": "Indeterminate",
+          "E": "Bypass",
+          "Episode": "Unavailable",
+          "H4": "Unavailable"
+        }
+      },
+      "independent": {
+        "assertions": {
+          "IFVG": 1,
+          "StructuralChange": 2
+        },
+        "branches": 2,
+        "candidates": 1,
+        "days": 1,
+        "events": {
+          "IFVG": 1,
+          "StructuralChange": 1
+        },
+        "fvg": {
+          "branches": 1,
+          "candidates": 1,
+          "days": 1
+        },
+        "geometry": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "invalidated": {
+          "branches": 1,
+          "candidates": 1,
+          "days": 1
+        },
+        "pullback": {
+          "branches": 1,
+          "candidates": 1,
+          "days": 1
+        },
+        "realignment": {
+          "branches": 1,
+          "candidates": 1,
+          "days": 1
+        },
+        "targets": {
+          "Tracking": 1
+        },
+        "terminal": {
+          "DocumentaryRealignment": 1,
+          "TriggerContextInvalidated": 1
+        }
+      },
+      "outcome": null,
+      "peers": 1,
+      "shared": 1
+    },
+    "2026-07-21": {
+      "affected": 1,
+      "attempts": 0,
+      "conflicts": [],
+      "diagnostics": {
+        "20260721/AH/M1/1784651460": {
+          "A": "Indeterminate",
+          "B1": "Indeterminate",
+          "B15": "Indeterminate",
+          "C": "Indeterminate",
+          "D": "Indeterminate",
+          "E": "Bypass",
+          "Episode": "Indeterminate",
+          "H4": "Indeterminate"
+        }
+      },
+      "independent": {
+        "assertions": {},
+        "branches": 0,
+        "candidates": 0,
+        "days": 0,
+        "events": {},
+        "fvg": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "geometry": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "invalidated": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "pullback": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "realignment": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "targets": {},
+        "terminal": {}
+      },
+      "outcome": null,
+      "peers": 2,
+      "shared": 0
+    },
+    "2026-07-22": {
+      "affected": 1,
+      "attempts": 0,
+      "conflicts": [],
+      "diagnostics": {
+        "20260722/AH/M1/1784744820": {
+          "A": "Indeterminate",
+          "B1": "Indeterminate",
+          "B15": "Contradicted",
+          "C": "Indeterminate",
+          "D": "Indeterminate",
+          "E": "Bypass",
+          "Episode": "Indeterminate",
+          "H4": "Indeterminate"
+        }
+      },
+      "independent": {
+        "assertions": {
+          "IFVG": 1,
+          "StructuralChange": 1
+        },
+        "branches": 2,
+        "candidates": 1,
+        "days": 1,
+        "events": {
+          "IFVG": 1,
+          "StructuralChange": 1
+        },
+        "fvg": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "geometry": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "invalidated": {
+          "branches": 1,
+          "candidates": 1,
+          "days": 1
+        },
+        "pullback": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "realignment": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "targets": {
+          "TargetReachedBeforeSelection": 1
+        },
+        "terminal": {
+          "TriggerContextInvalidated": 1,
+          "WaitingForContinuationFvg": 1
+        }
+      },
+      "outcome": null,
+      "peers": 1,
+      "shared": 1
+    },
+    "2026-07-27": {
+      "affected": 1,
+      "attempts": 0,
+      "conflicts": [],
+      "diagnostics": {
+        "20260727/AL/M1/1785169920": {
+          "A": "Unavailable",
+          "B1": "Indeterminate",
+          "B15": "Contradicted",
+          "C": "Indeterminate",
+          "D": "Indeterminate",
+          "E": "Bypass",
+          "Episode": "Unavailable",
+          "H4": "Unavailable"
+        }
+      },
+      "independent": {
+        "assertions": {
+          "IFVG": 1,
+          "StructuralChange": 1
+        },
+        "branches": 2,
+        "candidates": 1,
+        "days": 1,
+        "events": {
+          "IFVG": 1,
+          "StructuralChange": 1
+        },
+        "fvg": {
+          "branches": 1,
+          "candidates": 1,
+          "days": 1
+        },
+        "geometry": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "invalidated": {
+          "branches": 1,
+          "candidates": 1,
+          "days": 1
+        },
+        "pullback": {
+          "branches": 1,
+          "candidates": 1,
+          "days": 1
+        },
+        "realignment": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "targets": {
+          "TargetReachedBeforeSelection": 1
+        },
+        "terminal": {
+          "TargetNotEstablished": 1,
+          "TriggerContextInvalidated": 1
+        }
+      },
+      "outcome": null,
+      "peers": 0,
+      "shared": 1
+    },
+    "2026-07-28": {
+      "affected": 1,
+      "attempts": 0,
+      "conflicts": [],
+      "diagnostics": {
+        "20260728/LH/M1/1785264360": {
+          "A": "Indeterminate",
+          "B1": "Indeterminate",
+          "B15": "Indeterminate",
+          "C": "Indeterminate",
+          "D": "Indeterminate",
+          "E": "Bypass",
+          "Episode": "Indeterminate",
+          "H4": "Indeterminate"
+        }
+      },
+      "independent": {
+        "assertions": {
+          "IFVG": 1,
+          "StructuralChange": 1
+        },
+        "branches": 2,
+        "candidates": 1,
+        "days": 1,
+        "events": {
+          "IFVG": 1,
+          "StructuralChange": 1
+        },
+        "fvg": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "geometry": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "invalidated": {
+          "branches": 1,
+          "candidates": 1,
+          "days": 1
+        },
+        "pullback": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "realignment": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "targets": {
+          "TargetReachedBeforeSelection": 1
+        },
+        "terminal": {
+          "TriggerContextInvalidated": 1,
+          "WaitingForContinuationFvg": 1
+        }
+      },
+      "outcome": null,
+      "peers": 2,
+      "shared": 1
+    },
+    "2026-08-03": {
+      "affected": 1,
+      "attempts": 0,
+      "conflicts": [],
+      "diagnostics": {
+        "20260803/AL/M1/1785775020": {
+          "A": "Unavailable",
+          "B1": "Contradicted",
+          "B15": "Indeterminate",
+          "C": "Indeterminate",
+          "D": "Indeterminate",
+          "E": "Bypass",
+          "Episode": "Unavailable",
+          "H4": "Unavailable"
+        }
+      },
+      "independent": {
+        "assertions": {},
+        "branches": 0,
+        "candidates": 0,
+        "days": 0,
+        "events": {},
+        "fvg": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "geometry": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "invalidated": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "pullback": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "realignment": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "targets": {},
+        "terminal": {}
+      },
+      "outcome": null,
+      "peers": 3,
+      "shared": 0
+    },
+    "2026-08-06": {
+      "affected": 1,
+      "attempts": 0,
+      "conflicts": [],
+      "diagnostics": {
+        "20260806/AL/M1/1786034460": {
+          "A": "Indeterminate",
+          "B1": "Contradicted",
+          "B15": "Contradicted",
+          "C": "Indeterminate",
+          "D": "Contradicted",
+          "E": "Bypass",
+          "Episode": "Supported",
+          "H4": "Indeterminate"
+        }
+      },
+      "independent": {
+        "assertions": {
+          "IFVG": 2,
+          "StructuralChange": 2
+        },
+        "branches": 3,
+        "candidates": 1,
+        "days": 1,
+        "events": {
+          "IFVG": 2,
+          "StructuralChange": 1
+        },
+        "fvg": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "geometry": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "invalidated": {
+          "branches": 3,
+          "candidates": 1,
+          "days": 1
+        },
+        "pullback": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "realignment": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "targets": {
+          "Tracking": 1
+        },
+        "terminal": {
+          "ActiveTargetReached": 3
+        }
+      },
+      "outcome": null,
+      "peers": 3,
+      "shared": 1
+    },
+    "2026-08-10": {
+      "affected": 1,
+      "attempts": 0,
+      "conflicts": [],
+      "diagnostics": {
+        "20260810/LL/M1/1786379640": {
+          "A": "Unavailable",
+          "B1": "Indeterminate",
+          "B15": "Contradicted",
+          "C": "Indeterminate",
+          "D": "Indeterminate",
+          "E": "Bypass",
+          "Episode": "Unavailable",
+          "H4": "Unavailable"
+        }
+      },
+      "independent": {
+        "assertions": {
+          "IFVG": 1,
+          "StructuralChange": 1
+        },
+        "branches": 2,
+        "candidates": 1,
+        "days": 1,
+        "events": {
+          "IFVG": 1,
+          "StructuralChange": 1
+        },
+        "fvg": {
+          "branches": 1,
+          "candidates": 1,
+          "days": 1
+        },
+        "geometry": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "invalidated": {
+          "branches": 1,
+          "candidates": 1,
+          "days": 1
+        },
+        "pullback": {
+          "branches": 1,
+          "candidates": 1,
+          "days": 1
+        },
+        "realignment": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "targets": {
+          "TargetReachedBeforeSelection": 1
+        },
+        "terminal": {
+          "TargetNotEstablished": 1,
+          "TriggerContextInvalidated": 1
+        }
+      },
+      "outcome": null,
+      "peers": 1,
+      "shared": 1
+    },
+    "2026-08-21": {
+      "affected": 3,
+      "attempts": 0,
+      "conflicts": [],
+      "diagnostics": {
+        "20260821/AH/M1/1787329860": {
+          "A": "Supported",
+          "B1": "Indeterminate",
+          "B15": "Indeterminate",
+          "C": "Indeterminate",
+          "D": "Indeterminate",
+          "E": "Bypass",
+          "Episode": "Supported",
+          "H4": "Indeterminate"
+        },
+        "20260821/AL/M1/1787331240": {
+          "A": "Contradicted",
+          "B1": "Indeterminate",
+          "B15": "Contradicted",
+          "C": "Indeterminate",
+          "D": "Indeterminate",
+          "E": "Bypass",
+          "Episode": "Contradicted",
+          "H4": "Indeterminate"
+        },
+        "20260821/LL/M1/1787329920": {
+          "A": "Contradicted",
+          "B1": "Indeterminate",
+          "B15": "Contradicted",
+          "C": "Indeterminate",
+          "D": "Indeterminate",
+          "E": "Bypass",
+          "Episode": "Contradicted",
+          "H4": "Indeterminate"
+        }
+      },
+      "independent": {
+        "assertions": {
+          "IFVG": 3,
+          "StructuralChange": 4
+        },
+        "branches": 6,
+        "candidates": 3,
+        "days": 1,
+        "events": {
+          "IFVG": 3,
+          "StructuralChange": 3
+        },
+        "fvg": {
+          "branches": 4,
+          "candidates": 2,
+          "days": 1
+        },
+        "geometry": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "invalidated": {
+          "branches": 2,
+          "candidates": 1,
+          "days": 1
+        },
+        "pullback": {
+          "branches": 4,
+          "candidates": 2,
+          "days": 1
+        },
+        "realignment": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "targets": {
+          "TargetReachedBeforeSelection": 2,
+          "Tracking": 1
+        },
+        "terminal": {
+          "OppositeTakeObserved": 2,
+          "TargetNotEstablished": 4
+        }
+      },
+      "outcome": null,
+      "peers": 0,
+      "shared": 3
+    },
+    "2026-08-28": {
+      "affected": 3,
+      "attempts": 0,
+      "conflicts": [],
+      "diagnostics": {
+        "20260828/AH/M1/1787938680": {
+          "A": "Indeterminate",
+          "B1": "Indeterminate",
+          "B15": "Indeterminate",
+          "C": "Indeterminate",
+          "D": "Indeterminate",
+          "E": "Bypass",
+          "Episode": "Contradicted",
+          "H4": "Indeterminate"
+        },
+        "20260828/AL/M1/1787934660": {
+          "A": "Indeterminate",
+          "B1": "Indeterminate",
+          "B15": "Supported",
+          "C": "Indeterminate",
+          "D": "Indeterminate",
+          "E": "Bypass",
+          "Episode": "Supported",
+          "H4": "Indeterminate"
+        },
+        "20260828/LL/M1/1787934660": {
+          "A": "Indeterminate",
+          "B1": "Indeterminate",
+          "B15": "Supported",
+          "C": "Indeterminate",
+          "D": "Indeterminate",
+          "E": "Bypass",
+          "Episode": "Supported",
+          "H4": "Indeterminate"
+        }
+      },
+      "independent": {
+        "assertions": {
+          "IFVG": 5,
+          "StructuralChange": 3
+        },
+        "branches": 8,
+        "candidates": 3,
+        "days": 1,
+        "events": {
+          "IFVG": 5,
+          "StructuralChange": 3
+        },
+        "fvg": {
+          "branches": 1,
+          "candidates": 1,
+          "days": 1
+        },
+        "geometry": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "invalidated": {
+          "branches": 7,
+          "candidates": 3,
+          "days": 1
+        },
+        "pullback": {
+          "branches": 1,
+          "candidates": 1,
+          "days": 1
+        },
+        "realignment": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "targets": {
+          "TargetReachedBeforeSelection": 3
+        },
+        "terminal": {
+          "OppositeTakeObserved": 6,
+          "TargetNotEstablished": 1,
+          "TriggerContextInvalidated": 1
+        }
+      },
+      "outcome": null,
+      "peers": 1,
+      "shared": 3
+    },
+    "2026-10-05": {
+      "affected": 1,
+      "attempts": 0,
+      "conflicts": [],
+      "diagnostics": {
+        "20261005/LH/M1/1791217860": {
+          "A": "Unavailable",
+          "B1": "Indeterminate",
+          "B15": "Indeterminate",
+          "C": "Indeterminate",
+          "D": "Indeterminate",
+          "E": "Bypass",
+          "Episode": "Unavailable",
+          "H4": "Unavailable"
+        }
+      },
+      "independent": {
+        "assertions": {
+          "IFVG": 1,
+          "StructuralChange": 1
+        },
+        "branches": 2,
+        "candidates": 1,
+        "days": 1,
+        "events": {
+          "IFVG": 1,
+          "StructuralChange": 1
+        },
+        "fvg": {
+          "branches": 1,
+          "candidates": 1,
+          "days": 1
+        },
+        "geometry": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "invalidated": {
+          "branches": 2,
+          "candidates": 1,
+          "days": 1
+        },
+        "pullback": {
+          "branches": 1,
+          "candidates": 1,
+          "days": 1
+        },
+        "realignment": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "targets": {
+          "TargetReachedBeforeSelection": 1
+        },
+        "terminal": {
+          "ContinuationInverted": 1,
+          "TriggerContextInvalidated": 1
+        }
+      },
+      "outcome": null,
+      "peers": 1,
+      "shared": 1
+    },
+    "2026-10-13": {
+      "affected": 3,
+      "attempts": 0,
+      "conflicts": [],
+      "diagnostics": {
+        "20261013/AL/M1/1791909120": {
+          "A": "Indeterminate",
+          "B1": "Supported",
+          "B15": "Contradicted",
+          "C": "Indeterminate",
+          "D": "Indeterminate",
+          "E": "Bypass",
+          "Episode": "Indeterminate",
+          "H4": "Indeterminate"
+        },
+        "20261013/LH/M1/1791909660": {
+          "A": "Indeterminate",
+          "B1": "Contradicted",
+          "B15": "Indeterminate",
+          "C": "Indeterminate",
+          "D": "Indeterminate",
+          "E": "Bypass",
+          "Episode": "Indeterminate",
+          "H4": "Indeterminate"
+        },
+        "20261013/LL/M1/1791909060": {
+          "A": "Indeterminate",
+          "B1": "Supported",
+          "B15": "Contradicted",
+          "C": "Indeterminate",
+          "D": "Indeterminate",
+          "E": "Bypass",
+          "Episode": "Indeterminate",
+          "H4": "Indeterminate"
+        }
+      },
+      "independent": {
+        "assertions": {
+          "IFVG": 1,
+          "StructuralChange": 1
+        },
+        "branches": 2,
+        "candidates": 1,
+        "days": 1,
+        "events": {
+          "IFVG": 1,
+          "StructuralChange": 1
+        },
+        "fvg": {
+          "branches": 1,
+          "candidates": 1,
+          "days": 1
+        },
+        "geometry": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "invalidated": {
+          "branches": 1,
+          "candidates": 1,
+          "days": 1
+        },
+        "pullback": {
+          "branches": 1,
+          "candidates": 1,
+          "days": 1
+        },
+        "realignment": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "targets": {
+          "TargetReachedBeforeSelection": 1
+        },
+        "terminal": {
+          "TargetNotEstablished": 1,
+          "TriggerContextInvalidated": 1
+        }
+      },
+      "outcome": null,
+      "peers": 0,
+      "shared": 1
+    },
+    "2026-10-15": {
+      "affected": 1,
+      "attempts": 0,
+      "conflicts": [],
+      "diagnostics": {
+        "20261015/AL/M1/1792082040": {
+          "A": "Indeterminate",
+          "B1": "Contradicted",
+          "B15": "Contradicted",
+          "C": "Indeterminate",
+          "D": "Contradicted",
+          "E": "Bypass",
+          "Episode": "Indeterminate",
+          "H4": "Indeterminate"
+        }
+      },
+      "independent": {
+        "assertions": {},
+        "branches": 0,
+        "candidates": 0,
+        "days": 0,
+        "events": {},
+        "fvg": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "geometry": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "invalidated": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "pullback": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "realignment": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "targets": {},
+        "terminal": {}
+      },
+      "outcome": null,
+      "peers": 2,
+      "shared": 0
+    },
+    "2026-10-19": {
+      "affected": 1,
+      "attempts": 0,
+      "conflicts": [],
+      "diagnostics": {
+        "20261019/LH/M1/1792427580": {
+          "A": "Unavailable",
+          "B1": "Supported",
+          "B15": "Contradicted",
+          "C": "Indeterminate",
+          "D": "Indeterminate",
+          "E": "Bypass",
+          "Episode": "Unavailable",
+          "H4": "Unavailable"
+        }
+      },
+      "independent": {
+        "assertions": {
+          "IFVG": 2,
+          "StructuralChange": 1
+        },
+        "branches": 3,
+        "candidates": 1,
+        "days": 1,
+        "events": {
+          "IFVG": 2,
+          "StructuralChange": 1
+        },
+        "fvg": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "geometry": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "invalidated": {
+          "branches": 3,
+          "candidates": 1,
+          "days": 1
+        },
+        "pullback": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "realignment": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "targets": {
+          "Tracking": 1
+        },
+        "terminal": {
+          "ActiveTargetReached": 2,
+          "TriggerContextInvalidated": 1
+        }
+      },
+      "outcome": null,
+      "peers": 2,
+      "shared": 1
+    },
+    "2026-10-20": {
+      "affected": 1,
+      "attempts": 0,
+      "conflicts": [],
+      "diagnostics": {
+        "20261020/LH/M1/1792516080": {
+          "A": "Indeterminate",
+          "B1": "Indeterminate",
+          "B15": "Indeterminate",
+          "C": "Indeterminate",
+          "D": "Indeterminate",
+          "E": "Bypass",
+          "Episode": "Indeterminate",
+          "H4": "Indeterminate"
+        }
+      },
+      "independent": {
+        "assertions": {
+          "IFVG": 1,
+          "StructuralChange": 1
+        },
+        "branches": 2,
+        "candidates": 1,
+        "days": 1,
+        "events": {
+          "IFVG": 1,
+          "StructuralChange": 1
+        },
+        "fvg": {
+          "branches": 2,
+          "candidates": 1,
+          "days": 1
+        },
+        "geometry": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "invalidated": {
+          "branches": 2,
+          "candidates": 1,
+          "days": 1
+        },
+        "pullback": {
+          "branches": 2,
+          "candidates": 1,
+          "days": 1
+        },
+        "realignment": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "targets": {
+          "TargetReachedBeforeSelection": 1
+        },
+        "terminal": {
+          "ContinuationInverted": 2
+        }
+      },
+      "outcome": null,
+      "peers": 3,
+      "shared": 1
+    },
+    "2026-10-26": {
+      "affected": 2,
+      "attempts": 0,
+      "conflicts": [],
+      "diagnostics": {
+        "20261026/AH/M1/1793035020": {
+          "A": "Unavailable",
+          "B1": "Contradicted",
+          "B15": "Contradicted",
+          "C": "Indeterminate",
+          "D": "Contradicted",
+          "E": "Bypass",
+          "Episode": "Unavailable",
+          "H4": "Unavailable"
+        },
+        "20261026/LH/M1/1793035080": {
+          "A": "Unavailable",
+          "B1": "Contradicted",
+          "B15": "Contradicted",
+          "C": "Indeterminate",
+          "D": "Contradicted",
+          "E": "Bypass",
+          "Episode": "Unavailable",
+          "H4": "Unavailable"
+        }
+      },
+      "independent": {
+        "assertions": {
+          "IFVG": 4
+        },
+        "branches": 4,
+        "candidates": 2,
+        "days": 1,
+        "events": {
+          "IFVG": 4
+        },
+        "fvg": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "geometry": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "invalidated": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "pullback": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "realignment": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "targets": {
+          "TargetReachedBeforeSelection": 2
+        },
+        "terminal": {
+          "WaitingForContinuationFvg": 4
+        }
+      },
+      "outcome": null,
+      "peers": 0,
+      "shared": 0
+    },
+    "2026-10-27": {
+      "affected": 1,
+      "attempts": 0,
+      "conflicts": [],
+      "diagnostics": {
+        "20261027/LH/M1/1793118840": {
+          "A": "Contradicted",
+          "B1": "Indeterminate",
+          "B15": "Contradicted",
+          "C": "Indeterminate",
+          "D": "Indeterminate",
+          "E": "Bypass",
+          "Episode": "Contradicted",
+          "H4": "Contradicted"
+        }
+      },
+      "independent": {
+        "assertions": {
+          "IFVG": 1,
+          "StructuralChange": 1
+        },
+        "branches": 2,
+        "candidates": 1,
+        "days": 1,
+        "events": {
+          "IFVG": 1,
+          "StructuralChange": 1
+        },
+        "fvg": {
+          "branches": 2,
+          "candidates": 1,
+          "days": 1
+        },
+        "geometry": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "invalidated": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "pullback": {
+          "branches": 2,
+          "candidates": 1,
+          "days": 1
+        },
+        "realignment": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "targets": {
+          "TargetReachedBeforeSelection": 1
+        },
+        "terminal": {
+          "TargetNotEstablished": 2
+        }
+      },
+      "outcome": null,
+      "peers": 1,
+      "shared": 1
+    },
+    "2026-10-30": {
+      "affected": 1,
+      "attempts": 0,
+      "conflicts": [],
+      "diagnostics": {
+        "20261030/AL/M1/1793379480": {
+          "A": "Contradicted",
+          "B1": "Indeterminate",
+          "B15": "Indeterminate",
+          "C": "Indeterminate",
+          "D": "Indeterminate",
+          "E": "Bypass",
+          "Episode": "Indeterminate",
+          "H4": "Contradicted"
+        }
+      },
+      "independent": {
+        "assertions": {},
+        "branches": 0,
+        "candidates": 0,
+        "days": 0,
+        "events": {},
+        "fvg": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "geometry": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "invalidated": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "pullback": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "realignment": {
+          "branches": 0,
+          "candidates": 0,
+          "days": 0
+        },
+        "targets": {},
+        "terminal": {}
+      },
+      "outcome": null,
+      "peers": 1,
+      "shared": 0
+    }
+  },
+  "trackingOnly": {
+    "assertions": {
+      "IFVG": 9,
+      "StructuralChange": 9
+    },
+    "branches": 15,
+    "candidates": 6,
+    "days": 6,
+    "events": {
+      "IFVG": 9,
+      "StructuralChange": 6
+    },
+    "fvg": {
+      "branches": 4,
+      "candidates": 2,
+      "days": 2
+    },
+    "geometry": {
+      "branches": 0,
+      "candidates": 0,
+      "days": 0
+    },
+    "invalidated": {
+      "branches": 13,
+      "candidates": 6,
+      "days": 6
+    },
+    "pullback": {
+      "branches": 1,
+      "candidates": 1,
+      "days": 1
+    },
+    "realignment": {
+      "branches": 1,
+      "candidates": 1,
+      "days": 1
+    },
+    "targets": {
+      "Tracking": 6
+    },
+    "terminal": {
+      "ActiveTargetReached": 8,
+      "DocumentaryRealignment": 1,
+      "OppositeTakeObserved": 2,
+      "TriggerContextInvalidated": 3,
+      "WaitingForContinuationFvg": 1
+    }
+  }
+}
