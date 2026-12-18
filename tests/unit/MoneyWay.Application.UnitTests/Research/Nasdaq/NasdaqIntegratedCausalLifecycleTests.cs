@@ -60,7 +60,7 @@ public sealed class NasdaqIntegratedCausalLifecycleTests
         Assert.False(trace.CanonicalAdmissionPermitted);
     }
 
-    private static NasdaqIntegratedPrefix[] SyntheticContinuation()
+    private static NasdaqIntegratedPrefix[] SyntheticContinuation(int confirmation = 23)
     {
         var first = Frame(5, 108);
         NasdaqIntegratedPrefix Next(int minute)
@@ -85,11 +85,13 @@ public sealed class NasdaqIntegratedCausalLifecycleTests
             Add(15, 5, 115, 117, 112, 115);
             Add(20, 1, 115, 116, 112, 113);
             Add(21, 1, 113, 116, 112, 115);
-            Add(22, 1, 115, 118, 114, 117);
-            Add(23, 1, 117, 150, 113, 120);
+            for (var i = 22; i < confirmation - 1; i++) Add(i, 1, 115, 116, 112, 115);
+            for (var i = 20; i + 5 < confirmation; i += 5) Add(i, 5, 115, 116, 112, 115);
+            Add(confirmation - 1, 1, 115, 118, 114, 117);
+            Add(confirmation, 1, 117, 150, 113, 120);
             return frame with { Rows = rows };
         }
-        return [first, Next(15), Next(20), Next(21), Next(22), Next(23), Next(24)];
+        return [first, Next(15), Next(20), Next(21), Next(22), Next(confirmation), Next(confirmation + 1)];
     }
 
     [Fact]
@@ -126,10 +128,7 @@ public sealed class NasdaqIntegratedCausalLifecycleTests
         Assert.Equal("RequiredM1CoverageUnavailable", NasdaqIntegratedDownstream.Run(upstream, "AL", [first, missing], missing.AsOfUtc).Stop);
     }
 
-    [Theory]
-    [InlineData(false, 117, 104, 130)]
-    [InlineData(true, 83, 96, 70)]
-    public void SyntheticEntryFreezesActiveStructureAndIndependentSwing(bool sell, int entry, int stop, int target)
+    private static NasdaqIntegratedPrefix[] SyntheticEntryFrames(bool sell, int confirmation = 23)
     {
         NasdaqObservedCandle Edit(NasdaqObservedCandle row)
         {
@@ -141,7 +140,15 @@ public sealed class NasdaqIntegratedCausalLifecycleTests
                 sell ? 200 - c.Open : c.Open, sell ? 200 - low : high, sell ? 200 - high : low,
                 sell ? 200 - c.Close : c.Close, c.Volume) };
         }
-        var frames = SyntheticContinuation().Select(p => p with { Rows = p.Rows.Select(Edit).ToArray() }).ToArray();
+        return SyntheticContinuation(confirmation).Select(p => p with { Rows = p.Rows.Select(Edit).ToArray() }).ToArray();
+    }
+
+    [Theory]
+    [InlineData(false, 117, 104, 130)]
+    [InlineData(true, 83, 96, 70)]
+    public void SyntheticEntryFreezesActiveStructureAndIndependentSwing(bool sell, int entry, int stop, int target)
+    {
+        var frames = SyntheticEntryFrames(sell);
         var upstream = Run(frames[0]);
         var at = Open.AddMinutes(23);
         NasdaqIntegratedEntryReport Replay(IEnumerable<NasdaqIntegratedPrefix> input, DateTimeOffset cutoff) =>
@@ -168,11 +175,94 @@ public sealed class NasdaqIntegratedCausalLifecycleTests
         var received = Replay([frames[0], late with { AsOfUtc = at.AddSeconds(7) }], at.AddSeconds(7));
         Assert.Equal(at, received.SignalCloseUtc);
         Assert.Equal(at.AddSeconds(7), received.EvidenceAvailableUtc);
+        Assert.Equal("NominalSignalAvailabilityUnverified",
+            NasdaqIntegratedTradeOutcome.Evaluate([received], [], at.AddMinutes(3)).Reason);
         var consumed = frames[5] with { Rows = frames[5].Rows.Select(r =>
             r.EvidenceId == "1/22" ? r with { Candle = new Candle(r.Candle.ProviderId, r.Candle.Symbol,
                 r.Candle.Timeframe, r.Candle.OpenTimeUtc, r.Candle.CloseTimeUtc, r.Candle.Open,
                 sell ? r.Candle.High : target, sell ? target : r.Candle.Low, r.Candle.Close, null) } : r).ToArray() };
         Assert.Equal("StructuralTargetConsumed", Replay([frames[0], consumed], at).State);
+    }
+
+    private static NasdaqIntegratedEntryReport Signal(bool sell, int confirmation = 23)
+    {
+        var frames = SyntheticEntryFrames(sell, confirmation);
+        var at = Open.AddMinutes(confirmation);
+        var result = NasdaqIntegratedEntry.Evaluate(NasdaqIntegratedDownstream.Run(Run(frames[0]),
+            sell ? "AH" : "AL", frames, at), at);
+        Assert.Equal("DocumentaryGeometry", result.State);
+        return result;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DelayedOpenReservesOnceAndResolvesOnlyVisibleEvidence(bool sell)
+    {
+        var entry = Signal(sell);
+        var source = entry.Signal!.Candle;
+        decimal Price(int p) => sell ? 200 - p : p;
+        NasdaqObservedCandle Bar(int i, int high = 120, int low = 115, int open = 118)
+        {
+            var end = Open.AddMinutes(i + 1);
+            return new(new(source.ProviderId, source.Symbol, source.Timeframe, end.AddMinutes(-1), end,
+                Price(open), Price(sell ? low : high), Price(sell ? high : low), Price(118), null), end, $"1/{i}");
+        }
+        var wait = Bar(23, open: 117);
+        var fill = Bar(24);
+        var tp = Bar(25, 130);
+        var sl = Bar(25, low: 104);
+        NasdaqIntegratedOutcomeReport Replay(int minute, params NasdaqObservedCandle[] rows) =>
+            NasdaqIntegratedTradeOutcome.Evaluate([entry], rows, Open.AddMinutes(minute));
+        var pending = Replay(24, wait, fill, tp);
+        Assert.Equal("EntryMinuteUnavailable", pending.Reason);
+        Assert.Null(pending.Outcome!.EntryPrice);
+        Assert.Single(pending.Evidence);
+        var active = Replay(25, wait, fill, sl);
+        Assert.Equal("NoExitBeforeDatasetCutoff", active.Reason);
+        Assert.Null(active.Outcome!.GrossR);
+        Assert.Equal(Price(118), active.Outcome.EntryPrice);
+        Assert.Equal(Open.AddMinutes(24), active.Outcome.EntryUtc);
+        Assert.Equal(Open.AddMinutes(25), active.Outcome.EntryEvidenceCloseUtc);
+        Assert.Equal(JsonSerializer.Serialize(active.Outcome), JsonSerializer.Serialize(Replay(25, wait, fill, tp).Outcome));
+        var win = Replay(26, wait, fill, tp);
+        Assert.Equal(NasdaqResearchTradeStatus.TakeProfit, win.Outcome!.Status);
+        Assert.Equal(12m / 14, win.Outcome.GrossR);
+        Assert.Equal(entry.Geometry!.Stop, win.Outcome.Stop);
+        Assert.Equal(entry.Geometry.Target, win.Outcome.Target);
+        Assert.Equal(entry.ActiveStop!.Id, win.Outcome.StopPivotId);
+        Assert.All(entry.Blockers, b => Assert.Contains(b, win.Blockers));
+        Assert.False(win.EntryAuthorized || win.OperationalSignal || win.CanonicalAdmissionPermitted);
+        var loss = Replay(26, wait, fill, sl);
+        Assert.Equal(NasdaqResearchTradeStatus.StopLoss, loss.Outcome!.Status);
+        Assert.Equal(-1m, loss.Outcome.GrossR);
+        var both = Replay(26, wait, fill, Bar(25, 130, 104));
+        Assert.Equal(NasdaqResearchTradeStatus.Unresolved, both.Outcome!.Status);
+        Assert.Null(both.Outcome.GrossR);
+        var late = tp with { AvailableAtUtc = Open.AddMinutes(27) };
+        Assert.Equal("MissingPostEntryMinute", Replay(26, wait, fill, late).Reason);
+        Assert.Equal(win.Outcome, Replay(27, wait, fill, late, Bar(26, low: 104)).Outcome);
+        Assert.Equal("WaitingEvidenceLate", Replay(26, wait with { AvailableAtUtc = fill.AvailableAtUtc }, fill).Reason);
+        Assert.Equal("WaitingMinuteUnavailable", Replay(26, fill, tp).Reason);
+        Assert.Equal("ActiveTargetReached", Replay(26, Bar(23, 150), fill, tp).Reason);
+        Assert.Equal("TargetTouchedBeforeModeledEntry", Replay(26, Bar(23, 130), fill, tp).Reason);
+        Assert.Equal("StopTouchedBeforeModeledEntry", Replay(26, Bar(23, low: 104), fill, tp).Reason);
+        Assert.Equal("ModeledOpenOutsideBracket", Replay(26, wait, Bar(24, 131, open: 130), tp).Reason);
+        var later = Signal(sell, 28);
+        var repeated = NasdaqIntegratedTradeOutcome.Evaluate([later, entry, entry], [tp, fill, wait], Open.AddMinutes(30));
+        Assert.Equal(win.Outcome, repeated.Outcome);
+        Assert.Equal(win.Reservation.FirstCandidateIds.Single(), repeated.Reservation.FirstCandidateIds.Single());
+    }
+
+    [Fact]
+    public void SimultaneousDirectionsAndExclusiveDelayedOpenAbstain()
+    {
+        var tie = NasdaqIntegratedTradeOutcome.Evaluate([Signal(true), Signal(false)], [], Open.AddMinutes(23));
+        Assert.Equal("SimultaneousSetupCandidates", tie.Reason);
+        Assert.Null(tie.Outcome);
+        var boundary = NasdaqIntegratedTradeOutcome.Evaluate([Signal(false, 179)], [], Open.AddMinutes(180));
+        Assert.Equal("DelayedOpenOutsideEntryWindow", boundary.Reason);
+        Assert.Null(boundary.Outcome);
     }
 
     [Fact]

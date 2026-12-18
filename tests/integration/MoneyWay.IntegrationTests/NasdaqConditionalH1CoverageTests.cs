@@ -290,6 +290,12 @@ public sealed class NasdaqConditionalH1CoverageTests(ITestOutputHelper output)
         var entry = NasdaqIntegratedEntry.Evaluate(NasdaqIntegratedDownstream.Run(upstream, "LH",
             prefixes.Where(p => p.Sequence >= 18580), invalidatedAt), invalidatedAt);
         Assert.Equal("TriggerContextInvalidated", entry.State);
+        var simulation = NasdaqIntegratedTradeOutcome.Evaluate([entry], [], invalidatedAt);
+        Assert.Equal(entry.State, simulation.Reason);
+        Assert.Null(simulation.Reservation.ReservedAtUtc);
+        Assert.Empty(simulation.Reservation.FirstCandidateIds);
+        Assert.Null(simulation.Outcome);
+        Assert.False(simulation.EntryAuthorized);
         Assert.Null(entry.Structure);
         Assert.Null(entry.Geometry);
         Assert.Equal(27075m, branch.Cuts[5].Evidence.Single(e => e.Candle.Timeframe ==
