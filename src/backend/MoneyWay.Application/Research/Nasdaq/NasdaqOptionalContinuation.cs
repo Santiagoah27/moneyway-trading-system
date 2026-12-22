@@ -75,7 +75,10 @@ public static class NasdaqOptionalContinuation
             ? "DocumentaryRealignment" : "RealignmentOrderUnresolved");
     }
 
-    public static ContinuationDecision Follow(IntegratedExperimentLane lane, DateTimeOffset through)
+    public static ContinuationDecision Follow(IntegratedExperimentLane lane, DateTimeOffset through) =>
+        Follow(lane, through, NasdaqTradingWindowAlignment.Closing);
+
+    internal static ContinuationDecision Follow(IntegratedExperimentLane lane, DateTimeOffset through, TimeOnly closing)
     {
         var cuts = new List<NasdaqDownstreamCut>();
         ContinuationDecision End(string reason, NasdaqIntegratedEntryReport? entry = null) =>
@@ -93,7 +96,7 @@ public static class NasdaqOptionalContinuation
         var step = path.Upstream.Steps[^1];
         var day = path.Upstream.Day;
         var anchor = new M1ResearchAnchor(day, start, trigger.Direction,
-            Boundary(day, NasdaqTradingWindowAlignment.Opening), Boundary(day, NasdaqTradingWindowAlignment.Closing));
+            Boundary(day, NasdaqTradingWindowAlignment.Opening), Boundary(day, closing));
         if (path.Source.Crossing == null || path.Source.OriginalAnchor == null ||
             path.Source.Invalidation?.Evidence != null || active.Order != CrossingM5Order.CrossingBeforeConfirmation ||
             !active.Claims.Any(c => c.Id == trigger.Id) ||
@@ -177,10 +180,16 @@ public static class NasdaqOptionalContinuation
 
     // B and C reserve the same first complete geometry. B may veto that slot, never try a later one.
     public static ContinuationSlot Reserve(DateOnly day, IntegratedH4Cut preparation, NasdaqH4PolicyReport report, IntegratedExperimentResult control,
-        ContinuationDecision[] decisions, NasdaqObservedCandle[] rows, DateTimeOffset horizon, bool required)
+        ContinuationDecision[] decisions, NasdaqObservedCandle[] rows, DateTimeOffset horizon, bool required) =>
+        Reserve(day, preparation, report.Cuts.Select(c => c.Gate).ToArray(), control, decisions, rows,
+            horizon, required, NasdaqTradingWindowAlignment.Closing);
+
+    internal static ContinuationSlot Reserve(DateOnly day, IntegratedH4Cut preparation, IntegratedH4Gate[] contexts,
+        IntegratedExperimentResult control, ContinuationDecision[] decisions, NasdaqObservedCandle[] rows,
+        DateTimeOffset horizon, bool required, TimeOnly closing)
     {
         var opening = Boundary(day, NasdaqTradingWindowAlignment.Opening);
-        var end = Boundary(day, NasdaqTradingWindowAlignment.Closing);
+        var end = Boundary(day, closing);
         var entries = decisions.Where(d => d.Entry?.Geometry != null && d.Entry.AsOfUtc <= horizon)
             .Select(d => d.Entry!).ToArray();
         var setups = entries.Select(e => new NasdaqResearchSimulationOutcome(
@@ -197,10 +206,13 @@ public static class NasdaqOptionalContinuation
         if (slot.FirstCandidateIds.Distinct().Count() != 1) return Reject("SimultaneousSetupCandidates");
         if (first.All(e => e.Decision!.Continuation != null))
         {
+            // The frozen supported path has its own 11:30 limit. Guard the earlier boundary before simulation.
+            if (closing < NasdaqTradingWindowAlignment.Closing && at.AddMinutes(1) >= end)
+                return Reject("DelayedOpenOutsideEntryWindow");
             // Only fully supported paths satisfy the frozen convergence identity contract.
             if (first.Length > 1 && first.Any(e => e.Downstream.Branches.Single().MarketEvent.Assertions.Count != 1))
                 return Reject("ConflictingSetupEvidence");
-            var gates = report.Cuts.Select(c => c.Gate).Where(g => keys.Contains(g.Key)).ToArray();
+            var gates = contexts.Where(g => keys.Contains(g.Key)).ToArray();
             var lanes = control.Lanes.Where(l => keys.Contains(l.Key)).Select(l =>
             {
                 var e = first.Single(x => x.Downstream.Source.CandidateId == l.Key);
