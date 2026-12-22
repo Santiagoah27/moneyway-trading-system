@@ -279,7 +279,7 @@ public sealed class NasdaqIntegratedComparisonV3Tests(Xunit.Abstractions.ITestOu
     }
 
     // Reproduce the complete frozen V2 wire format for exact comparison, including null fields.
-    private static JsonElement ProjectArm(IntegratedExperimentResult run, NasdaqIntegratedTrace trace, CandleSeries post)
+    internal static JsonElement ProjectArm(IntegratedExperimentResult run, NasdaqIntegratedTrace trace, CandleSeries post)
     {
         var arm = run.Arm;
         var simulation = run.Simulation;

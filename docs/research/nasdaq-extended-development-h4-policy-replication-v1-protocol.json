@@ -1,0 +1,642 @@
+{
+  "candidate": "EXP-NQ-EXTENDED-DEVELOPMENT-H4-POLICY-REPLICATION-V1",
+  "base": "30cd7d3e1a7e956068cf5f6b5b11506262b822bf",
+  "preselection": "70c0ac2db73b3a25007669033dd1f7f4d7ef6c935eb2de0bfe5ccaebeb1b1590",
+  "acquisition": "cfa65d9421d319adfb073c2b368d86f01245b37fa20ce1639362d15f1869b9f4",
+  "frozen": {
+    "control": "9f73865ef3b936c623de8f6d207417dc462f406a53d5a7d613a05ea0af57b6f2",
+    "frozenProtocol": "7c2cb6a9d9444cd31f323b5c9fc27cedead39cf26d2f708dc1a9ad0ca25b3ac7",
+    "comparison": "Preserve historical +3 nominal Development projection. Coverage sensitivity only at 0, +2 and +3. No outcome selection. 15 H1, 114 M5, 570 M1 strict. Separate H4-specific gaps. Keep all 11 dates.",
+    "policies": "Frozen F at first crossing. A mandatory, B context, C unambiguous Contrary only. Frozen consolidated lifecycle, both session objectives, TP B SL A, first attempt, no reentry.",
+    "metrics": "Full prior funnel, abstentions, category, paired trades and changes, monthly IntegratedEconomics by configuration for original and extension separately, joint descriptive only. Unavailable net or undefined metrics null. Two equal digests and sequential full regression before publication."
+  },
+  "coverageSha256": "567e8d09f59b4fc258c308dfe12a2dbb95f819e141b61522d641de675d516363",
+  "offsets": [
+    0,
+    3,
+    2
+  ],
+  "blocks": [
+    {
+      "datasetId": "development-2026-09-block-1",
+      "rawStart": "2026-09-01T20:00:00+00:00",
+      "rawEnd": "2026-09-08T00:00:00+00:00",
+      "sessions": [
+        "2026-09-03",
+        "2026-09-04",
+        "2026-09-07"
+      ],
+      "packetSha256": "a25b08d0a06aa72959106883a9e46437e79b069c0d73c5eeec8e6ef4de858bd5",
+      "sources": {
+        "H4": {
+          "originalSha256": "6d2e957912b2126cf37fc6af368938ee141131c95912087f8503d818156521be",
+          "metadataSha256": "18809b242e17fdd62285ce6f0c2787cfac63a630a856631d96044df80776ec68"
+        },
+        "H1": {
+          "originalSha256": "c39b1b24216f28f23f549cdfe4e13605b8b79980dcdac6929d22e5cad787613b",
+          "metadataSha256": "41a8c1f64a1154b20e19803975ef15fd40a7f699aca2ce1eb0819d4d373f665c"
+        },
+        "M5": {
+          "originalSha256": "8ae535e0f79e68593f4b1eab4ebdafe228534f73c8ce1ebddd5360427ab80e14",
+          "metadataSha256": "5bb4e05d36b140146565972d7f408a05d4365082af585d02a2ec86b2cab7c6c8"
+        },
+        "M1": {
+          "originalSha256": "0e0a79d7a7b4c920aa644148b83ca6f311238e36b0fab6895cd56a526f368ad5",
+          "metadataSha256": "701aae9291b01eb10300d1266e7bb8414158073a3bd6df9d223624ce02f7243a"
+        }
+      }
+    },
+    {
+      "datasetId": "development-2026-09-block-2",
+      "rawStart": "2026-09-09T20:00:00+00:00",
+      "rawEnd": "2026-09-23T08:00:00+00:00",
+      "sessions": [
+        "2026-09-11",
+        "2026-09-14",
+        "2026-09-15",
+        "2026-09-16",
+        "2026-09-17",
+        "2026-09-18",
+        "2026-09-21",
+        "2026-09-22"
+      ],
+      "packetSha256": "948eb941950ebf3feee51190450d9cf8dca088d9e22f7b97c2e8de6cf9f733bc",
+      "sources": {
+        "H4": {
+          "originalSha256": "e2aa6c8f2b549a09a28bb8602abb0f9481b04d20ae054947781dac1b90ffebbd",
+          "metadataSha256": "f4af7808bf45eb588d44d3748e98882c6ac963d98b9cb861492c64e04c19d119"
+        },
+        "H1": {
+          "originalSha256": "e68b5cbf43fe0d36733fc9a49d4b272f91f701e32828b05633db173396fc7b44",
+          "metadataSha256": "93dc10f7d92c19d866fa500867ca592cda7428e6b3dca5d8ee3dca086195cbbd"
+        },
+        "M5": {
+          "originalSha256": "8b9c5cf0f028665aae1da659611ac1783d56155c5beb2be5bcb19f1b54015e55",
+          "metadataSha256": "f8c6e9754a3af630c569d55c11744a5344f00de1863b5258917db98ba370697c"
+        },
+        "M1": {
+          "originalSha256": "b98f8309e8e622a21009d8ccc1373ce84012f5dfb8298d3de3c4db7d2e10028f",
+          "metadataSha256": "c5cbcb0e0975164668ec88ce6f73971abfe7f7cb0c7cb41d2dd6b2e685ff316d"
+        }
+      }
+    }
+  ],
+  "coverage": [
+    {
+      "day": "2026-09-03",
+      "offset": 0,
+      "missingRawOpenings": {
+        "H4": [],
+        "H1": [
+          1788393600
+        ],
+        "M5": [],
+        "M1": []
+      },
+      "intraday": false,
+      "horizon": "2026-09-04T00:00:00+00:00",
+      "limit": "2026-09-04T05:00:00+00:00"
+    },
+    {
+      "day": "2026-09-03",
+      "offset": 3,
+      "missingRawOpenings": {
+        "H4": [],
+        "H1": [],
+        "M5": [],
+        "M1": []
+      },
+      "intraday": true,
+      "horizon": "2026-09-03T21:00:00+00:00",
+      "limit": "2026-09-04T05:00:00+00:00"
+    },
+    {
+      "day": "2026-09-03",
+      "offset": 2,
+      "missingRawOpenings": {
+        "H4": [],
+        "H1": [
+          1788393600
+        ],
+        "M5": [],
+        "M1": []
+      },
+      "intraday": false,
+      "horizon": "2026-09-03T22:00:00+00:00",
+      "limit": "2026-09-04T05:00:00+00:00"
+    },
+    {
+      "day": "2026-09-04",
+      "offset": 0,
+      "missingRawOpenings": {
+        "H4": [],
+        "H1": [
+          1788480000
+        ],
+        "M5": [],
+        "M1": []
+      },
+      "intraday": false,
+      "horizon": "2026-09-05T00:00:00+00:00",
+      "limit": "2026-09-05T05:00:00+00:00"
+    },
+    {
+      "day": "2026-09-04",
+      "offset": 3,
+      "missingRawOpenings": {
+        "H4": [],
+        "H1": [],
+        "M5": [],
+        "M1": []
+      },
+      "intraday": true,
+      "horizon": "2026-09-04T21:00:00+00:00",
+      "limit": "2026-09-05T05:00:00+00:00"
+    },
+    {
+      "day": "2026-09-04",
+      "offset": 2,
+      "missingRawOpenings": {
+        "H4": [],
+        "H1": [
+          1788480000
+        ],
+        "M5": [],
+        "M1": []
+      },
+      "intraday": false,
+      "horizon": "2026-09-04T22:00:00+00:00",
+      "limit": "2026-09-05T05:00:00+00:00"
+    },
+    {
+      "day": "2026-09-07",
+      "offset": 0,
+      "missingRawOpenings": {
+        "H4": [
+          1788638400,
+          1788652800,
+          1788667200,
+          1788681600,
+          1788696000,
+          1788710400,
+          1788724800
+        ],
+        "H1": [
+          1788732000,
+          1788735600,
+          1788739200
+        ],
+        "M5": [],
+        "M1": []
+      },
+      "intraday": false,
+      "horizon": "2026-09-07T19:59:00+00:00",
+      "limit": "2026-09-08T00:00:00+00:00"
+    },
+    {
+      "day": "2026-09-07",
+      "offset": 3,
+      "missingRawOpenings": {
+        "H4": [
+          1788652800,
+          1788667200,
+          1788681600,
+          1788696000,
+          1788710400,
+          1788724800
+        ],
+        "H1": [],
+        "M5": [],
+        "M1": []
+      },
+      "intraday": true,
+      "horizon": "2026-09-07T16:59:00+00:00",
+      "limit": "2026-09-07T21:00:00+00:00"
+    },
+    {
+      "day": "2026-09-07",
+      "offset": 2,
+      "missingRawOpenings": {
+        "H4": [
+          1788638400,
+          1788652800,
+          1788667200,
+          1788681600,
+          1788696000,
+          1788710400,
+          1788724800
+        ],
+        "H1": [
+          1788739200
+        ],
+        "M5": [],
+        "M1": []
+      },
+      "intraday": false,
+      "horizon": "2026-09-07T17:59:00+00:00",
+      "limit": "2026-09-07T22:00:00+00:00"
+    },
+    {
+      "day": "2026-09-11",
+      "offset": 0,
+      "missingRawOpenings": {
+        "H4": [],
+        "H1": [
+          1789084800
+        ],
+        "M5": [],
+        "M1": []
+      },
+      "intraday": false,
+      "horizon": "2026-09-12T00:00:00+00:00",
+      "limit": "2026-09-12T05:00:00+00:00"
+    },
+    {
+      "day": "2026-09-11",
+      "offset": 3,
+      "missingRawOpenings": {
+        "H4": [],
+        "H1": [],
+        "M5": [],
+        "M1": []
+      },
+      "intraday": true,
+      "horizon": "2026-09-11T21:00:00+00:00",
+      "limit": "2026-09-12T05:00:00+00:00"
+    },
+    {
+      "day": "2026-09-11",
+      "offset": 2,
+      "missingRawOpenings": {
+        "H4": [],
+        "H1": [
+          1789084800
+        ],
+        "M5": [],
+        "M1": []
+      },
+      "intraday": false,
+      "horizon": "2026-09-11T22:00:00+00:00",
+      "limit": "2026-09-12T05:00:00+00:00"
+    },
+    {
+      "day": "2026-09-14",
+      "offset": 0,
+      "missingRawOpenings": {
+        "H4": [
+          1789243200,
+          1789257600,
+          1789272000,
+          1789286400,
+          1789300800,
+          1789315200,
+          1789329600
+        ],
+        "H1": [
+          1789336800,
+          1789340400,
+          1789344000
+        ],
+        "M5": [],
+        "M1": []
+      },
+      "intraday": false,
+      "horizon": "2026-09-15T00:00:00+00:00",
+      "limit": "2026-09-15T05:00:00+00:00"
+    },
+    {
+      "day": "2026-09-14",
+      "offset": 3,
+      "missingRawOpenings": {
+        "H4": [
+          1789257600,
+          1789272000,
+          1789286400,
+          1789300800,
+          1789315200,
+          1789329600
+        ],
+        "H1": [],
+        "M5": [],
+        "M1": []
+      },
+      "intraday": true,
+      "horizon": "2026-09-14T21:00:00+00:00",
+      "limit": "2026-09-15T05:00:00+00:00"
+    },
+    {
+      "day": "2026-09-14",
+      "offset": 2,
+      "missingRawOpenings": {
+        "H4": [
+          1789243200,
+          1789257600,
+          1789272000,
+          1789286400,
+          1789300800,
+          1789315200,
+          1789329600
+        ],
+        "H1": [
+          1789344000
+        ],
+        "M5": [],
+        "M1": []
+      },
+      "intraday": false,
+      "horizon": "2026-09-14T22:00:00+00:00",
+      "limit": "2026-09-15T05:00:00+00:00"
+    },
+    {
+      "day": "2026-09-15",
+      "offset": 0,
+      "missingRawOpenings": {
+        "H4": [
+          1789329600
+        ],
+        "H1": [
+          1789430400
+        ],
+        "M5": [],
+        "M1": []
+      },
+      "intraday": false,
+      "horizon": "2026-09-16T00:00:00+00:00",
+      "limit": "2026-09-16T05:00:00+00:00"
+    },
+    {
+      "day": "2026-09-15",
+      "offset": 3,
+      "missingRawOpenings": {
+        "H4": [],
+        "H1": [],
+        "M5": [],
+        "M1": []
+      },
+      "intraday": true,
+      "horizon": "2026-09-15T21:00:00+00:00",
+      "limit": "2026-09-16T05:00:00+00:00"
+    },
+    {
+      "day": "2026-09-15",
+      "offset": 2,
+      "missingRawOpenings": {
+        "H4": [
+          1789329600
+        ],
+        "H1": [
+          1789430400
+        ],
+        "M5": [],
+        "M1": []
+      },
+      "intraday": false,
+      "horizon": "2026-09-15T22:00:00+00:00",
+      "limit": "2026-09-16T05:00:00+00:00"
+    },
+    {
+      "day": "2026-09-16",
+      "offset": 0,
+      "missingRawOpenings": {
+        "H4": [],
+        "H1": [
+          1789516800
+        ],
+        "M5": [],
+        "M1": []
+      },
+      "intraday": false,
+      "horizon": "2026-09-17T00:00:00+00:00",
+      "limit": "2026-09-17T05:00:00+00:00"
+    },
+    {
+      "day": "2026-09-16",
+      "offset": 3,
+      "missingRawOpenings": {
+        "H4": [],
+        "H1": [],
+        "M5": [],
+        "M1": []
+      },
+      "intraday": true,
+      "horizon": "2026-09-16T21:00:00+00:00",
+      "limit": "2026-09-17T05:00:00+00:00"
+    },
+    {
+      "day": "2026-09-16",
+      "offset": 2,
+      "missingRawOpenings": {
+        "H4": [],
+        "H1": [
+          1789516800
+        ],
+        "M5": [],
+        "M1": []
+      },
+      "intraday": false,
+      "horizon": "2026-09-16T22:00:00+00:00",
+      "limit": "2026-09-17T05:00:00+00:00"
+    },
+    {
+      "day": "2026-09-17",
+      "offset": 0,
+      "missingRawOpenings": {
+        "H4": [],
+        "H1": [
+          1789603200
+        ],
+        "M5": [],
+        "M1": []
+      },
+      "intraday": false,
+      "horizon": "2026-09-18T00:00:00+00:00",
+      "limit": "2026-09-18T05:00:00+00:00"
+    },
+    {
+      "day": "2026-09-17",
+      "offset": 3,
+      "missingRawOpenings": {
+        "H4": [],
+        "H1": [],
+        "M5": [],
+        "M1": []
+      },
+      "intraday": true,
+      "horizon": "2026-09-17T21:00:00+00:00",
+      "limit": "2026-09-18T05:00:00+00:00"
+    },
+    {
+      "day": "2026-09-17",
+      "offset": 2,
+      "missingRawOpenings": {
+        "H4": [],
+        "H1": [
+          1789603200
+        ],
+        "M5": [],
+        "M1": []
+      },
+      "intraday": false,
+      "horizon": "2026-09-17T22:00:00+00:00",
+      "limit": "2026-09-18T05:00:00+00:00"
+    },
+    {
+      "day": "2026-09-18",
+      "offset": 0,
+      "missingRawOpenings": {
+        "H4": [],
+        "H1": [
+          1789689600
+        ],
+        "M5": [],
+        "M1": []
+      },
+      "intraday": false,
+      "horizon": "2026-09-19T00:00:00+00:00",
+      "limit": "2026-09-19T05:00:00+00:00"
+    },
+    {
+      "day": "2026-09-18",
+      "offset": 3,
+      "missingRawOpenings": {
+        "H4": [],
+        "H1": [],
+        "M5": [],
+        "M1": []
+      },
+      "intraday": true,
+      "horizon": "2026-09-18T21:00:00+00:00",
+      "limit": "2026-09-19T05:00:00+00:00"
+    },
+    {
+      "day": "2026-09-18",
+      "offset": 2,
+      "missingRawOpenings": {
+        "H4": [],
+        "H1": [
+          1789689600
+        ],
+        "M5": [],
+        "M1": []
+      },
+      "intraday": false,
+      "horizon": "2026-09-18T22:00:00+00:00",
+      "limit": "2026-09-19T05:00:00+00:00"
+    },
+    {
+      "day": "2026-09-21",
+      "offset": 0,
+      "missingRawOpenings": {
+        "H4": [
+          1789848000,
+          1789862400,
+          1789876800,
+          1789891200,
+          1789905600,
+          1789920000,
+          1789934400
+        ],
+        "H1": [
+          1789941600,
+          1789945200,
+          1789948800
+        ],
+        "M5": [],
+        "M1": []
+      },
+      "intraday": false,
+      "horizon": "2026-09-22T00:00:00+00:00",
+      "limit": "2026-09-22T05:00:00+00:00"
+    },
+    {
+      "day": "2026-09-21",
+      "offset": 3,
+      "missingRawOpenings": {
+        "H4": [
+          1789862400,
+          1789876800,
+          1789891200,
+          1789905600,
+          1789920000,
+          1789934400
+        ],
+        "H1": [],
+        "M5": [],
+        "M1": []
+      },
+      "intraday": true,
+      "horizon": "2026-09-21T21:00:00+00:00",
+      "limit": "2026-09-22T05:00:00+00:00"
+    },
+    {
+      "day": "2026-09-21",
+      "offset": 2,
+      "missingRawOpenings": {
+        "H4": [
+          1789848000,
+          1789862400,
+          1789876800,
+          1789891200,
+          1789905600,
+          1789920000,
+          1789934400
+        ],
+        "H1": [
+          1789948800
+        ],
+        "M5": [],
+        "M1": []
+      },
+      "intraday": false,
+      "horizon": "2026-09-21T22:00:00+00:00",
+      "limit": "2026-09-22T05:00:00+00:00"
+    },
+    {
+      "day": "2026-09-22",
+      "offset": 0,
+      "missingRawOpenings": {
+        "H4": [
+          1789934400
+        ],
+        "H1": [
+          1790035200
+        ],
+        "M5": [],
+        "M1": []
+      },
+      "intraday": false,
+      "horizon": "2026-09-23T00:00:00+00:00",
+      "limit": "2026-09-23T05:00:00+00:00"
+    },
+    {
+      "day": "2026-09-22",
+      "offset": 3,
+      "missingRawOpenings": {
+        "H4": [],
+        "H1": [],
+        "M5": [],
+        "M1": []
+      },
+      "intraday": true,
+      "horizon": "2026-09-22T21:00:00+00:00",
+      "limit": "2026-09-23T05:00:00+00:00"
+    },
+    {
+      "day": "2026-09-22",
+      "offset": 2,
+      "missingRawOpenings": {
+        "H4": [
+          1789934400
+        ],
+        "H1": [
+          1790035200
+        ],
+        "M5": [],
+        "M1": []
+      },
+      "intraday": false,
+      "horizon": "2026-09-22T22:00:00+00:00",
+      "limit": "2026-09-23T05:00:00+00:00"
+    }
+  ]
+}

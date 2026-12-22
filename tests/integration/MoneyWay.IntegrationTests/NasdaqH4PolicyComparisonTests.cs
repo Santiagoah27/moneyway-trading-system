@@ -12,7 +12,7 @@ using static MoneyWay.Worker.NasdaqRetrospectiveDevelopmentCommand;
 
 namespace MoneyWay.IntegrationTests;
 
-public sealed class NasdaqH4PolicyComparisonTests(Xunit.Abstractions.ITestOutputHelper output)
+public sealed partial class NasdaqH4PolicyComparisonTests(Xunit.Abstractions.ITestOutputHelper output)
 {
     private const string Seal = "80b2263394268f2176c929924a365e7b2093c3f46e1e598a41d9d61d09712f38";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
@@ -80,7 +80,8 @@ public sealed class NasdaqH4PolicyComparisonTests(Xunit.Abstractions.ITestOutput
                 Assert.Equal(hash, v2[day].GetProperty("hash").GetString());
                 var runs = new List<object>();
                 NasdaqH4PolicyCut[]? cuts = null;
-                foreach (var (arm, report) in Replay(day, scope, hash, frames, prior))
+                foreach (var (arm, report, _, _) in Replay(day, scope, hash, frames,
+                    prior.GetProperty("horizon").GetDateTimeOffset()))
                 {
                     cuts ??= report.Cuts;
                     Assert.Equal(JsonSerializer.Serialize(cuts, Json), JsonSerializer.Serialize(report.Cuts, Json));
@@ -150,15 +151,7 @@ public sealed class NasdaqH4PolicyComparisonTests(Xunit.Abstractions.ITestOutput
                             Assert.Equal("ConflictingSetupEvidence", result!.Reason);
                         }
                         totals.Add(new(day, arm, run.Policy, run.Contexts, result?.Outcome));
-                        int Count(string name) => retained.Count(r => r.GetProperty(name).ValueKind is not
-                            (JsonValueKind.Null or JsonValueKind.False));
-                        runs.Add(new { arm, run.Policy, paths = lanes.Select(l => new { l.Key, l.Terminal }),
-                            funnel = new { crossings = cuts.Length, retained = lanes.Length, structural = Count("structural"),
-                                confirmed = Count("confirmed"), resolved = Count("resolved"), fvg = Count("fvg"),
-                                pullback = Count("pullback"), aligned = Count("aligned"), geometry = Count("geometry") },
-                            run.FirstOrigins, run.Contexts, group = group?.Status, group?.Reasons, group?.ReservationId,
-                            group?.OpportunityId, decision = Decision(result),
-                            pair = NasdaqIntegratedComparisonV3.Pair(contextual.Result?.Outcome, result?.Outcome) });
+                        runs.Add(Describe(arm, run, contextual, retained, cuts.Length));
                     }
                 }
                 Assert.NotNull(cuts);
@@ -205,11 +198,30 @@ public sealed class NasdaqH4PolicyComparisonTests(Xunit.Abstractions.ITestOutput
         else Assert.Equal(Read(path, digest), text);
     }
 
+    private static object Describe(NasdaqIntegratedArm arm, NasdaqH4PolicyRun run,
+        NasdaqH4PolicyRun contextual, JsonElement[] retained, int crossings)
+    {
+        var lanes = run.Reservation.Control.Lanes;
+        var group = run.Reservation.Group;
+        var result = run.Result;
+        int Count(string name) => retained.Count(r => r.GetProperty(name).ValueKind is not
+            (JsonValueKind.Null or JsonValueKind.False));
+        return new { arm, run.Policy, paths = lanes.Select(l => new { l.Key, l.Terminal }),
+            funnel = new { crossings, retained = lanes.Length, structural = Count("structural"),
+                confirmed = Count("confirmed"), resolved = Count("resolved"), fvg = Count("fvg"),
+                pullback = Count("pullback"), aligned = Count("aligned"), geometry = Count("geometry") },
+            run.FirstOrigins, run.Contexts, group = group?.Status, group?.Reasons, group?.ReservationId,
+            group?.OpportunityId, decision = Decision(result),
+            pair = NasdaqIntegratedComparisonV3.Pair(contextual.Result?.Outcome, result?.Outcome) };
+    }
+
     private static object Decision(NasdaqIntegratedOutcomeReport? result) =>
         new { result?.Reservation, result?.Reason, result?.Outcome };
 
-    private static IEnumerable<(NasdaqIntegratedArm Arm, NasdaqH4PolicyReport Report)>
-        Replay(DateOnly day, NasdaqRetrospectiveScope scope, string hash, Dictionary<string, CandleSeries> frames, JsonElement baseline)
+    private static IEnumerable<(NasdaqIntegratedArm Arm, NasdaqH4PolicyReport Report,
+        NasdaqIntegratedTrace Trace, CandleSeries Post)>
+        Replay(DateOnly day, NasdaqRetrospectiveScope scope, string hash, Dictionary<string, CandleSeries> frames, DateTimeOffset horizon,
+            bool verifyFuture = false)
     {
         var prep = NasdaqRetrospectiveScope.Preparation(day);
         var end = prep.AddMinutes(210);
@@ -240,7 +252,6 @@ public sealed class NasdaqH4PolicyComparisonTests(Xunit.Abstractions.ITestOutput
         var complete = request.H1.Candles.Count == 15 && request.M1.Candles.Count == 570 &&
             request.M5.Candles.Count == 114 && trace.Steps.Count == 209 && trace.Stop == "ExclusiveWindowEnd";
         Assert.True(complete, $"{day}: {trace.Stop}");
-        var horizon = baseline.GetProperty("horizon").GetDateTimeOffset();
         var observations = post.Candles.Concat(request.M5.Candles).Select(c =>
             new NasdaqObservedCandle(c, c.CloseTimeUtc, $"{c.Timeframe}/{c.OpenTimeUtc:O}")).ToArray();
         if (day == new DateOnly(2026, 10, 29))
@@ -252,7 +263,7 @@ public sealed class NasdaqH4PolicyComparisonTests(Xunit.Abstractions.ITestOutput
         foreach (var arm in new[] { NasdaqIntegratedArm.B, NasdaqIntegratedArm.C })
         {
             var report = NasdaqH4PolicyComparison.Run(scope.DatasetId, arm, trace, prefixes, observations, horizon, hash);
-            if (day == new DateOnly(2026, 10, 29))
+            if (verifyFuture || day == new DateOnly(2026, 10, 29))
             {
                 // Later exit observations cannot change a gate or the identity frozen at reservation.
                 var shortened = NasdaqH4PolicyComparison.Run(scope.DatasetId, arm, trace, prefixes,
@@ -260,8 +271,18 @@ public sealed class NasdaqH4PolicyComparisonTests(Xunit.Abstractions.ITestOutput
                 Assert.Equal(JsonSerializer.Serialize(report.Cuts, Json), JsonSerializer.Serialize(shortened.Cuts, Json));
                 Assert.Equal(report.Runs.Select(r => r.Reservation.Group?.ReservationId),
                     shortened.Runs.Select(r => r.Reservation.Group?.ReservationId));
+                if (verifyFuture)
+                {
+                    foreach (var (full, prefix) in report.Runs.Zip(shortened.Runs))
+                    {
+                        Assert.Equal(full.FirstOrigins, prefix.FirstOrigins);
+                        Assert.Equal(full.Result?.Reservation.ReservedAtUtc, prefix.Result?.Reservation.ReservedAtUtc);
+                        Assert.Equal(full.Reservation.Control.Lanes.Select(l => (l.Key, l.Terminal)),
+                            prefix.Reservation.Control.Lanes.Select(l => (l.Key, l.Terminal)));
+                    }
+                }
             }
-            yield return (arm, report);
+            yield return (arm, report, trace, post);
         }
     }
 }
