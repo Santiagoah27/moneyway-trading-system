@@ -1,0 +1,73 @@
+{
+  "schema": "moneyway.nasdaq-v4-independent-economics.approval.v1",
+  "status": "PreparedOnly_IndependentPopulationUnqualified",
+  "engineCommit": "c14992da34632a594dca32c670cfa56d4301b939",
+  "engineTree": "6f9d7d8e2b5cb27c4a80de388ad618f326016bab",
+  "candidate": "EXP-NQ-INTEGRATED-V4-CAUSAL-LIFECYCLE-V1",
+  "primary": "AuditedWindow",
+  "contrast": "Research",
+  "objectives": [
+    "A",
+    "B"
+  ],
+  "populationProposal": {
+    "id": "H-RETRO-04",
+    "source": "OANDA_Global-Demo-1/US100",
+    "timeframes": [
+      "H4",
+      "H1",
+      "M5",
+      "M1"
+    ],
+    "selection": "All Monday to Friday in America/Bogota, 2022 through 2025 inclusive",
+    "dateCount": 1043,
+    "isoDatesLfSha256": "809b928ec1297d0cd1e11a426fbed50ba2918ed833708bd1f605e134e5ce7d3e",
+    "nativeStartInclusive": "2021-12-27T00:00:00",
+    "nativeEndExclusive": "2026-01-01T08:00:00",
+    "custodian": null,
+    "qualification": null,
+    "qualifiedPopulationSeal": null,
+    "authorization": null
+  },
+  "scope": "Review of frozen protocol and offline runner only. No acquisition, disclosure, independent data access or execution rights.",
+  "requiredBeforeIndependentOpening": [
+    "Independent custody and scoped qualification approval",
+    "External exposure and warm-up review",
+    "Source, chronology, coverage and sample feasibility qualification",
+    "Owner-approved isolated authorization and tested separate reader",
+    "Reviewed inventory and signed one-use population release"
+  ],
+  "verification": {
+    "sdk": "10.0.302",
+    "developmentSessions": 75,
+    "pairedSlots": 300,
+    "unitFocused": 34,
+    "integrationFocused": 8,
+    "regressionPassed": 5055,
+    "regressionFailed": 0,
+    "regressionSkipped": 17
+  },
+  "verdict": {
+    "ProtocolReady": true,
+    "RunnerValidated": true,
+    "IndependentEvaluationAuthorized": false,
+    "IndependentEvaluationExecuted": false,
+    "EconomicEvidenceSufficient": false,
+    "CounterfactualEdgeObserved": null,
+    "NetProfitabilitySupported": false,
+    "StrategicEligibilityEstablished": false,
+    "OperationalPromotionAuthorized": false
+  },
+  "hashEncoding": "SHA-256 on UTF-8 LF, no BOM",
+  "files": {
+    "docs/research/nasdaq-integrated-v4-independent-economics-v1-protocol.md": "78df178f3d61a4cfa294eff8e013f4b3d751341c63b10880f6272bdb21431fd2",
+    "docs/research/nasdaq-integrated-v4-independent-economics-v1-configuration.json": "8ba14f5d7275270bf2be11330adfc10baaf678c386f9c287eac1fe35f8d43db1",
+    "docs/decisions/0033-propose-isolated-nasdaq-independent-evaluation.md": "82453c8edb235410f7b9a6252d4add21098ea14c2d4773dff3a746a47a691e91",
+    "src/backend/MoneyWay.Application/Research/Nasdaq/NasdaqV4Economics.cs": "84d570b780d74ab48323a8352cdb86843af41799abf7443dcdb3feb0ed4556e5",
+    "src/backend/MoneyWay.Worker/NasdaqV4EconomicRunner.cs": "89ec15fcccc6c721e9cdb5886879394bdd62974b17a6ebd1335ec2df12d2df86",
+    "tests/unit/MoneyWay.Application.UnitTests/Research/Nasdaq/NasdaqV4EconomicsTests.cs": "1ae008c0a02de385ca279a5147955a0d657837ee03c122685efc6b68b67639c2",
+    "tests/integration/MoneyWay.IntegrationTests/NasdaqV4EconomicRunnerTests.cs": "5e400f468a332537a22b40c2a869bb9b77424388d91da8b921315ddd44621a93",
+    "docs/research/nasdaq-integrated-v4-independent-economics-v1-development.json": "81dc4517871a9326316cf72fce74e4b83dc289d4bf7108de19cbc558c61d04d2",
+    "docs/research/nasdaq-integrated-v4-independent-economics-v1.md": "8834b6fe24a2a8546622d5134cce3192ed32b5e6e4ffcf3ebef98c82087894b8"
+  }
+}

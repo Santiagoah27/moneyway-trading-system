@@ -1,0 +1,244 @@
+{
+  "id": "EXP-NQ-V4-INDEPENDENT-ECONOMICS-V1",
+  "engine": "c14992da34632a594dca32c670cfa56d4301b939",
+  "artifacts": {
+    "docs/research/nasdaq-integrated-v4-independent-economics-v1-protocol.md": "78df178f3d61a4cfa294eff8e013f4b3d751341c63b10880f6272bdb21431fd2",
+    "docs/decisions/0033-propose-isolated-nasdaq-independent-evaluation.md": "82453c8edb235410f7b9a6252d4add21098ea14c2d4773dff3a746a47a691e91",
+    "src/backend/MoneyWay.Application/Research/Nasdaq/NasdaqIntegratedV4.cs": "e2bffe26386cf42defffa00c559c0ccf435f4e5ba9b7b1b591250f74481adcc4",
+    "src/backend/MoneyWay.Application/Research/Nasdaq/NasdaqOptionalContinuation.cs": "2ff2ad4ffac7cc1c6bed5a31f1a77093c6d63381c0e49a12adce14a78f457d90",
+    "docs/research/nasdaq-integrated-v4-causal-lifecycle-v1-protocol.md": "f158f6a70a52699c7c334670d562594966ce95596bc7aa154d7bd032af255c22",
+    "docs/research/nasdaq-integrated-v4-causal-lifecycle-v1.ndjson": "4382b622288a20f8ba59ab307a25898796ed929aaa56953d055b3e6619546eac",
+    "src/backend/MoneyWay.Worker/NasdaqRetrospectiveAuthorizations.json": "6f88f5e13ff32b4b646e26e14c6fef26f98562665095a0054fe6388d24552567",
+    "docs/research/nasdaq-integrated-development-v1.json": "80b2263394268f2176c929924a365e7b2093c3f46e1e598a41d9d61d09712f38",
+    "docs/research/nasdaq-extended-development-h4-policy-replication-v1-protocol.json": "a3b184df68dabd6094ffd30ed6854b3531223e8f3b2bc6aeb756e75f597308ee"
+  },
+  "primary": "AuditedWindow",
+  "contrast": "Research",
+  "objectives": [
+    "A",
+    "B"
+  ],
+  "clock": "NominalPlusThree",
+  "access": "DevelopmentOnly",
+  "pending": {
+    "id": "H-RETRO-04",
+    "authorized": false,
+    "independence": "Unverified",
+    "rawStart": "2021-12-27T00:00:00Z",
+    "rawEnd": "2026-01-01T08:00:00Z",
+    "weekdays": 1043,
+    "datesSha256": "809b928ec1297d0cd1e11a426fbed50ba2918ed833708bd1f605e134e5ce7d3e"
+  },
+  "development": [
+    {
+      "datasetId": "development-2026-07",
+      "rawStart": "2026-07-01T08:00:00Z",
+      "rawEnd": "2026-08-01T00:00:00Z",
+      "sessions": [
+        "2026-07-03",
+        "2026-07-06",
+        "2026-07-07",
+        "2026-07-08",
+        "2026-07-09",
+        "2026-07-10",
+        "2026-07-13",
+        "2026-07-14",
+        "2026-07-15",
+        "2026-07-16",
+        "2026-07-17",
+        "2026-07-20",
+        "2026-07-21",
+        "2026-07-22",
+        "2026-07-23",
+        "2026-07-24",
+        "2026-07-27",
+        "2026-07-28",
+        "2026-07-29",
+        "2026-07-30",
+        "2026-07-31"
+      ],
+      "packetSha256": "1dbe9031fbb500957ed6b6e213be5f66f0f2159096ebdad81d855490a5ce9811",
+      "sources": {
+        "H4": {
+          "originalSha256": "fd5864aa1ce15ddfa2ae79f05ba72fc505d9220d11c781924479be515bf74946",
+          "metadataSha256": "d13decbc3393aa02e0ab17775be16027874adb39147f3d624ee66c538f09d531"
+        },
+        "H1": {
+          "originalSha256": "dd686e4744698642fa51767a9313a3c9c9cb42401d0ec1770edf86da1e2f5c58",
+          "metadataSha256": "4bdb8746f242a4608deee2d777e4b94058a318fda2ea5b8cc1660bdba3b5a5a2"
+        },
+        "M5": {
+          "originalSha256": "44aa56ea2e229348f43bbabc812115a3a26744ef89c3266a86a64e3aa68f51f2",
+          "metadataSha256": "2068776ee1b68f232fcfdf2bb51d88e58674478b3c14932d8607a0ea39641a04"
+        },
+        "M1": {
+          "originalSha256": "3a996f2d0113104b460063a5421c294a946ae0962c2f8b102fd5577eee698d59",
+          "metadataSha256": "e0c5fad80675eadb202d05ff775b8e5ae8ef9ef54e0c3a98c644e2398e3e9188"
+        }
+      },
+      "path": "nasdaq-retrospective-development-202607-202608-v1/2026-07/authorized-retrospective-packet-v1.json"
+    },
+    {
+      "datasetId": "development-2026-08",
+      "rawStart": "2026-07-29T00:00:00Z",
+      "rawEnd": "2026-09-01T00:00:00Z",
+      "sessions": [
+        "2026-08-03",
+        "2026-08-04",
+        "2026-08-05",
+        "2026-08-06",
+        "2026-08-07",
+        "2026-08-10",
+        "2026-08-11",
+        "2026-08-12",
+        "2026-08-13",
+        "2026-08-14",
+        "2026-08-17",
+        "2026-08-18",
+        "2026-08-19",
+        "2026-08-20",
+        "2026-08-21",
+        "2026-08-24",
+        "2026-08-25",
+        "2026-08-26",
+        "2026-08-27",
+        "2026-08-28",
+        "2026-08-31"
+      ],
+      "packetSha256": "f74feac2cc7e02c0d5cfd627c77dde7dab99cfc3ad54894d40e3f104d09f59c1",
+      "sources": {
+        "H4": {
+          "originalSha256": "98cdbf9b1070edbaa39351b4e95046c78fb2a5d09ef65875f83c87d0a1b3b124",
+          "metadataSha256": "a28362c518f462f6f34c09dbbefa0bca1912fc9a157b5a61eb70a4029d4c24d6"
+        },
+        "H1": {
+          "originalSha256": "0e4cc31fa00fcd6bcb02898431ff96c1de621f7b9589c261c68760214ed875ec",
+          "metadataSha256": "1d5a7b2b550f99fbd0d27d1e1c0ac90338a1b785c136de5c1bb1ee0fa189a5b8"
+        },
+        "M5": {
+          "originalSha256": "e24989c812781d5a02f92c7e7f21d3b5b8e69baab3b800d134b08e1dbcba551e",
+          "metadataSha256": "e487fbba062c30a33b875d3f2328e6b95d5948711d753177e8e5b573fdcb4aa6"
+        },
+        "M1": {
+          "originalSha256": "8ee562a4cfd46458562eb07087b3b4f1f1c6bd10aac4df5b65fbdb756fb451e8",
+          "metadataSha256": "d11a039f42fc3440ace15b4e7ecff8c4708411b3dfa7f642b7b39fd0c5f9e84e"
+        }
+      },
+      "path": "nasdaq-retrospective-development-202607-202608-v1/2026-08/authorized-retrospective-packet-v1.json"
+    },
+    {
+      "datasetId": "development-2026-09-block-1",
+      "rawStart": "2026-09-01T20:00:00+00:00",
+      "rawEnd": "2026-09-08T00:00:00+00:00",
+      "sessions": [
+        "2026-09-03",
+        "2026-09-04",
+        "2026-09-07"
+      ],
+      "packetSha256": "a25b08d0a06aa72959106883a9e46437e79b069c0d73c5eeec8e6ef4de858bd5",
+      "sources": {
+        "H4": {
+          "originalSha256": "6d2e957912b2126cf37fc6af368938ee141131c95912087f8503d818156521be",
+          "metadataSha256": "18809b242e17fdd62285ce6f0c2787cfac63a630a856631d96044df80776ec68"
+        },
+        "H1": {
+          "originalSha256": "c39b1b24216f28f23f549cdfe4e13605b8b79980dcdac6929d22e5cad787613b",
+          "metadataSha256": "41a8c1f64a1154b20e19803975ef15fd40a7f699aca2ce1eb0819d4d373f665c"
+        },
+        "M5": {
+          "originalSha256": "8ae535e0f79e68593f4b1eab4ebdafe228534f73c8ce1ebddd5360427ab80e14",
+          "metadataSha256": "5bb4e05d36b140146565972d7f408a05d4365082af585d02a2ec86b2cab7c6c8"
+        },
+        "M1": {
+          "originalSha256": "0e0a79d7a7b4c920aa644148b83ca6f311238e36b0fab6895cd56a526f368ad5",
+          "metadataSha256": "701aae9291b01eb10300d1266e7bb8414158073a3bd6df9d223624ce02f7243a"
+        }
+      },
+      "path": "nasdaq-extended-development-h4-policy-replication-v1/block-1/authorized-retrospective-packet-v1.json"
+    },
+    {
+      "datasetId": "development-2026-09-block-2",
+      "rawStart": "2026-09-09T20:00:00+00:00",
+      "rawEnd": "2026-09-23T08:00:00+00:00",
+      "sessions": [
+        "2026-09-11",
+        "2026-09-14",
+        "2026-09-15",
+        "2026-09-16",
+        "2026-09-17",
+        "2026-09-18",
+        "2026-09-21",
+        "2026-09-22"
+      ],
+      "packetSha256": "948eb941950ebf3feee51190450d9cf8dca088d9e22f7b97c2e8de6cf9f733bc",
+      "sources": {
+        "H4": {
+          "originalSha256": "e2aa6c8f2b549a09a28bb8602abb0f9481b04d20ae054947781dac1b90ffebbd",
+          "metadataSha256": "f4af7808bf45eb588d44d3748e98882c6ac963d98b9cb861492c64e04c19d119"
+        },
+        "H1": {
+          "originalSha256": "e68b5cbf43fe0d36733fc9a49d4b272f91f701e32828b05633db173396fc7b44",
+          "metadataSha256": "93dc10f7d92c19d866fa500867ca592cda7428e6b3dca5d8ee3dca086195cbbd"
+        },
+        "M5": {
+          "originalSha256": "8b9c5cf0f028665aae1da659611ac1783d56155c5beb2be5bcb19f1b54015e55",
+          "metadataSha256": "f8c6e9754a3af630c569d55c11744a5344f00de1863b5258917db98ba370697c"
+        },
+        "M1": {
+          "originalSha256": "b98f8309e8e622a21009d8ccc1373ce84012f5dfb8298d3de3c4db7d2e10028f",
+          "metadataSha256": "c5cbcb0e0975164668ec88ce6f73971abfe7f7cb0c7cb41d2dd6b2e685ff316d"
+        }
+      },
+      "path": "nasdaq-extended-development-h4-policy-replication-v1/block-2/authorized-retrospective-packet-v1.json"
+    },
+    {
+      "datasetId": "october-development-202610",
+      "rawStart": "2026-09-24T00:00:00Z",
+      "rawEnd": "2026-10-31T00:00:00Z",
+      "sessions": [
+        "2026-10-01",
+        "2026-10-02",
+        "2026-10-05",
+        "2026-10-06",
+        "2026-10-07",
+        "2026-10-08",
+        "2026-10-09",
+        "2026-10-12",
+        "2026-10-13",
+        "2026-10-14",
+        "2026-10-15",
+        "2026-10-16",
+        "2026-10-19",
+        "2026-10-20",
+        "2026-10-21",
+        "2026-10-22",
+        "2026-10-23",
+        "2026-10-26",
+        "2026-10-27",
+        "2026-10-28",
+        "2026-10-29",
+        "2026-10-30"
+      ],
+      "packetSha256": "6b1bd98440f1a7237905230b2cbafdcfcdc01ff3cb5d29321bc91cba7b24f34b",
+      "sources": {
+        "H4": {
+          "originalSha256": "3beab5d722c3b2c9f9b14840323b840f7bcf63566a428acf39da3ad396e55b46",
+          "metadataSha256": "4ba114946d0177c856333a5c8ca558381a8f1996b97b7da0127f966c393a9a7a"
+        },
+        "H1": {
+          "originalSha256": "983c0741853547bb80d928a6c4511e08cc89fb76f6b85ff2848d2a3c4f6212ad",
+          "metadataSha256": "28225c3d0fd65668188e0d998f78f07b6ca7d81dde0fd529144cacbac1b9da74"
+        },
+        "M5": {
+          "originalSha256": "fa39e3d64e0a5700c67eb530dd4f1f1734facd67f56f3d548f757f30265d5edf",
+          "metadataSha256": "0ff1cd50f5a2e825c5459218367367f66c56b8326aeb7d669b3f1a7a9b6d8ce6"
+        },
+        "M1": {
+          "originalSha256": "2bb23bb156f7476df2c642ffd9bb0e4e42c3aeb426bcad1aa763eb848b5d81f9",
+          "metadataSha256": "1a61046d369d32565e7df166d29225052f156787f10056809e823621fde0ef8d"
+        }
+      },
+      "path": "nasdaq-retrospective-development-202610-v1/retrospective-packet-v1.json"
+    }
+  ]
+}
