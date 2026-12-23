@@ -1,0 +1,203 @@
+{
+  "schema": "MoneyWay.Nasdaq.IntegratedV5.CustodialAcquisitionRequest.1",
+  "status": "UnsignedScopeOnly",
+  "purpose": "QualificationAndQuarantinedRatesOnly",
+  "dateBogota": "2026-12-23",
+  "basis": {
+    "commit": "1111e1b59cf386af25edc302fcc2b1d03438e271",
+    "tree": "f9d9c29e9fd3bd3cffc5ec4d7dac39ae9a8a8f06",
+    "backend": "7b8519e91e3a560b9bfb329b8e13d1c1cc27b299",
+    "v4Commit": "c14992da34632a594dca32c670cfa56d4301b939",
+    "candidate": "EXP-NQ-INTEGRATED-V5-CAUSAL-LIFECYCLE",
+    "freezeSha256": "6cc2744dad2a32a007ed7b37d15d2ba893b939dd9c47e6eab0da71dac6faad77",
+    "status": "candidate",
+    "humanValidationRequired": true,
+    "authority": "ADR 0033 proposed, no independent access granted"
+  },
+  "protocol": {
+    "sha256": "50ae82962e65d557ffdd35abb8ea7a2cf85d8fed626d06a6973fa5e08856c85d",
+    "ratified": false,
+    "configuration": "All 24 V5 + 4 V4 identities in freeze. No arm selection.",
+    "primary": "[08:30,11:00) America/Bogota",
+    "contrast": "[08:30,11:30) America/Bogota",
+    "X": "Integrated V4 objective B",
+    "A": "V5 session B / SC B1 / P1T1 / SL-A / TP-A",
+    "B": "V5 session B / SC B1 / P1T1 / SL-A / TP-B",
+    "oneSidedFamily": [
+      "A-X",
+      "B-X",
+      "B-A",
+      "A",
+      "B"
+    ],
+    "planningOnly": true,
+    "governance": "No promotion margin or deployment approved"
+  },
+  "scope": {
+    "id": "H-RETRO-04",
+    "server": "OANDA_Global-Demo-1",
+    "accountClass": "MT5 Demo",
+    "symbol": "US100",
+    "frames": [
+      "H4",
+      "H1",
+      "M5",
+      "M1"
+    ],
+    "nativeHalfOpen": [
+      "2021-12-27T00:00:00",
+      "2026-01-01T08:00:00"
+    ],
+    "dates": 1043,
+    "datesSha256": "809b928ec1297d0cd1e11a426fbed50ba2918ed833708bd1f605e134e5ce7d3e",
+    "inventorySha256": "036cfcdfcb5ae277545a4c2dacdaedf324235bbd8ef8f52d84455589fdff70d0",
+    "rawBlocks": [
+      [
+        "2021-12-27T00:00:00",
+        "2023-01-01T00:00:00",
+        260
+      ],
+      [
+        "2023-01-01T00:00:00",
+        "2024-01-01T00:00:00",
+        260
+      ],
+      [
+        "2024-01-01T00:00:00",
+        "2025-01-01T00:00:00",
+        262
+      ],
+      [
+        "2025-01-01T00:00:00",
+        "2026-01-01T08:00:00",
+        261
+      ]
+    ],
+    "warmup": "H4 continuous from native start (>=40h required scope), H1 15h before 08:00 Bogota, M5/M1 from 02:00",
+    "resolution": "11:30 to first discontinuity, packet end or 00:00 next day in America/Bogota, whichever comes first",
+    "zone": "America/Bogota",
+    "timeAuthenticationRequired": true,
+    "priorExposure": "No overlap in registered local scope. External review pending, all dates blocked.",
+    "method": "Verify signed scope and exposure first. Check endpoints in isolation. Only signed years, chronological monthly copy_rates_range per frame, inclusive end minus one second. No ticks or trading.",
+    "developmentReferenceOnly": "3240c3ac2e1830ec2da325c1a311a19de3fdb7b2d5715b49ad0a6e8a4da29b07",
+    "allowedDisclosure": [
+      "identity",
+      "provenance",
+      "permissions",
+      "accessAudit",
+      "requestedAndActualSpans",
+      "coverage",
+      "calendar",
+      "synchronization",
+      "duplicates",
+      "gaps",
+      "exclusions",
+      "temporalBasis",
+      "integrity",
+      "logicalAndAllocatedBytes"
+    ],
+    "forbidden": [
+      "strategyOutputs",
+      "prices",
+      "charts",
+      "conditionalCounts",
+      "execution",
+      "tradingCredentials",
+      "Validation",
+      "HeldOut",
+      "DevelopmentAccessToOriginals",
+      "operationalChanges",
+      "tickDownload",
+      "thirdPartyTransfer"
+    ]
+  },
+  "limits": {
+    "initialFreeGiB": 16,
+    "initialAvailableRamMiB": 3584,
+    "initialCommitHeadroomGiB": 6.5,
+    "stopBelow": {
+      "freeGiB": 10,
+      "availableRamMiB": 3072,
+      "commitHeadroomGiB": 6
+    },
+    "maxAdditionalPrivateMiB": 512,
+    "annualRawMiB": 128,
+    "annualDerivedMiB": 128,
+    "cacheTotalGiB": 2,
+    "physicalBudgetGiB": 6
+  },
+  "detachedOwnerAuthorizationRequired": {
+    "signExactRequestSha256": true,
+    "independentCustodian": null,
+    "exclusiveLocalDestination": null,
+    "aclAndRoleSeparationEvidence": null,
+    "externalExposureAudit": null,
+    "approvedExporterVersionAndSha256": null,
+    "approvedAnnualBlocks": null,
+    "metadataOnlyDisclosureAcceptance": null,
+    "protocolDecision": null,
+    "signatures": null,
+    "unspecifiedMeansDenied": true
+  },
+  "populationSeal": null,
+  "coverageSeal": null,
+  "authenticatedClock": null,
+  "custodyLog": null,
+  "readerPermit": null,
+  "costEvidence": null,
+  "netR": null,
+  "oneUseEvaluationRelease": null,
+  "verification": {
+    "inputs": "Development75 + synthetic only",
+    "matchedRows": 2100,
+    "contrasts": 9,
+    "developmentSha256": "bbf4c9aec3bc5bb8751929f926cc6b807302b3ac659abc80fc4a321a388f9a98",
+    "runnerSourceSha256": "a549e1ad2106aff4748d411ecbc4247efd025f49292a83839a0521ebd3f04912",
+    "economicsSourceSha256": "b51a6c712682de0842256270e0642eec87fb48e28fd5ca618beecb4227902ae9",
+    "validationRecordSha256": "3428eb0c7f84e883ef16efa783810280fc5bb93d5457b77593d3597c75e4be22",
+    "localDebugNet10DllSha256": {
+      "MoneyWay.Application": "51558cc3ca712405339ea16f48a03d5410811d063bd8ed478c7c1d30d55116b9",
+      "MoneyWay.Worker": "6f2e9cba889bd8348f38f48a522294cceef23ad996b7485f7aab8dee46c51d58",
+      "MoneyWay.IntegrationTests": "24c9b94720732a5c2a5a09fd1cb2d83d65ce1afb84e48f97c811aca9538604ea",
+      "MoneyWay.Application.UnitTests": "def317ec467e337f72249d925ea407aa74cb41019e2ddcb90fede0d7369b8311"
+    },
+    "notAReaderOrDeploymentSeal": true
+  },
+  "authorization": {
+    "acquisition": false,
+    "independentReader": false,
+    "independentEvaluation": false,
+    "independentEvaluationExecuted": false,
+    "independentProfitabilityEstablished": false,
+    "operationalSignal": false,
+    "canonicalAdmission": false,
+    "brokerExecution": false,
+    "demo11": false
+  },
+  "hashConvention": "Git files SHA-256 UTF-8 LF without BOM. Local DLLs and raw originals exact bytes. Detached request digest over this file including final LF.",
+  "files": {
+    "docs/decisions/0033-propose-isolated-nasdaq-independent-evaluation.md": "82453c8edb235410f7b9a6252d4add21098ea14c2d4773dff3a746a47a691e91",
+    "docs/research/nasdaq-integrated-v4-independent-economics-v1-configuration.json": "8ba14f5d7275270bf2be11330adfc10baaf678c386f9c287eac1fe35f8d43db1",
+    "docs/research/nasdaq-integrated-v4-independent-economics-v1-approval.json": "00dc149aac2dc5f30a2c9dae4f5a1a3ab6ae8b84ec89a27d1f22f130120f63dd",
+    "docs/research/nasdaq-independent-historical-dataset-qualification-v1.md": "e9ea026dee72d6ee1c6804705032248cbb2cf116aca4683e9ae088e916953417",
+    "docs/research/nasdaq-demo-execution-costs-v1.md": "4ba953604f4d214d9807751d4c67f2804ab7c7d3daf26f92ef23d9a45d53925c",
+    "docs/research/nasdaq-integrated-v5-causal-lifecycle-v1-freeze.json": "6cc2744dad2a32a007ed7b37d15d2ba893b939dd9c47e6eab0da71dac6faad77",
+    "src/backend/MoneyWay.Application/Research/Statistics/QuantitativeBlockBootstrap.cs": "44671572758c365de71a8ef23896b04301e917558b99471d7b42bcc44c6c036b",
+    "src/backend/MoneyWay.Application/Research/Statistics/QuantitativeInference.cs": "1e0370220e26a87f13b8d05230a44a7a6b37c349a8758d23a5cd67af3965939b",
+    "src/backend/MoneyWay.Application/Research/Statistics/QuantitativeSessionMetrics.cs": "692e007bd2d09e1f8ad66f4f7d7f076cd22463807cae991ffd5b03be4868ba41",
+    "src/backend/MoneyWay.Worker/NasdaqRetrospectiveAuthorization.cs": "d5eb53700ccfb8d2d03bee0e67145d361aa67fbb8bce1bba634675f2129d059d",
+    "src/backend/MoneyWay.Worker/NasdaqRetrospectiveDevelopmentCommand.cs": "5cb52fff4d9ca0622bd2a37f2a759bcdfe0a2c88d83cb87db00de78ce05282b4",
+    "src/backend/MoneyWay.Worker/NasdaqEvidenceSources.cs": "6d3869cfbb4e98c57c4ecd9e9c39dbb8adcf7b5ab8482bea0e55b6e71206ec63",
+    "src/backend/MoneyWay.Worker/NasdaqV4EconomicRunner.cs": "89ec15fcccc6c721e9cdb5886879394bdd62974b17a6ebd1335ec2df12d2df86",
+    "src/backend/MoneyWay.Application/Research/Nasdaq/NasdaqDemoExecutionCosts.cs": "b153a607cc5dc2435a574a024842100736b67ff399f823a79f11ee4f08000d49",
+    "docs/research/nasdaq-integrated-v5-independent-economics-v1-protocol.md": "50ae82962e65d557ffdd35abb8ea7a2cf85d8fed626d06a6973fa5e08856c85d",
+    "docs/research/nasdaq-integrated-v5-independent-economics-v1-inventory.json": "036cfcdfcb5ae277545a4c2dacdaedf324235bbd8ef8f52d84455589fdff70d0",
+    "src/backend/MoneyWay.Application/Research/Nasdaq/NasdaqV5Economics.cs": "b51a6c712682de0842256270e0642eec87fb48e28fd5ca618beecb4227902ae9",
+    "src/backend/MoneyWay.Worker/NasdaqV5EconomicRunner.cs": "a549e1ad2106aff4748d411ecbc4247efd025f49292a83839a0521ebd3f04912",
+    "tests/unit/MoneyWay.Application.UnitTests/Research/Nasdaq/NasdaqV5EconomicsTests.cs": "0d49a77f20587d47368b4d6003163c168579a8e7d9f19893af2c76b6fc29cbcf",
+    "tests/integration/MoneyWay.IntegrationTests/NasdaqV5EconomicRunnerTests.cs": "eb89bb548422464e5d12f144d7e4cdc1d6efe0677bffc538edfa3d8b732d30ed",
+    "docs/research/nasdaq-integrated-v5-independent-economics-v1-development.json": "bbf4c9aec3bc5bb8751929f926cc6b807302b3ac659abc80fc4a321a388f9a98",
+    "docs/research/nasdaq-integrated-v5-independent-economics-v1-qualification.md": "33f6a3ae61013b5a6f7f46efc81d7147b04b5ec848ec2dd175125b918c3f3633",
+    "docs/research/nasdaq-integrated-v5-independent-economics-v1.md": "3428eb0c7f84e883ef16efa783810280fc5bb93d5457b77593d3597c75e4be22"
+  }
+}
