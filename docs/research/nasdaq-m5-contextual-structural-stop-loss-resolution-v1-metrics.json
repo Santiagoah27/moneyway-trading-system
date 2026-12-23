@@ -1,0 +1,8000 @@
+{
+  "stopSeal": "5ae69535a8894677c13fbd184547add15f870b1adfd72384ef88cbd8bd1430b8",
+  "v4Result": "4382b622288a20f8ba59ab307a25898796ed929aaa56953d055b3e6619546eac",
+  "scTrace": "2c73a9da9dcc0579ddd43074b2a5c3578b35b1ffd3aa3583e6f95772dbdc7943",
+  "digest": "59b9d263a276752898c1d46a948f62654ca3e84ac0c9fd1ed8ca8bb6f4202bb8",
+  "summaries": [
+    {
+      "window": "Research",
+      "objective": "A",
+      "arm": "A",
+      "policy": "Control",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "pending": {
+        "associations": 5,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "reservations": 7,
+      "preserved": 4,
+      "removed": 0,
+      "added": 0,
+      "meanRisk": 56.45,
+      "meanReward": 25.45,
+      "meanRatio": 0.4947576672058950641610053897,
+      "economics": {
+        "sessions": 75,
+        "trades": 4,
+        "resolved": 4,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0533333333333333333333333333,
+        "winRate": 1,
+        "grossR": 1.9790306688235802566440215589,
+        "meanR": 0.4947576672058950641610053897,
+        "medianR": 0.4213807202753586361431310494,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0263870755843144034219202875,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "A",
+      "arm": "A",
+      "policy": "B1",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "pending": {
+        "associations": 5,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "reservations": 7,
+      "preserved": 4,
+      "removed": 0,
+      "added": 0,
+      "meanRisk": 56.45,
+      "meanReward": 25.45,
+      "meanRatio": 0.4947576672058950641610053897,
+      "economics": {
+        "sessions": 75,
+        "trades": 4,
+        "resolved": 4,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0533333333333333333333333333,
+        "winRate": 1,
+        "grossR": 1.9790306688235802566440215589,
+        "meanR": 0.4947576672058950641610053897,
+        "medianR": 0.4213807202753586361431310494,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0263870755843144034219202875,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "A",
+      "arm": "A",
+      "policy": "B2",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "pending": {
+        "associations": 5,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "reservations": 7,
+      "preserved": 4,
+      "removed": 0,
+      "added": 0,
+      "meanRisk": 56.45,
+      "meanReward": 25.45,
+      "meanRatio": 0.4947576672058950641610053897,
+      "economics": {
+        "sessions": 75,
+        "trades": 4,
+        "resolved": 4,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0533333333333333333333333333,
+        "winRate": 1,
+        "grossR": 1.9790306688235802566440215589,
+        "meanR": 0.4947576672058950641610053897,
+        "medianR": 0.4213807202753586361431310494,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0263870755843144034219202875,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "A",
+      "arm": "B1x1",
+      "policy": "Control",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "pending": {
+        "associations": 5,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "reservations": 7,
+      "preserved": 4,
+      "removed": 0,
+      "added": 0,
+      "meanRisk": 56.45,
+      "meanReward": 25.45,
+      "meanRatio": 0.4947576672058950641610053897,
+      "economics": {
+        "sessions": 75,
+        "trades": 4,
+        "resolved": 4,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0533333333333333333333333333,
+        "winRate": 1,
+        "grossR": 1.9790306688235802566440215589,
+        "meanR": 0.4947576672058950641610053897,
+        "medianR": 0.4213807202753586361431310494,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0263870755843144034219202875,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "A",
+      "arm": "B1x1",
+      "policy": "B1",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "pending": {
+        "associations": 5,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "reservations": 7,
+      "preserved": 4,
+      "removed": 0,
+      "added": 0,
+      "meanRisk": 56.45,
+      "meanReward": 25.45,
+      "meanRatio": 0.4947576672058950641610053897,
+      "economics": {
+        "sessions": 75,
+        "trades": 4,
+        "resolved": 4,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0533333333333333333333333333,
+        "winRate": 1,
+        "grossR": 1.9790306688235802566440215589,
+        "meanR": 0.4947576672058950641610053897,
+        "medianR": 0.4213807202753586361431310494,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0263870755843144034219202875,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "A",
+      "arm": "B1x1",
+      "policy": "B2",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "pending": {
+        "associations": 5,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "reservations": 7,
+      "preserved": 4,
+      "removed": 0,
+      "added": 0,
+      "meanRisk": 56.45,
+      "meanReward": 25.45,
+      "meanRatio": 0.4947576672058950641610053897,
+      "economics": {
+        "sessions": 75,
+        "trades": 4,
+        "resolved": 4,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0533333333333333333333333333,
+        "winRate": 1,
+        "grossR": 1.9790306688235802566440215589,
+        "meanR": 0.4947576672058950641610053897,
+        "medianR": 0.4213807202753586361431310494,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0263870755843144034219202875,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "A",
+      "arm": "B2x2",
+      "policy": "Control",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 1,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "survivingRecovery": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "pending": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 4,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 1,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 1,
+        "ifvg": 2
+      },
+      "reservations": 3,
+      "preserved": 1,
+      "removed": 3,
+      "added": 0,
+      "meanRisk": 67.6,
+      "meanReward": 24.0,
+      "meanRatio": 0.3550295857988165680473372781,
+      "economics": {
+        "sessions": 75,
+        "trades": 1,
+        "resolved": 1,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0133333333333333333333333333,
+        "winRate": 1,
+        "grossR": 0.3550295857988165680473372781,
+        "meanR": 0.3550295857988165680473372781,
+        "medianR": 0.3550295857988165680473372781,
+        "meanWin": 0.3550295857988165680473372781,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.004733727810650887573964497,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "A",
+      "arm": "B2x2",
+      "policy": "B1",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 1,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "survivingRecovery": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "pending": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 4,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 1,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 1,
+        "ifvg": 2
+      },
+      "reservations": 3,
+      "preserved": 1,
+      "removed": 3,
+      "added": 0,
+      "meanRisk": 67.6,
+      "meanReward": 24.0,
+      "meanRatio": 0.3550295857988165680473372781,
+      "economics": {
+        "sessions": 75,
+        "trades": 1,
+        "resolved": 1,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0133333333333333333333333333,
+        "winRate": 1,
+        "grossR": 0.3550295857988165680473372781,
+        "meanR": 0.3550295857988165680473372781,
+        "medianR": 0.3550295857988165680473372781,
+        "meanWin": 0.3550295857988165680473372781,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.004733727810650887573964497,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "A",
+      "arm": "B2x2",
+      "policy": "B2",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 1,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "survivingRecovery": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "pending": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 4,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 1,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 1,
+        "ifvg": 2
+      },
+      "reservations": 3,
+      "preserved": 1,
+      "removed": 3,
+      "added": 0,
+      "meanRisk": 67.6,
+      "meanReward": 24.0,
+      "meanRatio": 0.3550295857988165680473372781,
+      "economics": {
+        "sessions": 75,
+        "trades": 1,
+        "resolved": 1,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0133333333333333333333333333,
+        "winRate": 1,
+        "grossR": 0.3550295857988165680473372781,
+        "meanR": 0.3550295857988165680473372781,
+        "medianR": 0.3550295857988165680473372781,
+        "meanWin": 0.3550295857988165680473372781,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.004733727810650887573964497,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "A",
+      "arm": "B3x3",
+      "policy": "Control",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 2,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "recovered": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "survivingRecovery": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 20,
+        "events": 14,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 6
+      },
+      "pending": {
+        "associations": 9,
+        "events": 7,
+        "sessions": 7,
+        "sc": 4,
+        "ifvg": 3
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 2,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "surviving": {
+        "associations": 2,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "reservations": 2,
+      "preserved": 1,
+      "removed": 3,
+      "added": 0,
+      "meanRisk": 67.6,
+      "meanReward": 24.0,
+      "meanRatio": 0.3550295857988165680473372781,
+      "economics": {
+        "sessions": 75,
+        "trades": 1,
+        "resolved": 1,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0133333333333333333333333333,
+        "winRate": 1,
+        "grossR": 0.3550295857988165680473372781,
+        "meanR": 0.3550295857988165680473372781,
+        "medianR": 0.3550295857988165680473372781,
+        "meanWin": 0.3550295857988165680473372781,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.004733727810650887573964497,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "A",
+      "arm": "B3x3",
+      "policy": "B1",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 2,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "recovered": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "survivingRecovery": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 20,
+        "events": 14,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 6
+      },
+      "pending": {
+        "associations": 9,
+        "events": 7,
+        "sessions": 7,
+        "sc": 4,
+        "ifvg": 3
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 2,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "surviving": {
+        "associations": 2,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "reservations": 2,
+      "preserved": 1,
+      "removed": 3,
+      "added": 0,
+      "meanRisk": 67.6,
+      "meanReward": 24.0,
+      "meanRatio": 0.3550295857988165680473372781,
+      "economics": {
+        "sessions": 75,
+        "trades": 1,
+        "resolved": 1,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0133333333333333333333333333,
+        "winRate": 1,
+        "grossR": 0.3550295857988165680473372781,
+        "meanR": 0.3550295857988165680473372781,
+        "medianR": 0.3550295857988165680473372781,
+        "meanWin": 0.3550295857988165680473372781,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.004733727810650887573964497,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "A",
+      "arm": "B3x3",
+      "policy": "B2",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 2,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "recovered": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "survivingRecovery": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 20,
+        "events": 14,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 6
+      },
+      "pending": {
+        "associations": 9,
+        "events": 7,
+        "sessions": 7,
+        "sc": 4,
+        "ifvg": 3
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 2,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "surviving": {
+        "associations": 2,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "reservations": 2,
+      "preserved": 1,
+      "removed": 3,
+      "added": 0,
+      "meanRisk": 67.6,
+      "meanReward": 24.0,
+      "meanRatio": 0.3550295857988165680473372781,
+      "economics": {
+        "sessions": 75,
+        "trades": 1,
+        "resolved": 1,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0133333333333333333333333333,
+        "winRate": 1,
+        "grossR": 0.3550295857988165680473372781,
+        "meanR": 0.3550295857988165680473372781,
+        "medianR": 0.3550295857988165680473372781,
+        "meanWin": 0.3550295857988165680473372781,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.004733727810650887573964497,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "A",
+      "arm": "C",
+      "policy": "Control",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 5,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 5,
+        "events": 4,
+        "sessions": 4,
+        "sc": 1,
+        "ifvg": 3
+      },
+      "pending": {
+        "associations": 5,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "surviving": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "reservations": 3,
+      "preserved": 2,
+      "removed": 2,
+      "added": 0,
+      "meanRisk": 43.85,
+      "meanReward": 22.85,
+      "meanRatio": 0.5853205234781369498610550317,
+      "economics": {
+        "sessions": 75,
+        "trades": 2,
+        "resolved": 2,
+        "incomplete": 0,
+        "wins": 2,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0266666666666666666666666667,
+        "winRate": 1,
+        "grossR": 1.1706410469562738997221100634,
+        "meanR": 0.5853205234781369498610550317,
+        "medianR": 0.5853205234781369498610550317,
+        "meanWin": 0.5853205234781369498610550317,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0156085472927503186629614675,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "A",
+      "arm": "C",
+      "policy": "B1",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 5,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 5,
+        "events": 4,
+        "sessions": 4,
+        "sc": 1,
+        "ifvg": 3
+      },
+      "pending": {
+        "associations": 5,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "surviving": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "reservations": 3,
+      "preserved": 2,
+      "removed": 2,
+      "added": 0,
+      "meanRisk": 43.85,
+      "meanReward": 22.85,
+      "meanRatio": 0.5853205234781369498610550317,
+      "economics": {
+        "sessions": 75,
+        "trades": 2,
+        "resolved": 2,
+        "incomplete": 0,
+        "wins": 2,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0266666666666666666666666667,
+        "winRate": 1,
+        "grossR": 1.1706410469562738997221100634,
+        "meanR": 0.5853205234781369498610550317,
+        "medianR": 0.5853205234781369498610550317,
+        "meanWin": 0.5853205234781369498610550317,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0156085472927503186629614675,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "A",
+      "arm": "C",
+      "policy": "B2",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 5,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 5,
+        "events": 4,
+        "sessions": 4,
+        "sc": 1,
+        "ifvg": 3
+      },
+      "pending": {
+        "associations": 5,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "surviving": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "reservations": 3,
+      "preserved": 2,
+      "removed": 2,
+      "added": 0,
+      "meanRisk": 43.85,
+      "meanReward": 22.85,
+      "meanRatio": 0.5853205234781369498610550317,
+      "economics": {
+        "sessions": 75,
+        "trades": 2,
+        "resolved": 2,
+        "incomplete": 0,
+        "wins": 2,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0266666666666666666666666667,
+        "winRate": 1,
+        "grossR": 1.1706410469562738997221100634,
+        "meanR": 0.5853205234781369498610550317,
+        "medianR": 0.5853205234781369498610550317,
+        "meanWin": 0.5853205234781369498610550317,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0156085472927503186629614675,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "A",
+      "arm": "D",
+      "policy": "Control",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 4,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "invalidated": {
+        "associations": 9,
+        "events": 7,
+        "sessions": 7,
+        "sc": 4,
+        "ifvg": 3
+      },
+      "pending": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "surviving": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "reservations": 0,
+      "preserved": 0,
+      "removed": 4,
+      "added": 0,
+      "meanRisk": null,
+      "meanReward": null,
+      "meanRatio": null,
+      "economics": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "A",
+      "arm": "D",
+      "policy": "B1",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 4,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "invalidated": {
+        "associations": 9,
+        "events": 7,
+        "sessions": 7,
+        "sc": 4,
+        "ifvg": 3
+      },
+      "pending": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "surviving": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "reservations": 0,
+      "preserved": 0,
+      "removed": 4,
+      "added": 0,
+      "meanRisk": null,
+      "meanReward": null,
+      "meanRatio": null,
+      "economics": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "A",
+      "arm": "D",
+      "policy": "B2",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 4,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "invalidated": {
+        "associations": 9,
+        "events": 7,
+        "sessions": 7,
+        "sc": 4,
+        "ifvg": 3
+      },
+      "pending": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "surviving": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "reservations": 0,
+      "preserved": 0,
+      "removed": 4,
+      "added": 0,
+      "meanRisk": null,
+      "meanReward": null,
+      "meanRatio": null,
+      "economics": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "B",
+      "arm": "A",
+      "policy": "Control",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "pending": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 4,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "reservations": 8,
+      "preserved": 5,
+      "removed": 0,
+      "added": 0,
+      "meanRisk": 55.78,
+      "meanReward": 38.04,
+      "meanRatio": 0.7287628192637744317431169295,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 0.8,
+        "grossR": 0.9790306688235802566440215589,
+        "meanR": 0.1958061337647160513288043118,
+        "medianR": 0.4030354131534569983136593592,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": -1,
+        "profitFactor": 1.9790306688235802566440215589,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": 0.0130537422509810700885869541,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "B",
+      "arm": "A",
+      "policy": "B1",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "pending": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 4,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "reservations": 8,
+      "preserved": 5,
+      "removed": 0,
+      "added": 0,
+      "meanRisk": 55.78,
+      "meanReward": 38.04,
+      "meanRatio": 0.7287628192637744317431169295,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 0.8,
+        "grossR": 0.9790306688235802566440215589,
+        "meanR": 0.1958061337647160513288043118,
+        "medianR": 0.4030354131534569983136593592,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": -1,
+        "profitFactor": 1.9790306688235802566440215589,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": 0.0130537422509810700885869541,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "B",
+      "arm": "A",
+      "policy": "B2",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "pending": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 4,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "reservations": 8,
+      "preserved": 5,
+      "removed": 0,
+      "added": 0,
+      "meanRisk": 55.78,
+      "meanReward": 38.04,
+      "meanRatio": 0.7287628192637744317431169295,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 0.8,
+        "grossR": 0.9790306688235802566440215589,
+        "meanR": 0.1958061337647160513288043118,
+        "medianR": 0.4030354131534569983136593592,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": -1,
+        "profitFactor": 1.9790306688235802566440215589,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": 0.0130537422509810700885869541,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "B",
+      "arm": "B1x1",
+      "policy": "Control",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "pending": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 4,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "reservations": 8,
+      "preserved": 5,
+      "removed": 0,
+      "added": 0,
+      "meanRisk": 55.78,
+      "meanReward": 38.04,
+      "meanRatio": 0.7287628192637744317431169295,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 0.8,
+        "grossR": 0.9790306688235802566440215589,
+        "meanR": 0.1958061337647160513288043118,
+        "medianR": 0.4030354131534569983136593592,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": -1,
+        "profitFactor": 1.9790306688235802566440215589,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": 0.0130537422509810700885869541,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "B",
+      "arm": "B1x1",
+      "policy": "B1",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "pending": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 4,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "reservations": 8,
+      "preserved": 5,
+      "removed": 0,
+      "added": 0,
+      "meanRisk": 55.78,
+      "meanReward": 38.04,
+      "meanRatio": 0.7287628192637744317431169295,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 0.8,
+        "grossR": 0.9790306688235802566440215589,
+        "meanR": 0.1958061337647160513288043118,
+        "medianR": 0.4030354131534569983136593592,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": -1,
+        "profitFactor": 1.9790306688235802566440215589,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": 0.0130537422509810700885869541,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "B",
+      "arm": "B1x1",
+      "policy": "B2",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "pending": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 4,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "reservations": 8,
+      "preserved": 5,
+      "removed": 0,
+      "added": 0,
+      "meanRisk": 55.78,
+      "meanReward": 38.04,
+      "meanRatio": 0.7287628192637744317431169295,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 0.8,
+        "grossR": 0.9790306688235802566440215589,
+        "meanR": 0.1958061337647160513288043118,
+        "medianR": 0.4030354131534569983136593592,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": -1,
+        "profitFactor": 1.9790306688235802566440215589,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": 0.0130537422509810700885869541,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "B",
+      "arm": "B2x2",
+      "policy": "Control",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 5,
+        "events": 4,
+        "sessions": 4,
+        "sc": 2,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "survivingRecovery": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "pending": {
+        "associations": 8,
+        "events": 6,
+        "sessions": 6,
+        "sc": 5,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 5,
+        "events": 4,
+        "sessions": 4,
+        "sc": 2,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 5,
+        "events": 4,
+        "sessions": 4,
+        "sc": 2,
+        "ifvg": 2
+      },
+      "reservations": 4,
+      "preserved": 2,
+      "removed": 3,
+      "added": 0,
+      "meanRisk": 60.35,
+      "meanReward": 56.2,
+      "meanRatio": 1.0099065066470542350594501833,
+      "economics": {
+        "sessions": 75,
+        "trades": 2,
+        "resolved": 2,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0266666666666666666666666667,
+        "winRate": 0.5,
+        "grossR": -0.6449704142011834319526627219,
+        "meanR": -0.322485207100591715976331361,
+        "medianR": -0.322485207100591715976331361,
+        "meanWin": 0.3550295857988165680473372781,
+        "meanLoss": -1,
+        "profitFactor": 0.3550295857988165680473372781,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": -0.0085996055226824457593688363,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "B",
+      "arm": "B2x2",
+      "policy": "B1",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 5,
+        "events": 4,
+        "sessions": 4,
+        "sc": 2,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "survivingRecovery": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "pending": {
+        "associations": 8,
+        "events": 6,
+        "sessions": 6,
+        "sc": 5,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 5,
+        "events": 4,
+        "sessions": 4,
+        "sc": 2,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 5,
+        "events": 4,
+        "sessions": 4,
+        "sc": 2,
+        "ifvg": 2
+      },
+      "reservations": 4,
+      "preserved": 2,
+      "removed": 3,
+      "added": 0,
+      "meanRisk": 60.35,
+      "meanReward": 56.2,
+      "meanRatio": 1.0099065066470542350594501833,
+      "economics": {
+        "sessions": 75,
+        "trades": 2,
+        "resolved": 2,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0266666666666666666666666667,
+        "winRate": 0.5,
+        "grossR": -0.6449704142011834319526627219,
+        "meanR": -0.322485207100591715976331361,
+        "medianR": -0.322485207100591715976331361,
+        "meanWin": 0.3550295857988165680473372781,
+        "meanLoss": -1,
+        "profitFactor": 0.3550295857988165680473372781,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": -0.0085996055226824457593688363,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "B",
+      "arm": "B2x2",
+      "policy": "B2",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 5,
+        "events": 4,
+        "sessions": 4,
+        "sc": 2,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "survivingRecovery": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "pending": {
+        "associations": 8,
+        "events": 6,
+        "sessions": 6,
+        "sc": 5,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 5,
+        "events": 4,
+        "sessions": 4,
+        "sc": 2,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 5,
+        "events": 4,
+        "sessions": 4,
+        "sc": 2,
+        "ifvg": 2
+      },
+      "reservations": 4,
+      "preserved": 2,
+      "removed": 3,
+      "added": 0,
+      "meanRisk": 60.35,
+      "meanReward": 56.2,
+      "meanRatio": 1.0099065066470542350594501833,
+      "economics": {
+        "sessions": 75,
+        "trades": 2,
+        "resolved": 2,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0266666666666666666666666667,
+        "winRate": 0.5,
+        "grossR": -0.6449704142011834319526627219,
+        "meanR": -0.322485207100591715976331361,
+        "medianR": -0.322485207100591715976331361,
+        "meanWin": 0.3550295857988165680473372781,
+        "meanLoss": -1,
+        "profitFactor": 0.3550295857988165680473372781,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": -0.0085996055226824457593688363,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "B",
+      "arm": "B3x3",
+      "policy": "Control",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 3,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "recovered": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "survivingRecovery": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 29,
+        "events": 21,
+        "sessions": 20,
+        "sc": 12,
+        "ifvg": 9
+      },
+      "pending": {
+        "associations": 16,
+        "events": 13,
+        "sessions": 13,
+        "sc": 7,
+        "ifvg": 6
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 3,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "surviving": {
+        "associations": 3,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "reservations": 3,
+      "preserved": 2,
+      "removed": 3,
+      "added": 0,
+      "meanRisk": 60.35,
+      "meanReward": 56.2,
+      "meanRatio": 1.0099065066470542350594501833,
+      "economics": {
+        "sessions": 75,
+        "trades": 2,
+        "resolved": 2,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0266666666666666666666666667,
+        "winRate": 0.5,
+        "grossR": -0.6449704142011834319526627219,
+        "meanR": -0.322485207100591715976331361,
+        "medianR": -0.322485207100591715976331361,
+        "meanWin": 0.3550295857988165680473372781,
+        "meanLoss": -1,
+        "profitFactor": 0.3550295857988165680473372781,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": -0.0085996055226824457593688363,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "B",
+      "arm": "B3x3",
+      "policy": "B1",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 3,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "recovered": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "survivingRecovery": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 29,
+        "events": 21,
+        "sessions": 20,
+        "sc": 12,
+        "ifvg": 9
+      },
+      "pending": {
+        "associations": 16,
+        "events": 13,
+        "sessions": 13,
+        "sc": 7,
+        "ifvg": 6
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 3,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "surviving": {
+        "associations": 3,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "reservations": 3,
+      "preserved": 2,
+      "removed": 3,
+      "added": 0,
+      "meanRisk": 60.35,
+      "meanReward": 56.2,
+      "meanRatio": 1.0099065066470542350594501833,
+      "economics": {
+        "sessions": 75,
+        "trades": 2,
+        "resolved": 2,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0266666666666666666666666667,
+        "winRate": 0.5,
+        "grossR": -0.6449704142011834319526627219,
+        "meanR": -0.322485207100591715976331361,
+        "medianR": -0.322485207100591715976331361,
+        "meanWin": 0.3550295857988165680473372781,
+        "meanLoss": -1,
+        "profitFactor": 0.3550295857988165680473372781,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": -0.0085996055226824457593688363,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "B",
+      "arm": "B3x3",
+      "policy": "B2",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 3,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "recovered": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "survivingRecovery": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 29,
+        "events": 21,
+        "sessions": 20,
+        "sc": 12,
+        "ifvg": 9
+      },
+      "pending": {
+        "associations": 16,
+        "events": 13,
+        "sessions": 13,
+        "sc": 7,
+        "ifvg": 6
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 3,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "surviving": {
+        "associations": 3,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "reservations": 3,
+      "preserved": 2,
+      "removed": 3,
+      "added": 0,
+      "meanRisk": 60.35,
+      "meanReward": 56.2,
+      "meanRatio": 1.0099065066470542350594501833,
+      "economics": {
+        "sessions": 75,
+        "trades": 2,
+        "resolved": 2,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0266666666666666666666666667,
+        "winRate": 0.5,
+        "grossR": -0.6449704142011834319526627219,
+        "meanR": -0.322485207100591715976331361,
+        "medianR": -0.322485207100591715976331361,
+        "meanWin": 0.3550295857988165680473372781,
+        "meanLoss": -1,
+        "profitFactor": 0.3550295857988165680473372781,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": -0.0085996055226824457593688363,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "B",
+      "arm": "C",
+      "policy": "Control",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 13,
+        "events": 10,
+        "sessions": 10,
+        "sc": 8,
+        "ifvg": 2
+      },
+      "invalidated": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 1,
+        "ifvg": 4
+      },
+      "pending": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 4,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "surviving": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "reservations": 3,
+      "preserved": 2,
+      "removed": 3,
+      "added": 0,
+      "meanRisk": 43.85,
+      "meanReward": 22.85,
+      "meanRatio": 0.5853205234781369498610550317,
+      "economics": {
+        "sessions": 75,
+        "trades": 2,
+        "resolved": 2,
+        "incomplete": 0,
+        "wins": 2,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0266666666666666666666666667,
+        "winRate": 1,
+        "grossR": 1.1706410469562738997221100634,
+        "meanR": 0.5853205234781369498610550317,
+        "medianR": 0.5853205234781369498610550317,
+        "meanWin": 0.5853205234781369498610550317,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0156085472927503186629614675,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "B",
+      "arm": "C",
+      "policy": "B1",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 13,
+        "events": 10,
+        "sessions": 10,
+        "sc": 8,
+        "ifvg": 2
+      },
+      "invalidated": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 1,
+        "ifvg": 4
+      },
+      "pending": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 4,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "surviving": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "reservations": 3,
+      "preserved": 2,
+      "removed": 3,
+      "added": 0,
+      "meanRisk": 43.85,
+      "meanReward": 22.85,
+      "meanRatio": 0.5853205234781369498610550317,
+      "economics": {
+        "sessions": 75,
+        "trades": 2,
+        "resolved": 2,
+        "incomplete": 0,
+        "wins": 2,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0266666666666666666666666667,
+        "winRate": 1,
+        "grossR": 1.1706410469562738997221100634,
+        "meanR": 0.5853205234781369498610550317,
+        "medianR": 0.5853205234781369498610550317,
+        "meanWin": 0.5853205234781369498610550317,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0156085472927503186629614675,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "B",
+      "arm": "C",
+      "policy": "B2",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 13,
+        "events": 10,
+        "sessions": 10,
+        "sc": 8,
+        "ifvg": 2
+      },
+      "invalidated": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 1,
+        "ifvg": 4
+      },
+      "pending": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 4,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "surviving": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "reservations": 3,
+      "preserved": 2,
+      "removed": 3,
+      "added": 0,
+      "meanRisk": 43.85,
+      "meanReward": 22.85,
+      "meanRatio": 0.5853205234781369498610550317,
+      "economics": {
+        "sessions": 75,
+        "trades": 2,
+        "resolved": 2,
+        "incomplete": 0,
+        "wins": 2,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0266666666666666666666666667,
+        "winRate": 1,
+        "grossR": 1.1706410469562738997221100634,
+        "meanR": 0.5853205234781369498610550317,
+        "medianR": 0.5853205234781369498610550317,
+        "meanWin": 0.5853205234781369498610550317,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0156085472927503186629614675,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "B",
+      "arm": "D",
+      "policy": "Control",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 4,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "invalidated": {
+        "associations": 11,
+        "events": 9,
+        "sessions": 9,
+        "sc": 5,
+        "ifvg": 4
+      },
+      "pending": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "surviving": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "reservations": 0,
+      "preserved": 0,
+      "removed": 5,
+      "added": 0,
+      "meanRisk": null,
+      "meanReward": null,
+      "meanRatio": null,
+      "economics": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "B",
+      "arm": "D",
+      "policy": "B1",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 4,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "invalidated": {
+        "associations": 11,
+        "events": 9,
+        "sessions": 9,
+        "sc": 5,
+        "ifvg": 4
+      },
+      "pending": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "surviving": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "reservations": 0,
+      "preserved": 0,
+      "removed": 5,
+      "added": 0,
+      "meanRisk": null,
+      "meanReward": null,
+      "meanRatio": null,
+      "economics": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "B",
+      "arm": "D",
+      "policy": "B2",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 4,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "invalidated": {
+        "associations": 11,
+        "events": 9,
+        "sessions": 9,
+        "sc": 5,
+        "ifvg": 4
+      },
+      "pending": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "surviving": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "reservations": 0,
+      "preserved": 0,
+      "removed": 5,
+      "added": 0,
+      "meanRisk": null,
+      "meanReward": null,
+      "meanRatio": null,
+      "economics": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "A",
+      "arm": "A",
+      "policy": "Control",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "pending": {
+        "associations": 5,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "reservations": 7,
+      "preserved": 4,
+      "removed": 0,
+      "added": 0,
+      "meanRisk": 56.45,
+      "meanReward": 25.45,
+      "meanRatio": 0.4947576672058950641610053897,
+      "economics": {
+        "sessions": 75,
+        "trades": 4,
+        "resolved": 4,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0533333333333333333333333333,
+        "winRate": 1,
+        "grossR": 1.9790306688235802566440215589,
+        "meanR": 0.4947576672058950641610053897,
+        "medianR": 0.4213807202753586361431310494,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0263870755843144034219202875,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "A",
+      "arm": "A",
+      "policy": "B1",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "pending": {
+        "associations": 5,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "reservations": 7,
+      "preserved": 4,
+      "removed": 0,
+      "added": 0,
+      "meanRisk": 56.45,
+      "meanReward": 25.45,
+      "meanRatio": 0.4947576672058950641610053897,
+      "economics": {
+        "sessions": 75,
+        "trades": 4,
+        "resolved": 4,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0533333333333333333333333333,
+        "winRate": 1,
+        "grossR": 1.9790306688235802566440215589,
+        "meanR": 0.4947576672058950641610053897,
+        "medianR": 0.4213807202753586361431310494,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0263870755843144034219202875,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "A",
+      "arm": "A",
+      "policy": "B2",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "pending": {
+        "associations": 5,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "reservations": 7,
+      "preserved": 4,
+      "removed": 0,
+      "added": 0,
+      "meanRisk": 56.45,
+      "meanReward": 25.45,
+      "meanRatio": 0.4947576672058950641610053897,
+      "economics": {
+        "sessions": 75,
+        "trades": 4,
+        "resolved": 4,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0533333333333333333333333333,
+        "winRate": 1,
+        "grossR": 1.9790306688235802566440215589,
+        "meanR": 0.4947576672058950641610053897,
+        "medianR": 0.4213807202753586361431310494,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0263870755843144034219202875,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "A",
+      "arm": "B1x1",
+      "policy": "Control",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "pending": {
+        "associations": 5,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "reservations": 7,
+      "preserved": 4,
+      "removed": 0,
+      "added": 0,
+      "meanRisk": 56.45,
+      "meanReward": 25.45,
+      "meanRatio": 0.4947576672058950641610053897,
+      "economics": {
+        "sessions": 75,
+        "trades": 4,
+        "resolved": 4,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0533333333333333333333333333,
+        "winRate": 1,
+        "grossR": 1.9790306688235802566440215589,
+        "meanR": 0.4947576672058950641610053897,
+        "medianR": 0.4213807202753586361431310494,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0263870755843144034219202875,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "A",
+      "arm": "B1x1",
+      "policy": "B1",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "pending": {
+        "associations": 5,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "reservations": 7,
+      "preserved": 4,
+      "removed": 0,
+      "added": 0,
+      "meanRisk": 56.45,
+      "meanReward": 25.45,
+      "meanRatio": 0.4947576672058950641610053897,
+      "economics": {
+        "sessions": 75,
+        "trades": 4,
+        "resolved": 4,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0533333333333333333333333333,
+        "winRate": 1,
+        "grossR": 1.9790306688235802566440215589,
+        "meanR": 0.4947576672058950641610053897,
+        "medianR": 0.4213807202753586361431310494,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0263870755843144034219202875,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "A",
+      "arm": "B1x1",
+      "policy": "B2",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "pending": {
+        "associations": 5,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 5,
+        "ifvg": 2
+      },
+      "reservations": 7,
+      "preserved": 4,
+      "removed": 0,
+      "added": 0,
+      "meanRisk": 56.45,
+      "meanReward": 25.45,
+      "meanRatio": 0.4947576672058950641610053897,
+      "economics": {
+        "sessions": 75,
+        "trades": 4,
+        "resolved": 4,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0533333333333333333333333333,
+        "winRate": 1,
+        "grossR": 1.9790306688235802566440215589,
+        "meanR": 0.4947576672058950641610053897,
+        "medianR": 0.4213807202753586361431310494,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0263870755843144034219202875,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "A",
+      "arm": "B2x2",
+      "policy": "Control",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 1,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "survivingRecovery": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "pending": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 4,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 1,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 1,
+        "ifvg": 2
+      },
+      "reservations": 3,
+      "preserved": 1,
+      "removed": 3,
+      "added": 0,
+      "meanRisk": 67.6,
+      "meanReward": 24.0,
+      "meanRatio": 0.3550295857988165680473372781,
+      "economics": {
+        "sessions": 75,
+        "trades": 1,
+        "resolved": 1,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0133333333333333333333333333,
+        "winRate": 1,
+        "grossR": 0.3550295857988165680473372781,
+        "meanR": 0.3550295857988165680473372781,
+        "medianR": 0.3550295857988165680473372781,
+        "meanWin": 0.3550295857988165680473372781,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.004733727810650887573964497,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "A",
+      "arm": "B2x2",
+      "policy": "B1",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 1,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "survivingRecovery": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "pending": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 4,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 1,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 1,
+        "ifvg": 2
+      },
+      "reservations": 3,
+      "preserved": 1,
+      "removed": 3,
+      "added": 0,
+      "meanRisk": 67.6,
+      "meanReward": 24.0,
+      "meanRatio": 0.3550295857988165680473372781,
+      "economics": {
+        "sessions": 75,
+        "trades": 1,
+        "resolved": 1,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0133333333333333333333333333,
+        "winRate": 1,
+        "grossR": 0.3550295857988165680473372781,
+        "meanR": 0.3550295857988165680473372781,
+        "medianR": 0.3550295857988165680473372781,
+        "meanWin": 0.3550295857988165680473372781,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.004733727810650887573964497,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "A",
+      "arm": "B2x2",
+      "policy": "B2",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 1,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "survivingRecovery": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "pending": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 4,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 1,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 1,
+        "ifvg": 2
+      },
+      "reservations": 3,
+      "preserved": 1,
+      "removed": 3,
+      "added": 0,
+      "meanRisk": 67.6,
+      "meanReward": 24.0,
+      "meanRatio": 0.3550295857988165680473372781,
+      "economics": {
+        "sessions": 75,
+        "trades": 1,
+        "resolved": 1,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0133333333333333333333333333,
+        "winRate": 1,
+        "grossR": 0.3550295857988165680473372781,
+        "meanR": 0.3550295857988165680473372781,
+        "medianR": 0.3550295857988165680473372781,
+        "meanWin": 0.3550295857988165680473372781,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.004733727810650887573964497,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "A",
+      "arm": "B3x3",
+      "policy": "Control",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 2,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "recovered": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "survivingRecovery": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 20,
+        "events": 14,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 6
+      },
+      "pending": {
+        "associations": 9,
+        "events": 7,
+        "sessions": 7,
+        "sc": 4,
+        "ifvg": 3
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 2,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "surviving": {
+        "associations": 2,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "reservations": 2,
+      "preserved": 1,
+      "removed": 3,
+      "added": 0,
+      "meanRisk": 67.6,
+      "meanReward": 24.0,
+      "meanRatio": 0.3550295857988165680473372781,
+      "economics": {
+        "sessions": 75,
+        "trades": 1,
+        "resolved": 1,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0133333333333333333333333333,
+        "winRate": 1,
+        "grossR": 0.3550295857988165680473372781,
+        "meanR": 0.3550295857988165680473372781,
+        "medianR": 0.3550295857988165680473372781,
+        "meanWin": 0.3550295857988165680473372781,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.004733727810650887573964497,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "A",
+      "arm": "B3x3",
+      "policy": "B1",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 2,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "recovered": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "survivingRecovery": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 20,
+        "events": 14,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 6
+      },
+      "pending": {
+        "associations": 9,
+        "events": 7,
+        "sessions": 7,
+        "sc": 4,
+        "ifvg": 3
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 2,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "surviving": {
+        "associations": 2,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "reservations": 2,
+      "preserved": 1,
+      "removed": 3,
+      "added": 0,
+      "meanRisk": 67.6,
+      "meanReward": 24.0,
+      "meanRatio": 0.3550295857988165680473372781,
+      "economics": {
+        "sessions": 75,
+        "trades": 1,
+        "resolved": 1,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0133333333333333333333333333,
+        "winRate": 1,
+        "grossR": 0.3550295857988165680473372781,
+        "meanR": 0.3550295857988165680473372781,
+        "medianR": 0.3550295857988165680473372781,
+        "meanWin": 0.3550295857988165680473372781,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.004733727810650887573964497,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "A",
+      "arm": "B3x3",
+      "policy": "B2",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 2,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "recovered": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "survivingRecovery": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 20,
+        "events": 14,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 6
+      },
+      "pending": {
+        "associations": 9,
+        "events": 7,
+        "sessions": 7,
+        "sc": 4,
+        "ifvg": 3
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 2,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "surviving": {
+        "associations": 2,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "reservations": 2,
+      "preserved": 1,
+      "removed": 3,
+      "added": 0,
+      "meanRisk": 67.6,
+      "meanReward": 24.0,
+      "meanRatio": 0.3550295857988165680473372781,
+      "economics": {
+        "sessions": 75,
+        "trades": 1,
+        "resolved": 1,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0133333333333333333333333333,
+        "winRate": 1,
+        "grossR": 0.3550295857988165680473372781,
+        "meanR": 0.3550295857988165680473372781,
+        "medianR": 0.3550295857988165680473372781,
+        "meanWin": 0.3550295857988165680473372781,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.004733727810650887573964497,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "A",
+      "arm": "C",
+      "policy": "Control",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 5,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 5,
+        "events": 4,
+        "sessions": 4,
+        "sc": 1,
+        "ifvg": 3
+      },
+      "pending": {
+        "associations": 5,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "surviving": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "reservations": 3,
+      "preserved": 2,
+      "removed": 2,
+      "added": 0,
+      "meanRisk": 43.85,
+      "meanReward": 22.85,
+      "meanRatio": 0.5853205234781369498610550317,
+      "economics": {
+        "sessions": 75,
+        "trades": 2,
+        "resolved": 2,
+        "incomplete": 0,
+        "wins": 2,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0266666666666666666666666667,
+        "winRate": 1,
+        "grossR": 1.1706410469562738997221100634,
+        "meanR": 0.5853205234781369498610550317,
+        "medianR": 0.5853205234781369498610550317,
+        "meanWin": 0.5853205234781369498610550317,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0156085472927503186629614675,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "A",
+      "arm": "C",
+      "policy": "B1",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 5,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 5,
+        "events": 4,
+        "sessions": 4,
+        "sc": 1,
+        "ifvg": 3
+      },
+      "pending": {
+        "associations": 5,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "surviving": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "reservations": 3,
+      "preserved": 2,
+      "removed": 2,
+      "added": 0,
+      "meanRisk": 43.85,
+      "meanReward": 22.85,
+      "meanRatio": 0.5853205234781369498610550317,
+      "economics": {
+        "sessions": 75,
+        "trades": 2,
+        "resolved": 2,
+        "incomplete": 0,
+        "wins": 2,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0266666666666666666666666667,
+        "winRate": 1,
+        "grossR": 1.1706410469562738997221100634,
+        "meanR": 0.5853205234781369498610550317,
+        "medianR": 0.5853205234781369498610550317,
+        "meanWin": 0.5853205234781369498610550317,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0156085472927503186629614675,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "A",
+      "arm": "C",
+      "policy": "B2",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 5,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 5,
+        "events": 4,
+        "sessions": 4,
+        "sc": 1,
+        "ifvg": 3
+      },
+      "pending": {
+        "associations": 5,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "surviving": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "reservations": 3,
+      "preserved": 2,
+      "removed": 2,
+      "added": 0,
+      "meanRisk": 43.85,
+      "meanReward": 22.85,
+      "meanRatio": 0.5853205234781369498610550317,
+      "economics": {
+        "sessions": 75,
+        "trades": 2,
+        "resolved": 2,
+        "incomplete": 0,
+        "wins": 2,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0266666666666666666666666667,
+        "winRate": 1,
+        "grossR": 1.1706410469562738997221100634,
+        "meanR": 0.5853205234781369498610550317,
+        "medianR": 0.5853205234781369498610550317,
+        "meanWin": 0.5853205234781369498610550317,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0156085472927503186629614675,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "A",
+      "arm": "D",
+      "policy": "Control",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 4,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "invalidated": {
+        "associations": 9,
+        "events": 7,
+        "sessions": 7,
+        "sc": 4,
+        "ifvg": 3
+      },
+      "pending": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "surviving": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "reservations": 0,
+      "preserved": 0,
+      "removed": 4,
+      "added": 0,
+      "meanRisk": null,
+      "meanReward": null,
+      "meanRatio": null,
+      "economics": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "A",
+      "arm": "D",
+      "policy": "B1",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 4,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "invalidated": {
+        "associations": 9,
+        "events": 7,
+        "sessions": 7,
+        "sc": 4,
+        "ifvg": 3
+      },
+      "pending": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "surviving": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "reservations": 0,
+      "preserved": 0,
+      "removed": 4,
+      "added": 0,
+      "meanRisk": null,
+      "meanReward": null,
+      "meanRatio": null,
+      "economics": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "A",
+      "arm": "D",
+      "policy": "B2",
+      "candidates": 152,
+      "aligned": {
+        "associations": 21,
+        "events": 15,
+        "sessions": 15,
+        "sc": 9,
+        "ifvg": 6
+      },
+      "unavailable": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "identified": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 4,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "invalidated": {
+        "associations": 9,
+        "events": 7,
+        "sessions": 7,
+        "sc": 4,
+        "ifvg": 3
+      },
+      "pending": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "surviving": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "reservations": 0,
+      "preserved": 0,
+      "removed": 4,
+      "added": 0,
+      "meanRisk": null,
+      "meanReward": null,
+      "meanRatio": null,
+      "economics": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "B",
+      "arm": "A",
+      "policy": "Control",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "pending": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 4,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "reservations": 8,
+      "preserved": 5,
+      "removed": 0,
+      "added": 0,
+      "meanRisk": 55.78,
+      "meanReward": 38.04,
+      "meanRatio": 0.7287628192637744317431169295,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 0.8,
+        "grossR": 0.9790306688235802566440215589,
+        "meanR": 0.1958061337647160513288043118,
+        "medianR": 0.4030354131534569983136593592,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": -1,
+        "profitFactor": 1.9790306688235802566440215589,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": 0.0130537422509810700885869541,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "B",
+      "arm": "A",
+      "policy": "B1",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "pending": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 4,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "reservations": 8,
+      "preserved": 5,
+      "removed": 0,
+      "added": 0,
+      "meanRisk": 55.78,
+      "meanReward": 38.04,
+      "meanRatio": 0.7287628192637744317431169295,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 0.8,
+        "grossR": 0.9790306688235802566440215589,
+        "meanR": 0.1958061337647160513288043118,
+        "medianR": 0.4030354131534569983136593592,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": -1,
+        "profitFactor": 1.9790306688235802566440215589,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": 0.0130537422509810700885869541,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "B",
+      "arm": "A",
+      "policy": "B2",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "pending": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 4,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "reservations": 8,
+      "preserved": 5,
+      "removed": 0,
+      "added": 0,
+      "meanRisk": 55.78,
+      "meanReward": 38.04,
+      "meanRatio": 0.7287628192637744317431169295,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 0.8,
+        "grossR": 0.9790306688235802566440215589,
+        "meanR": 0.1958061337647160513288043118,
+        "medianR": 0.4030354131534569983136593592,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": -1,
+        "profitFactor": 1.9790306688235802566440215589,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": 0.0130537422509810700885869541,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "B",
+      "arm": "B1x1",
+      "policy": "Control",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "pending": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 4,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "reservations": 8,
+      "preserved": 5,
+      "removed": 0,
+      "added": 0,
+      "meanRisk": 55.78,
+      "meanReward": 38.04,
+      "meanRatio": 0.7287628192637744317431169295,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 0.8,
+        "grossR": 0.9790306688235802566440215589,
+        "meanR": 0.1958061337647160513288043118,
+        "medianR": 0.4030354131534569983136593592,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": -1,
+        "profitFactor": 1.9790306688235802566440215589,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": 0.0130537422509810700885869541,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "B",
+      "arm": "B1x1",
+      "policy": "B1",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "pending": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 4,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "reservations": 8,
+      "preserved": 5,
+      "removed": 0,
+      "added": 0,
+      "meanRisk": 55.78,
+      "meanReward": 38.04,
+      "meanRatio": 0.7287628192637744317431169295,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 0.8,
+        "grossR": 0.9790306688235802566440215589,
+        "meanR": 0.1958061337647160513288043118,
+        "medianR": 0.4030354131534569983136593592,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": -1,
+        "profitFactor": 1.9790306688235802566440215589,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": 0.0130537422509810700885869541,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "B",
+      "arm": "B1x1",
+      "policy": "B2",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "pending": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 4,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 6,
+        "ifvg": 2
+      },
+      "reservations": 8,
+      "preserved": 5,
+      "removed": 0,
+      "added": 0,
+      "meanRisk": 55.78,
+      "meanReward": 38.04,
+      "meanRatio": 0.7287628192637744317431169295,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 0.8,
+        "grossR": 0.9790306688235802566440215589,
+        "meanR": 0.1958061337647160513288043118,
+        "medianR": 0.4030354131534569983136593592,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": -1,
+        "profitFactor": 1.9790306688235802566440215589,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": 0.0130537422509810700885869541,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "B",
+      "arm": "B2x2",
+      "policy": "Control",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 5,
+        "events": 4,
+        "sessions": 4,
+        "sc": 2,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "survivingRecovery": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "pending": {
+        "associations": 8,
+        "events": 6,
+        "sessions": 6,
+        "sc": 5,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 5,
+        "events": 4,
+        "sessions": 4,
+        "sc": 2,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 5,
+        "events": 4,
+        "sessions": 4,
+        "sc": 2,
+        "ifvg": 2
+      },
+      "reservations": 4,
+      "preserved": 2,
+      "removed": 3,
+      "added": 0,
+      "meanRisk": 60.35,
+      "meanReward": 56.2,
+      "meanRatio": 1.0099065066470542350594501833,
+      "economics": {
+        "sessions": 75,
+        "trades": 2,
+        "resolved": 2,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0266666666666666666666666667,
+        "winRate": 0.5,
+        "grossR": -0.6449704142011834319526627219,
+        "meanR": -0.322485207100591715976331361,
+        "medianR": -0.322485207100591715976331361,
+        "meanWin": 0.3550295857988165680473372781,
+        "meanLoss": -1,
+        "profitFactor": 0.3550295857988165680473372781,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": -0.0085996055226824457593688363,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "B",
+      "arm": "B2x2",
+      "policy": "B1",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 5,
+        "events": 4,
+        "sessions": 4,
+        "sc": 2,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "survivingRecovery": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "pending": {
+        "associations": 8,
+        "events": 6,
+        "sessions": 6,
+        "sc": 5,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 5,
+        "events": 4,
+        "sessions": 4,
+        "sc": 2,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 5,
+        "events": 4,
+        "sessions": 4,
+        "sc": 2,
+        "ifvg": 2
+      },
+      "reservations": 4,
+      "preserved": 2,
+      "removed": 3,
+      "added": 0,
+      "meanRisk": 60.35,
+      "meanReward": 56.2,
+      "meanRatio": 1.0099065066470542350594501833,
+      "economics": {
+        "sessions": 75,
+        "trades": 2,
+        "resolved": 2,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0266666666666666666666666667,
+        "winRate": 0.5,
+        "grossR": -0.6449704142011834319526627219,
+        "meanR": -0.322485207100591715976331361,
+        "medianR": -0.322485207100591715976331361,
+        "meanWin": 0.3550295857988165680473372781,
+        "meanLoss": -1,
+        "profitFactor": 0.3550295857988165680473372781,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": -0.0085996055226824457593688363,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "B",
+      "arm": "B2x2",
+      "policy": "B2",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 5,
+        "events": 4,
+        "sessions": 4,
+        "sc": 2,
+        "ifvg": 2
+      },
+      "recovered": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "survivingRecovery": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "pending": {
+        "associations": 8,
+        "events": 6,
+        "sessions": 6,
+        "sc": 5,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 5,
+        "events": 4,
+        "sessions": 4,
+        "sc": 2,
+        "ifvg": 2
+      },
+      "surviving": {
+        "associations": 5,
+        "events": 4,
+        "sessions": 4,
+        "sc": 2,
+        "ifvg": 2
+      },
+      "reservations": 4,
+      "preserved": 2,
+      "removed": 3,
+      "added": 0,
+      "meanRisk": 60.35,
+      "meanReward": 56.2,
+      "meanRatio": 1.0099065066470542350594501833,
+      "economics": {
+        "sessions": 75,
+        "trades": 2,
+        "resolved": 2,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0266666666666666666666666667,
+        "winRate": 0.5,
+        "grossR": -0.6449704142011834319526627219,
+        "meanR": -0.322485207100591715976331361,
+        "medianR": -0.322485207100591715976331361,
+        "meanWin": 0.3550295857988165680473372781,
+        "meanLoss": -1,
+        "profitFactor": 0.3550295857988165680473372781,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": -0.0085996055226824457593688363,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "B",
+      "arm": "B3x3",
+      "policy": "Control",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 3,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "recovered": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "survivingRecovery": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 29,
+        "events": 21,
+        "sessions": 20,
+        "sc": 12,
+        "ifvg": 9
+      },
+      "pending": {
+        "associations": 16,
+        "events": 13,
+        "sessions": 13,
+        "sc": 7,
+        "ifvg": 6
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 3,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "surviving": {
+        "associations": 3,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "reservations": 3,
+      "preserved": 2,
+      "removed": 3,
+      "added": 0,
+      "meanRisk": 60.35,
+      "meanReward": 56.2,
+      "meanRatio": 1.0099065066470542350594501833,
+      "economics": {
+        "sessions": 75,
+        "trades": 2,
+        "resolved": 2,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0266666666666666666666666667,
+        "winRate": 0.5,
+        "grossR": -0.6449704142011834319526627219,
+        "meanR": -0.322485207100591715976331361,
+        "medianR": -0.322485207100591715976331361,
+        "meanWin": 0.3550295857988165680473372781,
+        "meanLoss": -1,
+        "profitFactor": 0.3550295857988165680473372781,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": -0.0085996055226824457593688363,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "B",
+      "arm": "B3x3",
+      "policy": "B1",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 3,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "recovered": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "survivingRecovery": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 29,
+        "events": 21,
+        "sessions": 20,
+        "sc": 12,
+        "ifvg": 9
+      },
+      "pending": {
+        "associations": 16,
+        "events": 13,
+        "sessions": 13,
+        "sc": 7,
+        "ifvg": 6
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 3,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "surviving": {
+        "associations": 3,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "reservations": 3,
+      "preserved": 2,
+      "removed": 3,
+      "added": 0,
+      "meanRisk": 60.35,
+      "meanReward": 56.2,
+      "meanRatio": 1.0099065066470542350594501833,
+      "economics": {
+        "sessions": 75,
+        "trades": 2,
+        "resolved": 2,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0266666666666666666666666667,
+        "winRate": 0.5,
+        "grossR": -0.6449704142011834319526627219,
+        "meanR": -0.322485207100591715976331361,
+        "medianR": -0.322485207100591715976331361,
+        "meanWin": 0.3550295857988165680473372781,
+        "meanLoss": -1,
+        "profitFactor": 0.3550295857988165680473372781,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": -0.0085996055226824457593688363,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "B",
+      "arm": "B3x3",
+      "policy": "B2",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 3,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "recovered": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "survivingRecovery": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 0,
+        "ifvg": 1
+      },
+      "ambiguous": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "invalidated": {
+        "associations": 29,
+        "events": 21,
+        "sessions": 20,
+        "sc": 12,
+        "ifvg": 9
+      },
+      "pending": {
+        "associations": 16,
+        "events": 13,
+        "sessions": 13,
+        "sc": 7,
+        "ifvg": 6
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 3,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "surviving": {
+        "associations": 3,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "reservations": 3,
+      "preserved": 2,
+      "removed": 3,
+      "added": 0,
+      "meanRisk": 60.35,
+      "meanReward": 56.2,
+      "meanRatio": 1.0099065066470542350594501833,
+      "economics": {
+        "sessions": 75,
+        "trades": 2,
+        "resolved": 2,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0266666666666666666666666667,
+        "winRate": 0.5,
+        "grossR": -0.6449704142011834319526627219,
+        "meanR": -0.322485207100591715976331361,
+        "medianR": -0.322485207100591715976331361,
+        "meanWin": 0.3550295857988165680473372781,
+        "meanLoss": -1,
+        "profitFactor": 0.3550295857988165680473372781,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": -0.0085996055226824457593688363,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "B",
+      "arm": "C",
+      "policy": "Control",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 13,
+        "events": 10,
+        "sessions": 10,
+        "sc": 8,
+        "ifvg": 2
+      },
+      "invalidated": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 1,
+        "ifvg": 4
+      },
+      "pending": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 4,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "surviving": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "reservations": 3,
+      "preserved": 2,
+      "removed": 3,
+      "added": 0,
+      "meanRisk": 43.85,
+      "meanReward": 22.85,
+      "meanRatio": 0.5853205234781369498610550317,
+      "economics": {
+        "sessions": 75,
+        "trades": 2,
+        "resolved": 2,
+        "incomplete": 0,
+        "wins": 2,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0266666666666666666666666667,
+        "winRate": 1,
+        "grossR": 1.1706410469562738997221100634,
+        "meanR": 0.5853205234781369498610550317,
+        "medianR": 0.5853205234781369498610550317,
+        "meanWin": 0.5853205234781369498610550317,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0156085472927503186629614675,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "B",
+      "arm": "C",
+      "policy": "B1",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 13,
+        "events": 10,
+        "sessions": 10,
+        "sc": 8,
+        "ifvg": 2
+      },
+      "invalidated": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 1,
+        "ifvg": 4
+      },
+      "pending": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 4,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "surviving": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "reservations": 3,
+      "preserved": 2,
+      "removed": 3,
+      "added": 0,
+      "meanRisk": 43.85,
+      "meanReward": 22.85,
+      "meanRatio": 0.5853205234781369498610550317,
+      "economics": {
+        "sessions": 75,
+        "trades": 2,
+        "resolved": 2,
+        "incomplete": 0,
+        "wins": 2,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0266666666666666666666666667,
+        "winRate": 1,
+        "grossR": 1.1706410469562738997221100634,
+        "meanR": 0.5853205234781369498610550317,
+        "medianR": 0.5853205234781369498610550317,
+        "meanWin": 0.5853205234781369498610550317,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0156085472927503186629614675,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "B",
+      "arm": "C",
+      "policy": "B2",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 13,
+        "events": 10,
+        "sessions": 10,
+        "sc": 8,
+        "ifvg": 2
+      },
+      "invalidated": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 1,
+        "ifvg": 4
+      },
+      "pending": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 4,
+        "ifvg": 1
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "surviving": {
+        "associations": 4,
+        "events": 3,
+        "sessions": 3,
+        "sc": 2,
+        "ifvg": 1
+      },
+      "reservations": 3,
+      "preserved": 2,
+      "removed": 3,
+      "added": 0,
+      "meanRisk": 43.85,
+      "meanReward": 22.85,
+      "meanRatio": 0.5853205234781369498610550317,
+      "economics": {
+        "sessions": 75,
+        "trades": 2,
+        "resolved": 2,
+        "incomplete": 0,
+        "wins": 2,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0266666666666666666666666667,
+        "winRate": 1,
+        "grossR": 1.1706410469562738997221100634,
+        "meanR": 0.5853205234781369498610550317,
+        "medianR": 0.5853205234781369498610550317,
+        "meanWin": 0.5853205234781369498610550317,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0156085472927503186629614675,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "B",
+      "arm": "D",
+      "policy": "Control",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 4,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "invalidated": {
+        "associations": 11,
+        "events": 9,
+        "sessions": 9,
+        "sc": 5,
+        "ifvg": 4
+      },
+      "pending": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "surviving": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "reservations": 0,
+      "preserved": 0,
+      "removed": 5,
+      "added": 0,
+      "meanRisk": null,
+      "meanReward": null,
+      "meanRatio": null,
+      "economics": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "B",
+      "arm": "D",
+      "policy": "B1",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 4,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "invalidated": {
+        "associations": 11,
+        "events": 9,
+        "sessions": 9,
+        "sc": 5,
+        "ifvg": 4
+      },
+      "pending": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "surviving": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "reservations": 0,
+      "preserved": 0,
+      "removed": 5,
+      "added": 0,
+      "meanRisk": null,
+      "meanReward": null,
+      "meanRatio": null,
+      "economics": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "B",
+      "arm": "D",
+      "policy": "B2",
+      "candidates": 152,
+      "aligned": {
+        "associations": 31,
+        "events": 23,
+        "sessions": 22,
+        "sc": 14,
+        "ifvg": 9
+      },
+      "unavailable": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "identified": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "recovered": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "survivingRecovery": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "ambiguous": {
+        "associations": 4,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "invalidated": {
+        "associations": 11,
+        "events": 9,
+        "sessions": 9,
+        "sc": 5,
+        "ifvg": 4
+      },
+      "pending": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "conflicts": {
+        "associations": 1,
+        "events": 1,
+        "sessions": 1,
+        "sc": 1,
+        "ifvg": 0
+      },
+      "geometries": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "surviving": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "reservations": 0,
+      "preserved": 0,
+      "removed": 5,
+      "added": 0,
+      "meanRisk": null,
+      "meanReward": null,
+      "meanRatio": null,
+      "economics": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    }
+  ]
+}
