@@ -1,0 +1,6130 @@
+{
+  "persistenceSeal": "4e81ca593b5620edfe2c8b82c78cbdbea4aeeaa6e0cc472ff004cf7cb2974087",
+  "stopTrace": "59b9d263a276752898c1d46a948f62654ca3e84ac0c9fd1ed8ca8bb6f4202bb8",
+  "stopSeal": "5ae69535a8894677c13fbd184547add15f870b1adfd72384ef88cbd8bd1430b8",
+  "v4Result": "4382b622288a20f8ba59ab307a25898796ed929aaa56953d055b3e6619546eac",
+  "scTrace": "2c73a9da9dcc0579ddd43074b2a5c3578b35b1ffd3aa3583e6f95772dbdc7943",
+  "digest": "208f2aa1a5067b6beb525ae09193af6ef824477fda56d005a5e0d791c9af2acf",
+  "summaries": [
+    {
+      "window": "Research",
+      "objective": "A",
+      "arm": "A",
+      "policy": "Control",
+      "candidates": 152,
+      "missing": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "waiting": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "protectedLater": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "cancelledDuringWait": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "terminals": {
+        "ActiveStructuralStopUnavailable": 11
+      },
+      "pullbacks": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "observed": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "eligible": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "geometries": 10,
+      "reservations": 7,
+      "preserved": 4,
+      "removed": 0,
+      "added": 0,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 4,
+        "resolved": 4,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0533333333333333333333333333,
+        "winRate": 1,
+        "grossR": 1.9790306688235802566440215589,
+        "meanR": 0.4947576672058950641610053897,
+        "medianR": 0.4213807202753586361431310494,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0263870755843144034219202875,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "A",
+      "arm": "A",
+      "policy": "B1",
+      "candidates": 152,
+      "missing": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "waiting": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "protectedLater": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "cancelledDuringWait": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "terminals": {
+        "ActiveStructuralStopUnavailable": 11
+      },
+      "pullbacks": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "observed": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "eligible": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "geometries": 10,
+      "reservations": 7,
+      "preserved": 4,
+      "removed": 0,
+      "added": 0,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 4,
+        "resolved": 4,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0533333333333333333333333333,
+        "winRate": 1,
+        "grossR": 1.9790306688235802566440215589,
+        "meanR": 0.4947576672058950641610053897,
+        "medianR": 0.4213807202753586361431310494,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0263870755843144034219202875,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "A",
+      "arm": "A",
+      "policy": "B2",
+      "candidates": 152,
+      "missing": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "waiting": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "protectedLater": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "cancelledDuringWait": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "terminals": {
+        "ActiveStructuralStopUnavailable": 11
+      },
+      "pullbacks": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "observed": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "eligible": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "geometries": 10,
+      "reservations": 7,
+      "preserved": 4,
+      "removed": 0,
+      "added": 0,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 4,
+        "resolved": 4,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0533333333333333333333333333,
+        "winRate": 1,
+        "grossR": 1.9790306688235802566440215589,
+        "meanR": 0.4947576672058950641610053897,
+        "medianR": 0.4213807202753586361431310494,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0263870755843144034219202875,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "A",
+      "arm": "B",
+      "policy": "Control",
+      "candidates": 152,
+      "missing": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "waiting": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "protectedLater": {
+        "associations": 3,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "cancelledDuringWait": {
+        "associations": 8,
+        "events": 6,
+        "sessions": 6,
+        "sc": 3,
+        "ifvg": 3
+      },
+      "terminals": {
+        "SetupCancelled": 7,
+        "DocumentaryGeometry": 3,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 55,
+        "m1": 33,
+        "setups": 7,
+        "keys": 10
+      },
+      "observed": {
+        "associations": 18,
+        "m1": 12,
+        "setups": 6,
+        "keys": 9
+      },
+      "eligible": {
+        "associations": 3,
+        "m1": 2,
+        "setups": 2,
+        "keys": 3
+      },
+      "sameClose": {
+        "associations": 1,
+        "m1": 1,
+        "setups": 1,
+        "keys": 1
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 3,
+        "m1": 2,
+        "setups": 2,
+        "keys": 3
+      },
+      "geometries": 13,
+      "reservations": 9,
+      "preserved": 4,
+      "removed": 0,
+      "added": 1,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 5,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 1,
+        "grossR": 4.1194801070258274476552575140,
+        "meanR": 0.8238960214051654895310515028,
+        "medianR": 0.4397260273972602739726027397,
+        "meanWin": 0.8238960214051654895310515028,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0549264014270110326354034335,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 1,
+        "resolved": 1,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0133333333333333333333333333,
+        "winRate": 1,
+        "grossR": 2.1404494382022471910112359551,
+        "meanR": 2.1404494382022471910112359551,
+        "medianR": 2.1404494382022471910112359551,
+        "meanWin": 2.1404494382022471910112359551,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0285393258426966292134831461,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "A",
+      "arm": "B",
+      "policy": "B1",
+      "candidates": 152,
+      "missing": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "waiting": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 3,
+        "ifvg": 4
+      },
+      "protectedLater": {
+        "associations": 3,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "cancelledDuringWait": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 2,
+        "ifvg": 3
+      },
+      "terminals": {
+        "SetupCancelled": 7,
+        "DocumentaryGeometry": 3,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 52,
+        "m1": 30,
+        "setups": 6,
+        "keys": 9
+      },
+      "observed": {
+        "associations": 16,
+        "m1": 10,
+        "setups": 5,
+        "keys": 8
+      },
+      "eligible": {
+        "associations": 3,
+        "m1": 2,
+        "setups": 2,
+        "keys": 3
+      },
+      "sameClose": {
+        "associations": 1,
+        "m1": 1,
+        "setups": 1,
+        "keys": 1
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 3,
+        "m1": 2,
+        "setups": 2,
+        "keys": 3
+      },
+      "geometries": 13,
+      "reservations": 9,
+      "preserved": 4,
+      "removed": 0,
+      "added": 1,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 5,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 1,
+        "grossR": 4.1194801070258274476552575140,
+        "meanR": 0.8238960214051654895310515028,
+        "medianR": 0.4397260273972602739726027397,
+        "meanWin": 0.8238960214051654895310515028,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0549264014270110326354034335,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 1,
+        "resolved": 1,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0133333333333333333333333333,
+        "winRate": 1,
+        "grossR": 2.1404494382022471910112359551,
+        "meanR": 2.1404494382022471910112359551,
+        "medianR": 2.1404494382022471910112359551,
+        "meanWin": 2.1404494382022471910112359551,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0285393258426966292134831461,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "A",
+      "arm": "B",
+      "policy": "B2",
+      "candidates": 152,
+      "missing": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "waiting": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 3,
+        "ifvg": 4
+      },
+      "protectedLater": {
+        "associations": 3,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "cancelledDuringWait": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 2,
+        "ifvg": 3
+      },
+      "terminals": {
+        "SetupCancelled": 7,
+        "DocumentaryGeometry": 3,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 52,
+        "m1": 30,
+        "setups": 6,
+        "keys": 9
+      },
+      "observed": {
+        "associations": 16,
+        "m1": 10,
+        "setups": 5,
+        "keys": 8
+      },
+      "eligible": {
+        "associations": 3,
+        "m1": 2,
+        "setups": 2,
+        "keys": 3
+      },
+      "sameClose": {
+        "associations": 1,
+        "m1": 1,
+        "setups": 1,
+        "keys": 1
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 3,
+        "m1": 2,
+        "setups": 2,
+        "keys": 3
+      },
+      "geometries": 13,
+      "reservations": 9,
+      "preserved": 4,
+      "removed": 0,
+      "added": 1,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 5,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 1,
+        "grossR": 4.1194801070258274476552575140,
+        "meanR": 0.8238960214051654895310515028,
+        "medianR": 0.4397260273972602739726027397,
+        "meanWin": 0.8238960214051654895310515028,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0549264014270110326354034335,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 1,
+        "resolved": 1,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0133333333333333333333333333,
+        "winRate": 1,
+        "grossR": 2.1404494382022471910112359551,
+        "meanR": 2.1404494382022471910112359551,
+        "medianR": 2.1404494382022471910112359551,
+        "meanWin": 2.1404494382022471910112359551,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0285393258426966292134831461,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "A",
+      "arm": "C",
+      "policy": "Control",
+      "candidates": 152,
+      "missing": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "waiting": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "protectedLater": {
+        "associations": 3,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "cancelledDuringWait": {
+        "associations": 8,
+        "events": 6,
+        "sessions": 6,
+        "sc": 3,
+        "ifvg": 3
+      },
+      "terminals": {
+        "SetupCancelled": 7,
+        "DocumentaryGeometry": 3,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 56,
+        "m1": 34,
+        "setups": 7,
+        "keys": 10
+      },
+      "observed": {
+        "associations": 19,
+        "m1": 13,
+        "setups": 6,
+        "keys": 9
+      },
+      "eligible": {
+        "associations": 3,
+        "m1": 2,
+        "setups": 2,
+        "keys": 3
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 3,
+        "m1": 2,
+        "setups": 2,
+        "keys": 3
+      },
+      "geometries": 13,
+      "reservations": 9,
+      "preserved": 4,
+      "removed": 0,
+      "added": 1,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 5,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 1,
+        "grossR": 2.5993205238960440247599635879,
+        "meanR": 0.5198641047792088049519927176,
+        "medianR": 0.4397260273972602739726027397,
+        "meanWin": 0.5198641047792088049519927176,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0346576069852805869967995145,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 1,
+        "resolved": 1,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0133333333333333333333333333,
+        "winRate": 1,
+        "grossR": 0.620289855072463768115942029,
+        "meanR": 0.620289855072463768115942029,
+        "medianR": 0.620289855072463768115942029,
+        "meanWin": 0.620289855072463768115942029,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0082705314009661835748792271,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "A",
+      "arm": "C",
+      "policy": "B1",
+      "candidates": 152,
+      "missing": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "waiting": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 3,
+        "ifvg": 4
+      },
+      "protectedLater": {
+        "associations": 3,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "cancelledDuringWait": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 2,
+        "ifvg": 3
+      },
+      "terminals": {
+        "SetupCancelled": 7,
+        "DocumentaryGeometry": 3,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 53,
+        "m1": 31,
+        "setups": 6,
+        "keys": 9
+      },
+      "observed": {
+        "associations": 17,
+        "m1": 11,
+        "setups": 5,
+        "keys": 8
+      },
+      "eligible": {
+        "associations": 3,
+        "m1": 2,
+        "setups": 2,
+        "keys": 3
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 3,
+        "m1": 2,
+        "setups": 2,
+        "keys": 3
+      },
+      "geometries": 13,
+      "reservations": 9,
+      "preserved": 4,
+      "removed": 0,
+      "added": 1,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 5,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 1,
+        "grossR": 2.5993205238960440247599635879,
+        "meanR": 0.5198641047792088049519927176,
+        "medianR": 0.4397260273972602739726027397,
+        "meanWin": 0.5198641047792088049519927176,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0346576069852805869967995145,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 1,
+        "resolved": 1,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0133333333333333333333333333,
+        "winRate": 1,
+        "grossR": 0.620289855072463768115942029,
+        "meanR": 0.620289855072463768115942029,
+        "medianR": 0.620289855072463768115942029,
+        "meanWin": 0.620289855072463768115942029,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0082705314009661835748792271,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "A",
+      "arm": "C",
+      "policy": "B2",
+      "candidates": 152,
+      "missing": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "waiting": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 3,
+        "ifvg": 4
+      },
+      "protectedLater": {
+        "associations": 3,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "cancelledDuringWait": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 2,
+        "ifvg": 3
+      },
+      "terminals": {
+        "SetupCancelled": 7,
+        "DocumentaryGeometry": 3,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 53,
+        "m1": 31,
+        "setups": 6,
+        "keys": 9
+      },
+      "observed": {
+        "associations": 17,
+        "m1": 11,
+        "setups": 5,
+        "keys": 8
+      },
+      "eligible": {
+        "associations": 3,
+        "m1": 2,
+        "setups": 2,
+        "keys": 3
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 3,
+        "m1": 2,
+        "setups": 2,
+        "keys": 3
+      },
+      "geometries": 13,
+      "reservations": 9,
+      "preserved": 4,
+      "removed": 0,
+      "added": 1,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 5,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 1,
+        "grossR": 2.5993205238960440247599635879,
+        "meanR": 0.5198641047792088049519927176,
+        "medianR": 0.4397260273972602739726027397,
+        "meanWin": 0.5198641047792088049519927176,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0346576069852805869967995145,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 1,
+        "resolved": 1,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0133333333333333333333333333,
+        "winRate": 1,
+        "grossR": 0.620289855072463768115942029,
+        "meanR": 0.620289855072463768115942029,
+        "medianR": 0.620289855072463768115942029,
+        "meanWin": 0.620289855072463768115942029,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0082705314009661835748792271,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "A",
+      "arm": "D",
+      "policy": "Control",
+      "candidates": 152,
+      "missing": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "waiting": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "protectedLater": {
+        "associations": 3,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "cancelledDuringWait": {
+        "associations": 8,
+        "events": 6,
+        "sessions": 6,
+        "sc": 3,
+        "ifvg": 3
+      },
+      "terminals": {
+        "SetupCancelled": 7,
+        "DiagnosticOnly": 3,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 45,
+        "m1": 28,
+        "setups": 7,
+        "keys": 10
+      },
+      "observed": {
+        "associations": 16,
+        "m1": 11,
+        "setups": 6,
+        "keys": 9
+      },
+      "eligible": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 3,
+        "m1": 2,
+        "setups": 2,
+        "keys": 3
+      },
+      "delayedGeometry": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "geometries": 10,
+      "reservations": 7,
+      "preserved": 4,
+      "removed": 0,
+      "added": 0,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 4,
+        "resolved": 4,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0533333333333333333333333333,
+        "winRate": 1,
+        "grossR": 1.9790306688235802566440215589,
+        "meanR": 0.4947576672058950641610053897,
+        "medianR": 0.4213807202753586361431310494,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0263870755843144034219202875,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "A",
+      "arm": "D",
+      "policy": "B1",
+      "candidates": 152,
+      "missing": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "waiting": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 3,
+        "ifvg": 4
+      },
+      "protectedLater": {
+        "associations": 3,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "cancelledDuringWait": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 2,
+        "ifvg": 3
+      },
+      "terminals": {
+        "SetupCancelled": 7,
+        "DiagnosticOnly": 3,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 42,
+        "m1": 25,
+        "setups": 6,
+        "keys": 9
+      },
+      "observed": {
+        "associations": 14,
+        "m1": 9,
+        "setups": 5,
+        "keys": 8
+      },
+      "eligible": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 3,
+        "m1": 2,
+        "setups": 2,
+        "keys": 3
+      },
+      "delayedGeometry": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "geometries": 10,
+      "reservations": 7,
+      "preserved": 4,
+      "removed": 0,
+      "added": 0,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 4,
+        "resolved": 4,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0533333333333333333333333333,
+        "winRate": 1,
+        "grossR": 1.9790306688235802566440215589,
+        "meanR": 0.4947576672058950641610053897,
+        "medianR": 0.4213807202753586361431310494,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0263870755843144034219202875,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "A",
+      "arm": "D",
+      "policy": "B2",
+      "candidates": 152,
+      "missing": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "waiting": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 3,
+        "ifvg": 4
+      },
+      "protectedLater": {
+        "associations": 3,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "cancelledDuringWait": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 2,
+        "ifvg": 3
+      },
+      "terminals": {
+        "SetupCancelled": 7,
+        "DiagnosticOnly": 3,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 42,
+        "m1": 25,
+        "setups": 6,
+        "keys": 9
+      },
+      "observed": {
+        "associations": 14,
+        "m1": 9,
+        "setups": 5,
+        "keys": 8
+      },
+      "eligible": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 3,
+        "m1": 2,
+        "setups": 2,
+        "keys": 3
+      },
+      "delayedGeometry": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "geometries": 10,
+      "reservations": 7,
+      "preserved": 4,
+      "removed": 0,
+      "added": 0,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 4,
+        "resolved": 4,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0533333333333333333333333333,
+        "winRate": 1,
+        "grossR": 1.9790306688235802566440215589,
+        "meanR": 0.4947576672058950641610053897,
+        "medianR": 0.4213807202753586361431310494,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0263870755843144034219202875,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "B",
+      "arm": "A",
+      "policy": "Control",
+      "candidates": 152,
+      "missing": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "waiting": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "protectedLater": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "cancelledDuringWait": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "terminals": {
+        "ActiveStructuralStopUnavailable": 20
+      },
+      "pullbacks": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "observed": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "eligible": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "geometries": 11,
+      "reservations": 8,
+      "preserved": 5,
+      "removed": 0,
+      "added": 0,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 0.8,
+        "grossR": 0.9790306688235802566440215589,
+        "meanR": 0.1958061337647160513288043118,
+        "medianR": 0.4030354131534569983136593592,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": -1,
+        "profitFactor": 1.9790306688235802566440215589,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": 0.0130537422509810700885869541,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "B",
+      "arm": "A",
+      "policy": "B1",
+      "candidates": 152,
+      "missing": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "waiting": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "protectedLater": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "cancelledDuringWait": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "terminals": {
+        "ActiveStructuralStopUnavailable": 20
+      },
+      "pullbacks": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "observed": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "eligible": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "geometries": 11,
+      "reservations": 8,
+      "preserved": 5,
+      "removed": 0,
+      "added": 0,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 0.8,
+        "grossR": 0.9790306688235802566440215589,
+        "meanR": 0.1958061337647160513288043118,
+        "medianR": 0.4030354131534569983136593592,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": -1,
+        "profitFactor": 1.9790306688235802566440215589,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": 0.0130537422509810700885869541,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "B",
+      "arm": "A",
+      "policy": "B2",
+      "candidates": 152,
+      "missing": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "waiting": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "protectedLater": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "cancelledDuringWait": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "terminals": {
+        "ActiveStructuralStopUnavailable": 20
+      },
+      "pullbacks": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "observed": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "eligible": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "geometries": 11,
+      "reservations": 8,
+      "preserved": 5,
+      "removed": 0,
+      "added": 0,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 0.8,
+        "grossR": 0.9790306688235802566440215589,
+        "meanR": 0.1958061337647160513288043118,
+        "medianR": 0.4030354131534569983136593592,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": -1,
+        "profitFactor": 1.9790306688235802566440215589,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": 0.0130537422509810700885869541,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "B",
+      "arm": "B",
+      "policy": "Control",
+      "candidates": 152,
+      "missing": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "waiting": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "protectedLater": {
+        "associations": 7,
+        "events": 6,
+        "sessions": 6,
+        "sc": 4,
+        "ifvg": 2
+      },
+      "cancelledDuringWait": {
+        "associations": 13,
+        "events": 9,
+        "sessions": 9,
+        "sc": 4,
+        "ifvg": 5
+      },
+      "terminals": {
+        "SetupCancelled": 12,
+        "DocumentaryGeometry": 7,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 94,
+        "m1": 68,
+        "setups": 13,
+        "keys": 17
+      },
+      "observed": {
+        "associations": 27,
+        "m1": 21,
+        "setups": 10,
+        "keys": 13
+      },
+      "eligible": {
+        "associations": 7,
+        "m1": 6,
+        "setups": 6,
+        "keys": 7
+      },
+      "sameClose": {
+        "associations": 1,
+        "m1": 1,
+        "setups": 1,
+        "keys": 1
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 7,
+        "m1": 6,
+        "setups": 6,
+        "keys": 7
+      },
+      "geometries": 18,
+      "reservations": 14,
+      "preserved": 5,
+      "removed": 0,
+      "added": 5,
+      "ifvgEntries": 1,
+      "economics": {
+        "sessions": 75,
+        "trades": 10,
+        "resolved": 10,
+        "incomplete": 0,
+        "wins": 8,
+        "losses": 2,
+        "breakEven": 0,
+        "frequency": 0.1333333333333333333333333333,
+        "winRate": 0.8,
+        "grossR": 3.6538753530010432048697196713,
+        "meanR": 0.3653875353001043204869719671,
+        "medianR": 0.4287044771132642833277647845,
+        "meanWin": 0.7067344191251304006087149589,
+        "meanLoss": -1,
+        "profitFactor": 2.8269376765005216024348598356,
+        "maxDrawdownR": 1,
+        "grossPerSession": 0.048718338040013909398262929,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 0.8,
+        "grossR": 2.6748446841774629482256981124,
+        "meanR": 0.5349689368354925896451396225,
+        "medianR": 0.4662698412698412698412698413,
+        "meanWin": 0.9187111710443657370564245281,
+        "meanLoss": -1,
+        "profitFactor": 3.6748446841774629482256981124,
+        "maxDrawdownR": 1,
+        "grossPerSession": 0.0356645957890328393096759748,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "B",
+      "arm": "B",
+      "policy": "B1",
+      "candidates": 152,
+      "missing": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "waiting": {
+        "associations": 19,
+        "events": 14,
+        "sessions": 13,
+        "sc": 7,
+        "ifvg": 7
+      },
+      "protectedLater": {
+        "associations": 6,
+        "events": 5,
+        "sessions": 5,
+        "sc": 3,
+        "ifvg": 2
+      },
+      "cancelledDuringWait": {
+        "associations": 13,
+        "events": 9,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 5
+      },
+      "terminals": {
+        "SetupCancelled": 13,
+        "DocumentaryGeometry": 6,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 86,
+        "m1": 60,
+        "setups": 12,
+        "keys": 16
+      },
+      "observed": {
+        "associations": 23,
+        "m1": 17,
+        "setups": 9,
+        "keys": 12
+      },
+      "eligible": {
+        "associations": 6,
+        "m1": 5,
+        "setups": 5,
+        "keys": 6
+      },
+      "sameClose": {
+        "associations": 1,
+        "m1": 1,
+        "setups": 1,
+        "keys": 1
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 6,
+        "m1": 5,
+        "setups": 5,
+        "keys": 6
+      },
+      "geometries": 17,
+      "reservations": 13,
+      "preserved": 5,
+      "removed": 0,
+      "added": 4,
+      "ifvgEntries": 1,
+      "economics": {
+        "sessions": 75,
+        "trades": 9,
+        "resolved": 9,
+        "incomplete": 0,
+        "wins": 7,
+        "losses": 2,
+        "breakEven": 0,
+        "frequency": 0.12,
+        "winRate": 0.7777777777777777777777777778,
+        "grossR": 3.0034328751249370101794541846,
+        "meanR": 0.3337147639027707789088282427,
+        "medianR": 0.4176829268292682926829268293,
+        "meanWin": 0.7147761250178481443113505978,
+        "meanLoss": -1,
+        "profitFactor": 2.5017164375624685050897270923,
+        "maxDrawdownR": 1,
+        "grossPerSession": 0.0400457716683324934690593891,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 4,
+        "resolved": 4,
+        "incomplete": 0,
+        "wins": 3,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0533333333333333333333333333,
+        "winRate": 0.75,
+        "grossR": 2.0244022063013567535354326257,
+        "meanR": 0.5061005515753391883838581564,
+        "medianR": 0.4419763840495547812620983353,
+        "meanWin": 1.0081340687671189178451442086,
+        "meanLoss": -1,
+        "profitFactor": 3.0244022063013567535354326257,
+        "maxDrawdownR": 1,
+        "grossPerSession": 0.026992029417351423380472435,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "B",
+      "arm": "B",
+      "policy": "B2",
+      "candidates": 152,
+      "missing": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "waiting": {
+        "associations": 18,
+        "events": 13,
+        "sessions": 13,
+        "sc": 6,
+        "ifvg": 7
+      },
+      "protectedLater": {
+        "associations": 6,
+        "events": 5,
+        "sessions": 5,
+        "sc": 3,
+        "ifvg": 2
+      },
+      "cancelledDuringWait": {
+        "associations": 12,
+        "events": 8,
+        "sessions": 8,
+        "sc": 3,
+        "ifvg": 5
+      },
+      "terminals": {
+        "SetupCancelled": 13,
+        "DocumentaryGeometry": 6,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 83,
+        "m1": 57,
+        "setups": 11,
+        "keys": 15
+      },
+      "observed": {
+        "associations": 22,
+        "m1": 16,
+        "setups": 8,
+        "keys": 11
+      },
+      "eligible": {
+        "associations": 6,
+        "m1": 5,
+        "setups": 5,
+        "keys": 6
+      },
+      "sameClose": {
+        "associations": 1,
+        "m1": 1,
+        "setups": 1,
+        "keys": 1
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 6,
+        "m1": 5,
+        "setups": 5,
+        "keys": 6
+      },
+      "geometries": 17,
+      "reservations": 13,
+      "preserved": 5,
+      "removed": 0,
+      "added": 4,
+      "ifvgEntries": 1,
+      "economics": {
+        "sessions": 75,
+        "trades": 9,
+        "resolved": 9,
+        "incomplete": 0,
+        "wins": 7,
+        "losses": 2,
+        "breakEven": 0,
+        "frequency": 0.12,
+        "winRate": 0.7777777777777777777777777778,
+        "grossR": 3.0034328751249370101794541846,
+        "meanR": 0.3337147639027707789088282427,
+        "medianR": 0.4176829268292682926829268293,
+        "meanWin": 0.7147761250178481443113505978,
+        "meanLoss": -1,
+        "profitFactor": 2.5017164375624685050897270923,
+        "maxDrawdownR": 1,
+        "grossPerSession": 0.0400457716683324934690593891,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 4,
+        "resolved": 4,
+        "incomplete": 0,
+        "wins": 3,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0533333333333333333333333333,
+        "winRate": 0.75,
+        "grossR": 2.0244022063013567535354326257,
+        "meanR": 0.5061005515753391883838581564,
+        "medianR": 0.4419763840495547812620983353,
+        "meanWin": 1.0081340687671189178451442086,
+        "meanLoss": -1,
+        "profitFactor": 3.0244022063013567535354326257,
+        "maxDrawdownR": 1,
+        "grossPerSession": 0.026992029417351423380472435,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "B",
+      "arm": "C",
+      "policy": "Control",
+      "candidates": 152,
+      "missing": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "waiting": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "protectedLater": {
+        "associations": 7,
+        "events": 6,
+        "sessions": 6,
+        "sc": 4,
+        "ifvg": 2
+      },
+      "cancelledDuringWait": {
+        "associations": 13,
+        "events": 9,
+        "sessions": 9,
+        "sc": 4,
+        "ifvg": 5
+      },
+      "terminals": {
+        "SetupCancelled": 12,
+        "DocumentaryGeometry": 7,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 103,
+        "m1": 77,
+        "setups": 13,
+        "keys": 17
+      },
+      "observed": {
+        "associations": 30,
+        "m1": 24,
+        "setups": 10,
+        "keys": 13
+      },
+      "eligible": {
+        "associations": 7,
+        "m1": 6,
+        "setups": 6,
+        "keys": 7
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 7,
+        "m1": 6,
+        "setups": 6,
+        "keys": 7
+      },
+      "geometries": 18,
+      "reservations": 14,
+      "preserved": 5,
+      "removed": 0,
+      "added": 5,
+      "ifvgEntries": 1,
+      "economics": {
+        "sessions": 75,
+        "trades": 10,
+        "resolved": 10,
+        "incomplete": 0,
+        "wins": 8,
+        "losses": 2,
+        "breakEven": 0,
+        "frequency": 0.1333333333333333333333333333,
+        "winRate": 0.8,
+        "grossR": 2.5999972482495123537753846429,
+        "meanR": 0.2599997248249512353775384643,
+        "medianR": 0.4287044771132642833277647845,
+        "meanWin": 0.5749996560311890442219230804,
+        "meanLoss": -1,
+        "profitFactor": 2.2999986241247561768876923214,
+        "maxDrawdownR": 1,
+        "grossPerSession": 0.0346666299766601647170051286,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 0.8,
+        "grossR": 1.6209665794259320971313630840,
+        "meanR": 0.3241933158851864194262726168,
+        "medianR": 0.620289855072463768115942029,
+        "meanWin": 0.6552416448564830242828407710,
+        "meanLoss": -1,
+        "profitFactor": 2.6209665794259320971313630840,
+        "maxDrawdownR": 1,
+        "grossPerSession": 0.0216128877256790946284181745,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "B",
+      "arm": "C",
+      "policy": "B1",
+      "candidates": 152,
+      "missing": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "waiting": {
+        "associations": 19,
+        "events": 14,
+        "sessions": 13,
+        "sc": 7,
+        "ifvg": 7
+      },
+      "protectedLater": {
+        "associations": 6,
+        "events": 5,
+        "sessions": 5,
+        "sc": 3,
+        "ifvg": 2
+      },
+      "cancelledDuringWait": {
+        "associations": 13,
+        "events": 9,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 5
+      },
+      "terminals": {
+        "SetupCancelled": 13,
+        "DocumentaryGeometry": 6,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 95,
+        "m1": 69,
+        "setups": 12,
+        "keys": 16
+      },
+      "observed": {
+        "associations": 26,
+        "m1": 20,
+        "setups": 9,
+        "keys": 12
+      },
+      "eligible": {
+        "associations": 6,
+        "m1": 5,
+        "setups": 5,
+        "keys": 6
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 6,
+        "m1": 5,
+        "setups": 5,
+        "keys": 6
+      },
+      "geometries": 17,
+      "reservations": 13,
+      "preserved": 5,
+      "removed": 0,
+      "added": 4,
+      "ifvgEntries": 1,
+      "economics": {
+        "sessions": 75,
+        "trades": 9,
+        "resolved": 9,
+        "incomplete": 0,
+        "wins": 7,
+        "losses": 2,
+        "breakEven": 0,
+        "frequency": 0.12,
+        "winRate": 0.7777777777777777777777777778,
+        "grossR": 1.9495547703734061590851191562,
+        "meanR": 0.2166171967081562398983465729,
+        "medianR": 0.4176829268292682926829268293,
+        "meanWin": 0.5642221100533437370121598795,
+        "meanLoss": -1,
+        "profitFactor": 1.9747773851867030795425595781,
+        "maxDrawdownR": 1,
+        "grossPerSession": 0.0259940636049787487878015887,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 4,
+        "resolved": 4,
+        "incomplete": 0,
+        "wins": 3,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0533333333333333333333333333,
+        "winRate": 0.75,
+        "grossR": 0.9705241015498259024410975973,
+        "meanR": 0.2426310253874564756102743993,
+        "medianR": 0.5189863909508660303994344292,
+        "meanWin": 0.6568413671832753008136991991,
+        "meanLoss": -1,
+        "profitFactor": 1.9705241015498259024410975973,
+        "maxDrawdownR": 1,
+        "grossPerSession": 0.0129403213539976786992146346,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "B",
+      "arm": "C",
+      "policy": "B2",
+      "candidates": 152,
+      "missing": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "waiting": {
+        "associations": 18,
+        "events": 13,
+        "sessions": 13,
+        "sc": 6,
+        "ifvg": 7
+      },
+      "protectedLater": {
+        "associations": 6,
+        "events": 5,
+        "sessions": 5,
+        "sc": 3,
+        "ifvg": 2
+      },
+      "cancelledDuringWait": {
+        "associations": 12,
+        "events": 8,
+        "sessions": 8,
+        "sc": 3,
+        "ifvg": 5
+      },
+      "terminals": {
+        "SetupCancelled": 13,
+        "DocumentaryGeometry": 6,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 92,
+        "m1": 66,
+        "setups": 11,
+        "keys": 15
+      },
+      "observed": {
+        "associations": 25,
+        "m1": 19,
+        "setups": 8,
+        "keys": 11
+      },
+      "eligible": {
+        "associations": 6,
+        "m1": 5,
+        "setups": 5,
+        "keys": 6
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 6,
+        "m1": 5,
+        "setups": 5,
+        "keys": 6
+      },
+      "geometries": 17,
+      "reservations": 13,
+      "preserved": 5,
+      "removed": 0,
+      "added": 4,
+      "ifvgEntries": 1,
+      "economics": {
+        "sessions": 75,
+        "trades": 9,
+        "resolved": 9,
+        "incomplete": 0,
+        "wins": 7,
+        "losses": 2,
+        "breakEven": 0,
+        "frequency": 0.12,
+        "winRate": 0.7777777777777777777777777778,
+        "grossR": 1.9495547703734061590851191562,
+        "meanR": 0.2166171967081562398983465729,
+        "medianR": 0.4176829268292682926829268293,
+        "meanWin": 0.5642221100533437370121598795,
+        "meanLoss": -1,
+        "profitFactor": 1.9747773851867030795425595781,
+        "maxDrawdownR": 1,
+        "grossPerSession": 0.0259940636049787487878015887,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 4,
+        "resolved": 4,
+        "incomplete": 0,
+        "wins": 3,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0533333333333333333333333333,
+        "winRate": 0.75,
+        "grossR": 0.9705241015498259024410975973,
+        "meanR": 0.2426310253874564756102743993,
+        "medianR": 0.5189863909508660303994344292,
+        "meanWin": 0.6568413671832753008136991991,
+        "meanLoss": -1,
+        "profitFactor": 1.9705241015498259024410975973,
+        "maxDrawdownR": 1,
+        "grossPerSession": 0.0129403213539976786992146346,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "B",
+      "arm": "D",
+      "policy": "Control",
+      "candidates": 152,
+      "missing": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "waiting": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "protectedLater": {
+        "associations": 7,
+        "events": 6,
+        "sessions": 6,
+        "sc": 4,
+        "ifvg": 2
+      },
+      "cancelledDuringWait": {
+        "associations": 13,
+        "events": 9,
+        "sessions": 9,
+        "sc": 4,
+        "ifvg": 5
+      },
+      "terminals": {
+        "SetupCancelled": 12,
+        "DiagnosticOnly": 7,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 78,
+        "m1": 57,
+        "setups": 13,
+        "keys": 17
+      },
+      "observed": {
+        "associations": 21,
+        "m1": 16,
+        "setups": 9,
+        "keys": 12
+      },
+      "eligible": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 7,
+        "m1": 6,
+        "setups": 6,
+        "keys": 7
+      },
+      "delayedGeometry": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "geometries": 11,
+      "reservations": 8,
+      "preserved": 5,
+      "removed": 0,
+      "added": 0,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 0.8,
+        "grossR": 0.9790306688235802566440215589,
+        "meanR": 0.1958061337647160513288043118,
+        "medianR": 0.4030354131534569983136593592,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": -1,
+        "profitFactor": 1.9790306688235802566440215589,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": 0.0130537422509810700885869541,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "B",
+      "arm": "D",
+      "policy": "B1",
+      "candidates": 152,
+      "missing": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "waiting": {
+        "associations": 19,
+        "events": 14,
+        "sessions": 13,
+        "sc": 7,
+        "ifvg": 7
+      },
+      "protectedLater": {
+        "associations": 6,
+        "events": 5,
+        "sessions": 5,
+        "sc": 3,
+        "ifvg": 2
+      },
+      "cancelledDuringWait": {
+        "associations": 13,
+        "events": 9,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 5
+      },
+      "terminals": {
+        "SetupCancelled": 13,
+        "DiagnosticOnly": 6,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 71,
+        "m1": 50,
+        "setups": 12,
+        "keys": 16
+      },
+      "observed": {
+        "associations": 18,
+        "m1": 13,
+        "setups": 8,
+        "keys": 11
+      },
+      "eligible": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 6,
+        "m1": 5,
+        "setups": 5,
+        "keys": 6
+      },
+      "delayedGeometry": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "geometries": 11,
+      "reservations": 8,
+      "preserved": 5,
+      "removed": 0,
+      "added": 0,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 0.8,
+        "grossR": 0.9790306688235802566440215589,
+        "meanR": 0.1958061337647160513288043118,
+        "medianR": 0.4030354131534569983136593592,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": -1,
+        "profitFactor": 1.9790306688235802566440215589,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": 0.0130537422509810700885869541,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "Research",
+      "objective": "B",
+      "arm": "D",
+      "policy": "B2",
+      "candidates": 152,
+      "missing": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "waiting": {
+        "associations": 18,
+        "events": 13,
+        "sessions": 13,
+        "sc": 6,
+        "ifvg": 7
+      },
+      "protectedLater": {
+        "associations": 6,
+        "events": 5,
+        "sessions": 5,
+        "sc": 3,
+        "ifvg": 2
+      },
+      "cancelledDuringWait": {
+        "associations": 12,
+        "events": 8,
+        "sessions": 8,
+        "sc": 3,
+        "ifvg": 5
+      },
+      "terminals": {
+        "SetupCancelled": 13,
+        "DiagnosticOnly": 6,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 68,
+        "m1": 47,
+        "setups": 11,
+        "keys": 15
+      },
+      "observed": {
+        "associations": 17,
+        "m1": 12,
+        "setups": 7,
+        "keys": 10
+      },
+      "eligible": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 6,
+        "m1": 5,
+        "setups": 5,
+        "keys": 6
+      },
+      "delayedGeometry": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "geometries": 11,
+      "reservations": 8,
+      "preserved": 5,
+      "removed": 0,
+      "added": 0,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 0.8,
+        "grossR": 0.9790306688235802566440215589,
+        "meanR": 0.1958061337647160513288043118,
+        "medianR": 0.4030354131534569983136593592,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": -1,
+        "profitFactor": 1.9790306688235802566440215589,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": 0.0130537422509810700885869541,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "A",
+      "arm": "A",
+      "policy": "Control",
+      "candidates": 152,
+      "missing": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "waiting": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "protectedLater": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "cancelledDuringWait": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "terminals": {
+        "ActiveStructuralStopUnavailable": 11
+      },
+      "pullbacks": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "observed": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "eligible": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "geometries": 10,
+      "reservations": 7,
+      "preserved": 4,
+      "removed": 0,
+      "added": 0,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 4,
+        "resolved": 4,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0533333333333333333333333333,
+        "winRate": 1,
+        "grossR": 1.9790306688235802566440215589,
+        "meanR": 0.4947576672058950641610053897,
+        "medianR": 0.4213807202753586361431310494,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0263870755843144034219202875,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "A",
+      "arm": "A",
+      "policy": "B1",
+      "candidates": 152,
+      "missing": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "waiting": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "protectedLater": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "cancelledDuringWait": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "terminals": {
+        "ActiveStructuralStopUnavailable": 11
+      },
+      "pullbacks": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "observed": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "eligible": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "geometries": 10,
+      "reservations": 7,
+      "preserved": 4,
+      "removed": 0,
+      "added": 0,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 4,
+        "resolved": 4,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0533333333333333333333333333,
+        "winRate": 1,
+        "grossR": 1.9790306688235802566440215589,
+        "meanR": 0.4947576672058950641610053897,
+        "medianR": 0.4213807202753586361431310494,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0263870755843144034219202875,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "A",
+      "arm": "A",
+      "policy": "B2",
+      "candidates": 152,
+      "missing": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "waiting": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "protectedLater": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "cancelledDuringWait": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "terminals": {
+        "ActiveStructuralStopUnavailable": 11
+      },
+      "pullbacks": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "observed": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "eligible": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "geometries": 10,
+      "reservations": 7,
+      "preserved": 4,
+      "removed": 0,
+      "added": 0,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 4,
+        "resolved": 4,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0533333333333333333333333333,
+        "winRate": 1,
+        "grossR": 1.9790306688235802566440215589,
+        "meanR": 0.4947576672058950641610053897,
+        "medianR": 0.4213807202753586361431310494,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0263870755843144034219202875,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "A",
+      "arm": "B",
+      "policy": "Control",
+      "candidates": 152,
+      "missing": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "waiting": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "protectedLater": {
+        "associations": 3,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "cancelledDuringWait": {
+        "associations": 8,
+        "events": 6,
+        "sessions": 6,
+        "sc": 3,
+        "ifvg": 3
+      },
+      "terminals": {
+        "SetupCancelled": 7,
+        "DocumentaryGeometry": 3,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 55,
+        "m1": 33,
+        "setups": 7,
+        "keys": 10
+      },
+      "observed": {
+        "associations": 18,
+        "m1": 12,
+        "setups": 6,
+        "keys": 9
+      },
+      "eligible": {
+        "associations": 3,
+        "m1": 2,
+        "setups": 2,
+        "keys": 3
+      },
+      "sameClose": {
+        "associations": 1,
+        "m1": 1,
+        "setups": 1,
+        "keys": 1
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 3,
+        "m1": 2,
+        "setups": 2,
+        "keys": 3
+      },
+      "geometries": 13,
+      "reservations": 9,
+      "preserved": 4,
+      "removed": 0,
+      "added": 1,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 5,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 1,
+        "grossR": 4.1194801070258274476552575140,
+        "meanR": 0.8238960214051654895310515028,
+        "medianR": 0.4397260273972602739726027397,
+        "meanWin": 0.8238960214051654895310515028,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0549264014270110326354034335,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 1,
+        "resolved": 1,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0133333333333333333333333333,
+        "winRate": 1,
+        "grossR": 2.1404494382022471910112359551,
+        "meanR": 2.1404494382022471910112359551,
+        "medianR": 2.1404494382022471910112359551,
+        "meanWin": 2.1404494382022471910112359551,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0285393258426966292134831461,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "A",
+      "arm": "B",
+      "policy": "B1",
+      "candidates": 152,
+      "missing": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "waiting": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 3,
+        "ifvg": 4
+      },
+      "protectedLater": {
+        "associations": 3,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "cancelledDuringWait": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 2,
+        "ifvg": 3
+      },
+      "terminals": {
+        "SetupCancelled": 7,
+        "DocumentaryGeometry": 3,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 52,
+        "m1": 30,
+        "setups": 6,
+        "keys": 9
+      },
+      "observed": {
+        "associations": 16,
+        "m1": 10,
+        "setups": 5,
+        "keys": 8
+      },
+      "eligible": {
+        "associations": 3,
+        "m1": 2,
+        "setups": 2,
+        "keys": 3
+      },
+      "sameClose": {
+        "associations": 1,
+        "m1": 1,
+        "setups": 1,
+        "keys": 1
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 3,
+        "m1": 2,
+        "setups": 2,
+        "keys": 3
+      },
+      "geometries": 13,
+      "reservations": 9,
+      "preserved": 4,
+      "removed": 0,
+      "added": 1,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 5,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 1,
+        "grossR": 4.1194801070258274476552575140,
+        "meanR": 0.8238960214051654895310515028,
+        "medianR": 0.4397260273972602739726027397,
+        "meanWin": 0.8238960214051654895310515028,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0549264014270110326354034335,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 1,
+        "resolved": 1,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0133333333333333333333333333,
+        "winRate": 1,
+        "grossR": 2.1404494382022471910112359551,
+        "meanR": 2.1404494382022471910112359551,
+        "medianR": 2.1404494382022471910112359551,
+        "meanWin": 2.1404494382022471910112359551,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0285393258426966292134831461,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "A",
+      "arm": "B",
+      "policy": "B2",
+      "candidates": 152,
+      "missing": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "waiting": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 3,
+        "ifvg": 4
+      },
+      "protectedLater": {
+        "associations": 3,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "cancelledDuringWait": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 2,
+        "ifvg": 3
+      },
+      "terminals": {
+        "SetupCancelled": 7,
+        "DocumentaryGeometry": 3,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 52,
+        "m1": 30,
+        "setups": 6,
+        "keys": 9
+      },
+      "observed": {
+        "associations": 16,
+        "m1": 10,
+        "setups": 5,
+        "keys": 8
+      },
+      "eligible": {
+        "associations": 3,
+        "m1": 2,
+        "setups": 2,
+        "keys": 3
+      },
+      "sameClose": {
+        "associations": 1,
+        "m1": 1,
+        "setups": 1,
+        "keys": 1
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 3,
+        "m1": 2,
+        "setups": 2,
+        "keys": 3
+      },
+      "geometries": 13,
+      "reservations": 9,
+      "preserved": 4,
+      "removed": 0,
+      "added": 1,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 5,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 1,
+        "grossR": 4.1194801070258274476552575140,
+        "meanR": 0.8238960214051654895310515028,
+        "medianR": 0.4397260273972602739726027397,
+        "meanWin": 0.8238960214051654895310515028,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0549264014270110326354034335,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 1,
+        "resolved": 1,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0133333333333333333333333333,
+        "winRate": 1,
+        "grossR": 2.1404494382022471910112359551,
+        "meanR": 2.1404494382022471910112359551,
+        "medianR": 2.1404494382022471910112359551,
+        "meanWin": 2.1404494382022471910112359551,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0285393258426966292134831461,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "A",
+      "arm": "C",
+      "policy": "Control",
+      "candidates": 152,
+      "missing": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "waiting": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "protectedLater": {
+        "associations": 3,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "cancelledDuringWait": {
+        "associations": 8,
+        "events": 6,
+        "sessions": 6,
+        "sc": 3,
+        "ifvg": 3
+      },
+      "terminals": {
+        "SetupCancelled": 7,
+        "DocumentaryGeometry": 3,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 56,
+        "m1": 34,
+        "setups": 7,
+        "keys": 10
+      },
+      "observed": {
+        "associations": 19,
+        "m1": 13,
+        "setups": 6,
+        "keys": 9
+      },
+      "eligible": {
+        "associations": 3,
+        "m1": 2,
+        "setups": 2,
+        "keys": 3
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 3,
+        "m1": 2,
+        "setups": 2,
+        "keys": 3
+      },
+      "geometries": 13,
+      "reservations": 9,
+      "preserved": 4,
+      "removed": 0,
+      "added": 1,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 5,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 1,
+        "grossR": 2.5993205238960440247599635879,
+        "meanR": 0.5198641047792088049519927176,
+        "medianR": 0.4397260273972602739726027397,
+        "meanWin": 0.5198641047792088049519927176,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0346576069852805869967995145,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 1,
+        "resolved": 1,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0133333333333333333333333333,
+        "winRate": 1,
+        "grossR": 0.620289855072463768115942029,
+        "meanR": 0.620289855072463768115942029,
+        "medianR": 0.620289855072463768115942029,
+        "meanWin": 0.620289855072463768115942029,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0082705314009661835748792271,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "A",
+      "arm": "C",
+      "policy": "B1",
+      "candidates": 152,
+      "missing": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "waiting": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 3,
+        "ifvg": 4
+      },
+      "protectedLater": {
+        "associations": 3,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "cancelledDuringWait": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 2,
+        "ifvg": 3
+      },
+      "terminals": {
+        "SetupCancelled": 7,
+        "DocumentaryGeometry": 3,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 53,
+        "m1": 31,
+        "setups": 6,
+        "keys": 9
+      },
+      "observed": {
+        "associations": 17,
+        "m1": 11,
+        "setups": 5,
+        "keys": 8
+      },
+      "eligible": {
+        "associations": 3,
+        "m1": 2,
+        "setups": 2,
+        "keys": 3
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 3,
+        "m1": 2,
+        "setups": 2,
+        "keys": 3
+      },
+      "geometries": 13,
+      "reservations": 9,
+      "preserved": 4,
+      "removed": 0,
+      "added": 1,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 5,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 1,
+        "grossR": 2.5993205238960440247599635879,
+        "meanR": 0.5198641047792088049519927176,
+        "medianR": 0.4397260273972602739726027397,
+        "meanWin": 0.5198641047792088049519927176,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0346576069852805869967995145,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 1,
+        "resolved": 1,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0133333333333333333333333333,
+        "winRate": 1,
+        "grossR": 0.620289855072463768115942029,
+        "meanR": 0.620289855072463768115942029,
+        "medianR": 0.620289855072463768115942029,
+        "meanWin": 0.620289855072463768115942029,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0082705314009661835748792271,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "A",
+      "arm": "C",
+      "policy": "B2",
+      "candidates": 152,
+      "missing": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "waiting": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 3,
+        "ifvg": 4
+      },
+      "protectedLater": {
+        "associations": 3,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "cancelledDuringWait": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 2,
+        "ifvg": 3
+      },
+      "terminals": {
+        "SetupCancelled": 7,
+        "DocumentaryGeometry": 3,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 53,
+        "m1": 31,
+        "setups": 6,
+        "keys": 9
+      },
+      "observed": {
+        "associations": 17,
+        "m1": 11,
+        "setups": 5,
+        "keys": 8
+      },
+      "eligible": {
+        "associations": 3,
+        "m1": 2,
+        "setups": 2,
+        "keys": 3
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 3,
+        "m1": 2,
+        "setups": 2,
+        "keys": 3
+      },
+      "geometries": 13,
+      "reservations": 9,
+      "preserved": 4,
+      "removed": 0,
+      "added": 1,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 5,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 1,
+        "grossR": 2.5993205238960440247599635879,
+        "meanR": 0.5198641047792088049519927176,
+        "medianR": 0.4397260273972602739726027397,
+        "meanWin": 0.5198641047792088049519927176,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0346576069852805869967995145,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 1,
+        "resolved": 1,
+        "incomplete": 0,
+        "wins": 1,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0133333333333333333333333333,
+        "winRate": 1,
+        "grossR": 0.620289855072463768115942029,
+        "meanR": 0.620289855072463768115942029,
+        "medianR": 0.620289855072463768115942029,
+        "meanWin": 0.620289855072463768115942029,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0082705314009661835748792271,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "A",
+      "arm": "D",
+      "policy": "Control",
+      "candidates": 152,
+      "missing": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "waiting": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "protectedLater": {
+        "associations": 3,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "cancelledDuringWait": {
+        "associations": 8,
+        "events": 6,
+        "sessions": 6,
+        "sc": 3,
+        "ifvg": 3
+      },
+      "terminals": {
+        "SetupCancelled": 7,
+        "DiagnosticOnly": 3,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 45,
+        "m1": 28,
+        "setups": 7,
+        "keys": 10
+      },
+      "observed": {
+        "associations": 16,
+        "m1": 11,
+        "setups": 6,
+        "keys": 9
+      },
+      "eligible": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 3,
+        "m1": 2,
+        "setups": 2,
+        "keys": 3
+      },
+      "delayedGeometry": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "geometries": 10,
+      "reservations": 7,
+      "preserved": 4,
+      "removed": 0,
+      "added": 0,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 4,
+        "resolved": 4,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0533333333333333333333333333,
+        "winRate": 1,
+        "grossR": 1.9790306688235802566440215589,
+        "meanR": 0.4947576672058950641610053897,
+        "medianR": 0.4213807202753586361431310494,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0263870755843144034219202875,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "A",
+      "arm": "D",
+      "policy": "B1",
+      "candidates": 152,
+      "missing": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "waiting": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 3,
+        "ifvg": 4
+      },
+      "protectedLater": {
+        "associations": 3,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "cancelledDuringWait": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 2,
+        "ifvg": 3
+      },
+      "terminals": {
+        "SetupCancelled": 7,
+        "DiagnosticOnly": 3,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 42,
+        "m1": 25,
+        "setups": 6,
+        "keys": 9
+      },
+      "observed": {
+        "associations": 14,
+        "m1": 9,
+        "setups": 5,
+        "keys": 8
+      },
+      "eligible": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 3,
+        "m1": 2,
+        "setups": 2,
+        "keys": 3
+      },
+      "delayedGeometry": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "geometries": 10,
+      "reservations": 7,
+      "preserved": 4,
+      "removed": 0,
+      "added": 0,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 4,
+        "resolved": 4,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0533333333333333333333333333,
+        "winRate": 1,
+        "grossR": 1.9790306688235802566440215589,
+        "meanR": 0.4947576672058950641610053897,
+        "medianR": 0.4213807202753586361431310494,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0263870755843144034219202875,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "A",
+      "arm": "D",
+      "policy": "B2",
+      "candidates": 152,
+      "missing": {
+        "associations": 11,
+        "events": 8,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 4
+      },
+      "waiting": {
+        "associations": 10,
+        "events": 7,
+        "sessions": 7,
+        "sc": 3,
+        "ifvg": 4
+      },
+      "protectedLater": {
+        "associations": 3,
+        "events": 2,
+        "sessions": 2,
+        "sc": 1,
+        "ifvg": 1
+      },
+      "cancelledDuringWait": {
+        "associations": 7,
+        "events": 5,
+        "sessions": 5,
+        "sc": 2,
+        "ifvg": 3
+      },
+      "terminals": {
+        "SetupCancelled": 7,
+        "DiagnosticOnly": 3,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 42,
+        "m1": 25,
+        "setups": 6,
+        "keys": 9
+      },
+      "observed": {
+        "associations": 14,
+        "m1": 9,
+        "setups": 5,
+        "keys": 8
+      },
+      "eligible": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 3,
+        "m1": 2,
+        "setups": 2,
+        "keys": 3
+      },
+      "delayedGeometry": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "geometries": 10,
+      "reservations": 7,
+      "preserved": 4,
+      "removed": 0,
+      "added": 0,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 4,
+        "resolved": 4,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0.0533333333333333333333333333,
+        "winRate": 1,
+        "grossR": 1.9790306688235802566440215589,
+        "meanR": 0.4947576672058950641610053897,
+        "medianR": 0.4213807202753586361431310494,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": 0,
+        "grossPerSession": 0.0263870755843144034219202875,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "B",
+      "arm": "A",
+      "policy": "Control",
+      "candidates": 152,
+      "missing": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "waiting": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "protectedLater": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "cancelledDuringWait": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "terminals": {
+        "ActiveStructuralStopUnavailable": 20
+      },
+      "pullbacks": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "observed": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "eligible": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "geometries": 11,
+      "reservations": 8,
+      "preserved": 5,
+      "removed": 0,
+      "added": 0,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 0.8,
+        "grossR": 0.9790306688235802566440215589,
+        "meanR": 0.1958061337647160513288043118,
+        "medianR": 0.4030354131534569983136593592,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": -1,
+        "profitFactor": 1.9790306688235802566440215589,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": 0.0130537422509810700885869541,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "B",
+      "arm": "A",
+      "policy": "B1",
+      "candidates": 152,
+      "missing": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "waiting": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "protectedLater": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "cancelledDuringWait": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "terminals": {
+        "ActiveStructuralStopUnavailable": 20
+      },
+      "pullbacks": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "observed": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "eligible": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "geometries": 11,
+      "reservations": 8,
+      "preserved": 5,
+      "removed": 0,
+      "added": 0,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 0.8,
+        "grossR": 0.9790306688235802566440215589,
+        "meanR": 0.1958061337647160513288043118,
+        "medianR": 0.4030354131534569983136593592,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": -1,
+        "profitFactor": 1.9790306688235802566440215589,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": 0.0130537422509810700885869541,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "B",
+      "arm": "A",
+      "policy": "B2",
+      "candidates": 152,
+      "missing": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "waiting": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "protectedLater": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "cancelledDuringWait": {
+        "associations": 0,
+        "events": 0,
+        "sessions": 0,
+        "sc": 0,
+        "ifvg": 0
+      },
+      "terminals": {
+        "ActiveStructuralStopUnavailable": 20
+      },
+      "pullbacks": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "observed": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "eligible": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "geometries": 11,
+      "reservations": 8,
+      "preserved": 5,
+      "removed": 0,
+      "added": 0,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 0.8,
+        "grossR": 0.9790306688235802566440215589,
+        "meanR": 0.1958061337647160513288043118,
+        "medianR": 0.4030354131534569983136593592,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": -1,
+        "profitFactor": 1.9790306688235802566440215589,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": 0.0130537422509810700885869541,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "B",
+      "arm": "B",
+      "policy": "Control",
+      "candidates": 152,
+      "missing": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "waiting": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "protectedLater": {
+        "associations": 7,
+        "events": 6,
+        "sessions": 6,
+        "sc": 4,
+        "ifvg": 2
+      },
+      "cancelledDuringWait": {
+        "associations": 13,
+        "events": 9,
+        "sessions": 9,
+        "sc": 4,
+        "ifvg": 5
+      },
+      "terminals": {
+        "SetupCancelled": 12,
+        "DocumentaryGeometry": 7,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 94,
+        "m1": 68,
+        "setups": 13,
+        "keys": 17
+      },
+      "observed": {
+        "associations": 27,
+        "m1": 21,
+        "setups": 10,
+        "keys": 13
+      },
+      "eligible": {
+        "associations": 7,
+        "m1": 6,
+        "setups": 6,
+        "keys": 7
+      },
+      "sameClose": {
+        "associations": 1,
+        "m1": 1,
+        "setups": 1,
+        "keys": 1
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 7,
+        "m1": 6,
+        "setups": 6,
+        "keys": 7
+      },
+      "geometries": 18,
+      "reservations": 14,
+      "preserved": 5,
+      "removed": 0,
+      "added": 5,
+      "ifvgEntries": 1,
+      "economics": {
+        "sessions": 75,
+        "trades": 10,
+        "resolved": 10,
+        "incomplete": 0,
+        "wins": 8,
+        "losses": 2,
+        "breakEven": 0,
+        "frequency": 0.1333333333333333333333333333,
+        "winRate": 0.8,
+        "grossR": 3.6538753530010432048697196713,
+        "meanR": 0.3653875353001043204869719671,
+        "medianR": 0.4287044771132642833277647845,
+        "meanWin": 0.7067344191251304006087149589,
+        "meanLoss": -1,
+        "profitFactor": 2.8269376765005216024348598356,
+        "maxDrawdownR": 1,
+        "grossPerSession": 0.048718338040013909398262929,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 0.8,
+        "grossR": 2.6748446841774629482256981124,
+        "meanR": 0.5349689368354925896451396225,
+        "medianR": 0.4662698412698412698412698413,
+        "meanWin": 0.9187111710443657370564245281,
+        "meanLoss": -1,
+        "profitFactor": 3.6748446841774629482256981124,
+        "maxDrawdownR": 1,
+        "grossPerSession": 0.0356645957890328393096759748,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "B",
+      "arm": "B",
+      "policy": "B1",
+      "candidates": 152,
+      "missing": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "waiting": {
+        "associations": 19,
+        "events": 14,
+        "sessions": 13,
+        "sc": 7,
+        "ifvg": 7
+      },
+      "protectedLater": {
+        "associations": 6,
+        "events": 5,
+        "sessions": 5,
+        "sc": 3,
+        "ifvg": 2
+      },
+      "cancelledDuringWait": {
+        "associations": 13,
+        "events": 9,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 5
+      },
+      "terminals": {
+        "SetupCancelled": 13,
+        "DocumentaryGeometry": 6,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 86,
+        "m1": 60,
+        "setups": 12,
+        "keys": 16
+      },
+      "observed": {
+        "associations": 23,
+        "m1": 17,
+        "setups": 9,
+        "keys": 12
+      },
+      "eligible": {
+        "associations": 6,
+        "m1": 5,
+        "setups": 5,
+        "keys": 6
+      },
+      "sameClose": {
+        "associations": 1,
+        "m1": 1,
+        "setups": 1,
+        "keys": 1
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 6,
+        "m1": 5,
+        "setups": 5,
+        "keys": 6
+      },
+      "geometries": 17,
+      "reservations": 13,
+      "preserved": 5,
+      "removed": 0,
+      "added": 4,
+      "ifvgEntries": 1,
+      "economics": {
+        "sessions": 75,
+        "trades": 9,
+        "resolved": 9,
+        "incomplete": 0,
+        "wins": 7,
+        "losses": 2,
+        "breakEven": 0,
+        "frequency": 0.12,
+        "winRate": 0.7777777777777777777777777778,
+        "grossR": 3.0034328751249370101794541846,
+        "meanR": 0.3337147639027707789088282427,
+        "medianR": 0.4176829268292682926829268293,
+        "meanWin": 0.7147761250178481443113505978,
+        "meanLoss": -1,
+        "profitFactor": 2.5017164375624685050897270923,
+        "maxDrawdownR": 1,
+        "grossPerSession": 0.0400457716683324934690593891,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 4,
+        "resolved": 4,
+        "incomplete": 0,
+        "wins": 3,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0533333333333333333333333333,
+        "winRate": 0.75,
+        "grossR": 2.0244022063013567535354326257,
+        "meanR": 0.5061005515753391883838581564,
+        "medianR": 0.4419763840495547812620983353,
+        "meanWin": 1.0081340687671189178451442086,
+        "meanLoss": -1,
+        "profitFactor": 3.0244022063013567535354326257,
+        "maxDrawdownR": 1,
+        "grossPerSession": 0.026992029417351423380472435,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "B",
+      "arm": "B",
+      "policy": "B2",
+      "candidates": 152,
+      "missing": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "waiting": {
+        "associations": 18,
+        "events": 13,
+        "sessions": 13,
+        "sc": 6,
+        "ifvg": 7
+      },
+      "protectedLater": {
+        "associations": 6,
+        "events": 5,
+        "sessions": 5,
+        "sc": 3,
+        "ifvg": 2
+      },
+      "cancelledDuringWait": {
+        "associations": 12,
+        "events": 8,
+        "sessions": 8,
+        "sc": 3,
+        "ifvg": 5
+      },
+      "terminals": {
+        "SetupCancelled": 13,
+        "DocumentaryGeometry": 6,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 83,
+        "m1": 57,
+        "setups": 11,
+        "keys": 15
+      },
+      "observed": {
+        "associations": 22,
+        "m1": 16,
+        "setups": 8,
+        "keys": 11
+      },
+      "eligible": {
+        "associations": 6,
+        "m1": 5,
+        "setups": 5,
+        "keys": 6
+      },
+      "sameClose": {
+        "associations": 1,
+        "m1": 1,
+        "setups": 1,
+        "keys": 1
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 6,
+        "m1": 5,
+        "setups": 5,
+        "keys": 6
+      },
+      "geometries": 17,
+      "reservations": 13,
+      "preserved": 5,
+      "removed": 0,
+      "added": 4,
+      "ifvgEntries": 1,
+      "economics": {
+        "sessions": 75,
+        "trades": 9,
+        "resolved": 9,
+        "incomplete": 0,
+        "wins": 7,
+        "losses": 2,
+        "breakEven": 0,
+        "frequency": 0.12,
+        "winRate": 0.7777777777777777777777777778,
+        "grossR": 3.0034328751249370101794541846,
+        "meanR": 0.3337147639027707789088282427,
+        "medianR": 0.4176829268292682926829268293,
+        "meanWin": 0.7147761250178481443113505978,
+        "meanLoss": -1,
+        "profitFactor": 2.5017164375624685050897270923,
+        "maxDrawdownR": 1,
+        "grossPerSession": 0.0400457716683324934690593891,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 4,
+        "resolved": 4,
+        "incomplete": 0,
+        "wins": 3,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0533333333333333333333333333,
+        "winRate": 0.75,
+        "grossR": 2.0244022063013567535354326257,
+        "meanR": 0.5061005515753391883838581564,
+        "medianR": 0.4419763840495547812620983353,
+        "meanWin": 1.0081340687671189178451442086,
+        "meanLoss": -1,
+        "profitFactor": 3.0244022063013567535354326257,
+        "maxDrawdownR": 1,
+        "grossPerSession": 0.026992029417351423380472435,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "B",
+      "arm": "C",
+      "policy": "Control",
+      "candidates": 152,
+      "missing": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "waiting": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "protectedLater": {
+        "associations": 7,
+        "events": 6,
+        "sessions": 6,
+        "sc": 4,
+        "ifvg": 2
+      },
+      "cancelledDuringWait": {
+        "associations": 13,
+        "events": 9,
+        "sessions": 9,
+        "sc": 4,
+        "ifvg": 5
+      },
+      "terminals": {
+        "SetupCancelled": 12,
+        "DocumentaryGeometry": 7,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 103,
+        "m1": 77,
+        "setups": 13,
+        "keys": 17
+      },
+      "observed": {
+        "associations": 30,
+        "m1": 24,
+        "setups": 10,
+        "keys": 13
+      },
+      "eligible": {
+        "associations": 7,
+        "m1": 6,
+        "setups": 6,
+        "keys": 7
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 7,
+        "m1": 6,
+        "setups": 6,
+        "keys": 7
+      },
+      "geometries": 18,
+      "reservations": 14,
+      "preserved": 5,
+      "removed": 0,
+      "added": 5,
+      "ifvgEntries": 1,
+      "economics": {
+        "sessions": 75,
+        "trades": 10,
+        "resolved": 10,
+        "incomplete": 0,
+        "wins": 8,
+        "losses": 2,
+        "breakEven": 0,
+        "frequency": 0.1333333333333333333333333333,
+        "winRate": 0.8,
+        "grossR": 2.5999972482495123537753846429,
+        "meanR": 0.2599997248249512353775384643,
+        "medianR": 0.4287044771132642833277647845,
+        "meanWin": 0.5749996560311890442219230804,
+        "meanLoss": -1,
+        "profitFactor": 2.2999986241247561768876923214,
+        "maxDrawdownR": 1,
+        "grossPerSession": 0.0346666299766601647170051286,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 0.8,
+        "grossR": 1.6209665794259320971313630840,
+        "meanR": 0.3241933158851864194262726168,
+        "medianR": 0.620289855072463768115942029,
+        "meanWin": 0.6552416448564830242828407710,
+        "meanLoss": -1,
+        "profitFactor": 2.6209665794259320971313630840,
+        "maxDrawdownR": 1,
+        "grossPerSession": 0.0216128877256790946284181745,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "B",
+      "arm": "C",
+      "policy": "B1",
+      "candidates": 152,
+      "missing": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "waiting": {
+        "associations": 19,
+        "events": 14,
+        "sessions": 13,
+        "sc": 7,
+        "ifvg": 7
+      },
+      "protectedLater": {
+        "associations": 6,
+        "events": 5,
+        "sessions": 5,
+        "sc": 3,
+        "ifvg": 2
+      },
+      "cancelledDuringWait": {
+        "associations": 13,
+        "events": 9,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 5
+      },
+      "terminals": {
+        "SetupCancelled": 13,
+        "DocumentaryGeometry": 6,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 95,
+        "m1": 69,
+        "setups": 12,
+        "keys": 16
+      },
+      "observed": {
+        "associations": 26,
+        "m1": 20,
+        "setups": 9,
+        "keys": 12
+      },
+      "eligible": {
+        "associations": 6,
+        "m1": 5,
+        "setups": 5,
+        "keys": 6
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 6,
+        "m1": 5,
+        "setups": 5,
+        "keys": 6
+      },
+      "geometries": 17,
+      "reservations": 13,
+      "preserved": 5,
+      "removed": 0,
+      "added": 4,
+      "ifvgEntries": 1,
+      "economics": {
+        "sessions": 75,
+        "trades": 9,
+        "resolved": 9,
+        "incomplete": 0,
+        "wins": 7,
+        "losses": 2,
+        "breakEven": 0,
+        "frequency": 0.12,
+        "winRate": 0.7777777777777777777777777778,
+        "grossR": 1.9495547703734061590851191562,
+        "meanR": 0.2166171967081562398983465729,
+        "medianR": 0.4176829268292682926829268293,
+        "meanWin": 0.5642221100533437370121598795,
+        "meanLoss": -1,
+        "profitFactor": 1.9747773851867030795425595781,
+        "maxDrawdownR": 1,
+        "grossPerSession": 0.0259940636049787487878015887,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 4,
+        "resolved": 4,
+        "incomplete": 0,
+        "wins": 3,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0533333333333333333333333333,
+        "winRate": 0.75,
+        "grossR": 0.9705241015498259024410975973,
+        "meanR": 0.2426310253874564756102743993,
+        "medianR": 0.5189863909508660303994344292,
+        "meanWin": 0.6568413671832753008136991991,
+        "meanLoss": -1,
+        "profitFactor": 1.9705241015498259024410975973,
+        "maxDrawdownR": 1,
+        "grossPerSession": 0.0129403213539976786992146346,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "B",
+      "arm": "C",
+      "policy": "B2",
+      "candidates": 152,
+      "missing": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "waiting": {
+        "associations": 18,
+        "events": 13,
+        "sessions": 13,
+        "sc": 6,
+        "ifvg": 7
+      },
+      "protectedLater": {
+        "associations": 6,
+        "events": 5,
+        "sessions": 5,
+        "sc": 3,
+        "ifvg": 2
+      },
+      "cancelledDuringWait": {
+        "associations": 12,
+        "events": 8,
+        "sessions": 8,
+        "sc": 3,
+        "ifvg": 5
+      },
+      "terminals": {
+        "SetupCancelled": 13,
+        "DocumentaryGeometry": 6,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 92,
+        "m1": 66,
+        "setups": 11,
+        "keys": 15
+      },
+      "observed": {
+        "associations": 25,
+        "m1": 19,
+        "setups": 8,
+        "keys": 11
+      },
+      "eligible": {
+        "associations": 6,
+        "m1": 5,
+        "setups": 5,
+        "keys": 6
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "delayedGeometry": {
+        "associations": 6,
+        "m1": 5,
+        "setups": 5,
+        "keys": 6
+      },
+      "geometries": 17,
+      "reservations": 13,
+      "preserved": 5,
+      "removed": 0,
+      "added": 4,
+      "ifvgEntries": 1,
+      "economics": {
+        "sessions": 75,
+        "trades": 9,
+        "resolved": 9,
+        "incomplete": 0,
+        "wins": 7,
+        "losses": 2,
+        "breakEven": 0,
+        "frequency": 0.12,
+        "winRate": 0.7777777777777777777777777778,
+        "grossR": 1.9495547703734061590851191562,
+        "meanR": 0.2166171967081562398983465729,
+        "medianR": 0.4176829268292682926829268293,
+        "meanWin": 0.5642221100533437370121598795,
+        "meanLoss": -1,
+        "profitFactor": 1.9747773851867030795425595781,
+        "maxDrawdownR": 1,
+        "grossPerSession": 0.0259940636049787487878015887,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 4,
+        "resolved": 4,
+        "incomplete": 0,
+        "wins": 3,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0533333333333333333333333333,
+        "winRate": 0.75,
+        "grossR": 0.9705241015498259024410975973,
+        "meanR": 0.2426310253874564756102743993,
+        "medianR": 0.5189863909508660303994344292,
+        "meanWin": 0.6568413671832753008136991991,
+        "meanLoss": -1,
+        "profitFactor": 1.9705241015498259024410975973,
+        "maxDrawdownR": 1,
+        "grossPerSession": 0.0129403213539976786992146346,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "B",
+      "arm": "D",
+      "policy": "Control",
+      "candidates": 152,
+      "missing": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "waiting": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "protectedLater": {
+        "associations": 7,
+        "events": 6,
+        "sessions": 6,
+        "sc": 4,
+        "ifvg": 2
+      },
+      "cancelledDuringWait": {
+        "associations": 13,
+        "events": 9,
+        "sessions": 9,
+        "sc": 4,
+        "ifvg": 5
+      },
+      "terminals": {
+        "SetupCancelled": 12,
+        "DiagnosticOnly": 7,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 78,
+        "m1": 57,
+        "setups": 13,
+        "keys": 17
+      },
+      "observed": {
+        "associations": 21,
+        "m1": 16,
+        "setups": 9,
+        "keys": 12
+      },
+      "eligible": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 7,
+        "m1": 6,
+        "setups": 6,
+        "keys": 7
+      },
+      "delayedGeometry": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "geometries": 11,
+      "reservations": 8,
+      "preserved": 5,
+      "removed": 0,
+      "added": 0,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 0.8,
+        "grossR": 0.9790306688235802566440215589,
+        "meanR": 0.1958061337647160513288043118,
+        "medianR": 0.4030354131534569983136593592,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": -1,
+        "profitFactor": 1.9790306688235802566440215589,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": 0.0130537422509810700885869541,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "B",
+      "arm": "D",
+      "policy": "B1",
+      "candidates": 152,
+      "missing": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "waiting": {
+        "associations": 19,
+        "events": 14,
+        "sessions": 13,
+        "sc": 7,
+        "ifvg": 7
+      },
+      "protectedLater": {
+        "associations": 6,
+        "events": 5,
+        "sessions": 5,
+        "sc": 3,
+        "ifvg": 2
+      },
+      "cancelledDuringWait": {
+        "associations": 13,
+        "events": 9,
+        "sessions": 8,
+        "sc": 4,
+        "ifvg": 5
+      },
+      "terminals": {
+        "SetupCancelled": 13,
+        "DiagnosticOnly": 6,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 71,
+        "m1": 50,
+        "setups": 12,
+        "keys": 16
+      },
+      "observed": {
+        "associations": 18,
+        "m1": 13,
+        "setups": 8,
+        "keys": 11
+      },
+      "eligible": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 6,
+        "m1": 5,
+        "setups": 5,
+        "keys": 6
+      },
+      "delayedGeometry": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "geometries": 11,
+      "reservations": 8,
+      "preserved": 5,
+      "removed": 0,
+      "added": 0,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 0.8,
+        "grossR": 0.9790306688235802566440215589,
+        "meanR": 0.1958061337647160513288043118,
+        "medianR": 0.4030354131534569983136593592,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": -1,
+        "profitFactor": 1.9790306688235802566440215589,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": 0.0130537422509810700885869541,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    },
+    {
+      "window": "AuditedWindow",
+      "objective": "B",
+      "arm": "D",
+      "policy": "B2",
+      "candidates": 152,
+      "missing": {
+        "associations": 20,
+        "events": 15,
+        "sessions": 14,
+        "sc": 8,
+        "ifvg": 7
+      },
+      "waiting": {
+        "associations": 18,
+        "events": 13,
+        "sessions": 13,
+        "sc": 6,
+        "ifvg": 7
+      },
+      "protectedLater": {
+        "associations": 6,
+        "events": 5,
+        "sessions": 5,
+        "sc": 3,
+        "ifvg": 2
+      },
+      "cancelledDuringWait": {
+        "associations": 12,
+        "events": 8,
+        "sessions": 8,
+        "sc": 3,
+        "ifvg": 5
+      },
+      "terminals": {
+        "SetupCancelled": 13,
+        "DiagnosticOnly": 6,
+        "MaterialEventsAtSameCut": 1
+      },
+      "pullbacks": {
+        "associations": 68,
+        "m1": 47,
+        "setups": 11,
+        "keys": 15
+      },
+      "observed": {
+        "associations": 17,
+        "m1": 12,
+        "setups": 7,
+        "keys": 10
+      },
+      "eligible": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "sameClose": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "swingOnly": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "diagnostic": {
+        "associations": 6,
+        "m1": 5,
+        "setups": 5,
+        "keys": 6
+      },
+      "delayedGeometry": {
+        "associations": 0,
+        "m1": 0,
+        "setups": 0,
+        "keys": 0
+      },
+      "geometries": 11,
+      "reservations": 8,
+      "preserved": 5,
+      "removed": 0,
+      "added": 0,
+      "ifvgEntries": 0,
+      "economics": {
+        "sessions": 75,
+        "trades": 5,
+        "resolved": 5,
+        "incomplete": 0,
+        "wins": 4,
+        "losses": 1,
+        "breakEven": 0,
+        "frequency": 0.0666666666666666666666666667,
+        "winRate": 0.8,
+        "grossR": 0.9790306688235802566440215589,
+        "meanR": 0.1958061337647160513288043118,
+        "medianR": 0.4030354131534569983136593592,
+        "meanWin": 0.4947576672058950641610053897,
+        "meanLoss": -1,
+        "profitFactor": 1.9790306688235802566440215589,
+        "maxDrawdownR": 1.0000000000000000000000000000,
+        "grossPerSession": 0.0130537422509810700885869541,
+        "netR": null
+      },
+      "incremental": {
+        "sessions": 75,
+        "trades": 0,
+        "resolved": 0,
+        "incomplete": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakEven": 0,
+        "frequency": 0,
+        "winRate": null,
+        "grossR": null,
+        "meanR": null,
+        "medianR": null,
+        "meanWin": null,
+        "meanLoss": null,
+        "profitFactor": null,
+        "maxDrawdownR": null,
+        "grossPerSession": null,
+        "netR": null
+      }
+    }
+  ]
+}
