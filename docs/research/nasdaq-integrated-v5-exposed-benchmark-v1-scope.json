@@ -1,0 +1,447 @@
+{
+  "classification": "ExposedHistoricalRetrospectiveBenchmark",
+  "protocolSha256": "245775a4a39dfcfdabcac47fcfba943180528fbae4c9ede827cbd71b481012c2",
+  "priorManifestSha256": "99099ddc7e387a2c204fd350bd99a2adfdd1ecdaa9700f982798beff79cac217",
+  "priorProposalSha256": "22ad83d8e263caa409eadca23046edefd0903d92042c2c7cc89d1a1637863bdc",
+  "freezeSha256": "6cc2744dad2a32a007ed7b37d15d2ba893b939dd9c47e6eab0da71dac6faad77",
+  "independentProtocolSha256": "50ae82962e65d557ffdd35abb8ea7a2cf85d8fed626d06a6973fa5e08856c85d",
+  "exclusionSha256": "c23176b4a62bc82d98c596cb05025e78fa2186bafb36fb2c0b3db9c893286210",
+  "developmentControlSha256": "bbf4c9aec3bc5bb8751929f926cc6b807302b3ac659abc80fc4a321a388f9a98",
+  "cohorts": [
+    {
+      "id": "2022",
+      "dates": 260,
+      "first": "2022-01-03",
+      "last": "2022-12-30",
+      "screens": [
+        {
+          "offset": 0,
+          "cutoffMinutes": 180,
+          "counts": {
+            "MissingH1": 260
+          },
+          "h4ExactClose": 0,
+          "h4Continuous40h": 149,
+          "coveredBeforeMidnightLimit": 0,
+          "calendarSha256": "d029adf4a5e3d7e07847cdf944dd4a34b69e634377a5e892f67d0f27bbbaf817"
+        },
+        {
+          "offset": 0,
+          "cutoffMinutes": 210,
+          "counts": {
+            "MissingH1": 260
+          },
+          "h4ExactClose": 0,
+          "h4Continuous40h": 149,
+          "coveredBeforeMidnightLimit": 0,
+          "calendarSha256": "d029adf4a5e3d7e07847cdf944dd4a34b69e634377a5e892f67d0f27bbbaf817"
+        },
+        {
+          "offset": 2,
+          "cutoffMinutes": 180,
+          "counts": {
+            "MissingH1": 260
+          },
+          "h4ExactClose": 0,
+          "h4Continuous40h": 149,
+          "coveredBeforeMidnightLimit": 0,
+          "calendarSha256": "d029adf4a5e3d7e07847cdf944dd4a34b69e634377a5e892f67d0f27bbbaf817"
+        },
+        {
+          "offset": 2,
+          "cutoffMinutes": 210,
+          "counts": {
+            "MissingH1": 260
+          },
+          "h4ExactClose": 0,
+          "h4Continuous40h": 149,
+          "coveredBeforeMidnightLimit": 0,
+          "calendarSha256": "d029adf4a5e3d7e07847cdf944dd4a34b69e634377a5e892f67d0f27bbbaf817"
+        },
+        {
+          "offset": 3,
+          "cutoffMinutes": 180,
+          "counts": {
+            "Covered": 239,
+            "MissingH1": 10,
+            "MissingM1": 6,
+            "MissingM5": 5
+          },
+          "h4ExactClose": 255,
+          "h4Continuous40h": 200,
+          "coveredBeforeMidnightLimit": 239,
+          "calendarSha256": "0abcfc315361cd946323e718593bdd908a2e577e3da056d98ed9929d381a7783"
+        },
+        {
+          "offset": 3,
+          "cutoffMinutes": 210,
+          "counts": {
+            "Covered": 239,
+            "MissingH1": 10,
+            "MissingM1": 6,
+            "MissingM5": 5
+          },
+          "h4ExactClose": 255,
+          "h4Continuous40h": 200,
+          "coveredBeforeMidnightLimit": 239,
+          "calendarSha256": "0abcfc315361cd946323e718593bdd908a2e577e3da056d98ed9929d381a7783"
+        }
+      ]
+    },
+    {
+      "id": "2023",
+      "dates": 260,
+      "first": "2023-01-02",
+      "last": "2023-12-29",
+      "screens": [
+        {
+          "offset": 0,
+          "cutoffMinutes": 180,
+          "counts": {
+            "H4Scope": 1,
+            "MissingH1": 259
+          },
+          "h4ExactClose": 0,
+          "h4Continuous40h": 146,
+          "coveredBeforeMidnightLimit": 0,
+          "calendarSha256": "145b39174b4989d9cd8f2695f0f17553f8370c711b8c30b6f70416abc09a4c37"
+        },
+        {
+          "offset": 0,
+          "cutoffMinutes": 210,
+          "counts": {
+            "H4Scope": 1,
+            "MissingH1": 259
+          },
+          "h4ExactClose": 0,
+          "h4Continuous40h": 146,
+          "coveredBeforeMidnightLimit": 0,
+          "calendarSha256": "145b39174b4989d9cd8f2695f0f17553f8370c711b8c30b6f70416abc09a4c37"
+        },
+        {
+          "offset": 2,
+          "cutoffMinutes": 180,
+          "counts": {
+            "H4Scope": 1,
+            "MissingH1": 259
+          },
+          "h4ExactClose": 0,
+          "h4Continuous40h": 146,
+          "coveredBeforeMidnightLimit": 0,
+          "calendarSha256": "145b39174b4989d9cd8f2695f0f17553f8370c711b8c30b6f70416abc09a4c37"
+        },
+        {
+          "offset": 2,
+          "cutoffMinutes": 210,
+          "counts": {
+            "H4Scope": 1,
+            "MissingH1": 259
+          },
+          "h4ExactClose": 0,
+          "h4Continuous40h": 146,
+          "coveredBeforeMidnightLimit": 0,
+          "calendarSha256": "145b39174b4989d9cd8f2695f0f17553f8370c711b8c30b6f70416abc09a4c37"
+        },
+        {
+          "offset": 3,
+          "cutoffMinutes": 180,
+          "counts": {
+            "Covered": 176,
+            "MissingH1": 4,
+            "MissingM1": 79,
+            "MissingM5": 1
+          },
+          "h4ExactClose": 258,
+          "h4Continuous40h": 199,
+          "coveredBeforeMidnightLimit": 176,
+          "calendarSha256": "4a8183d64744268dec879671a9246a4b3d4d0880316e88e2f20052f51b58bbfe"
+        },
+        {
+          "offset": 3,
+          "cutoffMinutes": 210,
+          "counts": {
+            "Covered": 175,
+            "MissingH1": 4,
+            "MissingM1": 80,
+            "MissingM5": 1
+          },
+          "h4ExactClose": 258,
+          "h4Continuous40h": 199,
+          "coveredBeforeMidnightLimit": 175,
+          "calendarSha256": "f824050d0cd131470b0fd7bc2d55c92a02c0780248058d3ed149880768e9802c"
+        }
+      ]
+    },
+    {
+      "id": "2024",
+      "dates": 262,
+      "first": "2024-01-01",
+      "last": "2024-12-31",
+      "screens": [
+        {
+          "offset": 0,
+          "cutoffMinutes": 180,
+          "counts": {
+            "H4Scope": 2,
+            "MissingH1": 260
+          },
+          "h4ExactClose": 0,
+          "h4Continuous40h": 143,
+          "coveredBeforeMidnightLimit": 0,
+          "calendarSha256": "801e74fdf34b30794cffadc2758b876ce56f05d8eb8ede8b0d739c5938646442"
+        },
+        {
+          "offset": 0,
+          "cutoffMinutes": 210,
+          "counts": {
+            "H4Scope": 2,
+            "MissingH1": 260
+          },
+          "h4ExactClose": 0,
+          "h4Continuous40h": 143,
+          "coveredBeforeMidnightLimit": 0,
+          "calendarSha256": "801e74fdf34b30794cffadc2758b876ce56f05d8eb8ede8b0d739c5938646442"
+        },
+        {
+          "offset": 2,
+          "cutoffMinutes": 180,
+          "counts": {
+            "Covered": 2,
+            "H4Scope": 2,
+            "MissingH1": 258
+          },
+          "h4ExactClose": 0,
+          "h4Continuous40h": 143,
+          "coveredBeforeMidnightLimit": 2,
+          "calendarSha256": "2f264bc97808f8f4886247d40022174d81693dd63c1e824de9956dc26729b101"
+        },
+        {
+          "offset": 2,
+          "cutoffMinutes": 210,
+          "counts": {
+            "Covered": 2,
+            "H4Scope": 2,
+            "MissingH1": 258
+          },
+          "h4ExactClose": 0,
+          "h4Continuous40h": 143,
+          "coveredBeforeMidnightLimit": 2,
+          "calendarSha256": "2f264bc97808f8f4886247d40022174d81693dd63c1e824de9956dc26729b101"
+        },
+        {
+          "offset": 3,
+          "cutoffMinutes": 180,
+          "counts": {
+            "Covered": 253,
+            "H4Scope": 1,
+            "MissingH1": 2,
+            "MissingM1": 5,
+            "MissingM5": 1
+          },
+          "h4ExactClose": 259,
+          "h4Continuous40h": 198,
+          "coveredBeforeMidnightLimit": 253,
+          "calendarSha256": "5b8ad40cbf65aee77a65628a3476b33abc78f4b19c84f4144a6880f4b96cc537"
+        },
+        {
+          "offset": 3,
+          "cutoffMinutes": 210,
+          "counts": {
+            "Covered": 253,
+            "H4Scope": 1,
+            "MissingH1": 2,
+            "MissingM1": 5,
+            "MissingM5": 1
+          },
+          "h4ExactClose": 259,
+          "h4Continuous40h": 198,
+          "coveredBeforeMidnightLimit": 253,
+          "calendarSha256": "5b8ad40cbf65aee77a65628a3476b33abc78f4b19c84f4144a6880f4b96cc537"
+        }
+      ]
+    },
+    {
+      "id": "jan-sep-2025",
+      "dates": 190,
+      "first": "2025-01-01",
+      "last": "2025-09-23",
+      "screens": [
+        {
+          "offset": 0,
+          "cutoffMinutes": 180,
+          "counts": {
+            "H4Scope": 2,
+            "MissingH1": 188
+          },
+          "h4ExactClose": 0,
+          "h4Continuous40h": 104,
+          "coveredBeforeMidnightLimit": 0,
+          "calendarSha256": "b32044be264216c08b2a0e6ad2f2b97437fa7f95229a4d420b5b305ec4f912eb"
+        },
+        {
+          "offset": 0,
+          "cutoffMinutes": 210,
+          "counts": {
+            "H4Scope": 2,
+            "MissingH1": 188
+          },
+          "h4ExactClose": 0,
+          "h4Continuous40h": 104,
+          "coveredBeforeMidnightLimit": 0,
+          "calendarSha256": "b32044be264216c08b2a0e6ad2f2b97437fa7f95229a4d420b5b305ec4f912eb"
+        },
+        {
+          "offset": 2,
+          "cutoffMinutes": 180,
+          "counts": {
+            "H4Scope": 2,
+            "MissingH1": 188
+          },
+          "h4ExactClose": 0,
+          "h4Continuous40h": 104,
+          "coveredBeforeMidnightLimit": 0,
+          "calendarSha256": "b32044be264216c08b2a0e6ad2f2b97437fa7f95229a4d420b5b305ec4f912eb"
+        },
+        {
+          "offset": 2,
+          "cutoffMinutes": 210,
+          "counts": {
+            "H4Scope": 2,
+            "MissingH1": 188
+          },
+          "h4ExactClose": 0,
+          "h4Continuous40h": 104,
+          "coveredBeforeMidnightLimit": 0,
+          "calendarSha256": "b32044be264216c08b2a0e6ad2f2b97437fa7f95229a4d420b5b305ec4f912eb"
+        },
+        {
+          "offset": 3,
+          "cutoffMinutes": 180,
+          "counts": {
+            "Covered": 169,
+            "H4Scope": 1,
+            "MissingH1": 4,
+            "MissingM1": 8,
+            "MissingM5": 8
+          },
+          "h4ExactClose": 188,
+          "h4Continuous40h": 143,
+          "coveredBeforeMidnightLimit": 169,
+          "calendarSha256": "da89850b6d17115b33df22854b8d1e0a472649db5bb47575823f991b71c91313"
+        },
+        {
+          "offset": 3,
+          "cutoffMinutes": 210,
+          "counts": {
+            "Covered": 169,
+            "H4Scope": 1,
+            "MissingH1": 4,
+            "MissingM1": 7,
+            "MissingM5": 9
+          },
+          "h4ExactClose": 188,
+          "h4Continuous40h": 143,
+          "coveredBeforeMidnightLimit": 169,
+          "calendarSha256": "62b73e96e9ce5e85343db7aafb849d62567128451657b034d42ca347cb88fb93"
+        }
+      ]
+    },
+    {
+      "id": "oct-dec-2025",
+      "dates": 66,
+      "first": "2025-10-01",
+      "last": "2025-12-31",
+      "screens": [
+        {
+          "offset": 0,
+          "cutoffMinutes": 180,
+          "counts": {
+            "MissingH1": 66
+          },
+          "h4ExactClose": 0,
+          "h4Continuous40h": 37,
+          "coveredBeforeMidnightLimit": 0,
+          "calendarSha256": "9fdb911edd0706c53a26578ed6e66f5bd6fe71074ac6b62fbd7fc09a79c5e808"
+        },
+        {
+          "offset": 0,
+          "cutoffMinutes": 210,
+          "counts": {
+            "MissingH1": 66
+          },
+          "h4ExactClose": 0,
+          "h4Continuous40h": 37,
+          "coveredBeforeMidnightLimit": 0,
+          "calendarSha256": "9fdb911edd0706c53a26578ed6e66f5bd6fe71074ac6b62fbd7fc09a79c5e808"
+        },
+        {
+          "offset": 2,
+          "cutoffMinutes": 180,
+          "counts": {
+            "MissingH1": 66
+          },
+          "h4ExactClose": 0,
+          "h4Continuous40h": 37,
+          "coveredBeforeMidnightLimit": 0,
+          "calendarSha256": "9fdb911edd0706c53a26578ed6e66f5bd6fe71074ac6b62fbd7fc09a79c5e808"
+        },
+        {
+          "offset": 2,
+          "cutoffMinutes": 210,
+          "counts": {
+            "MissingH1": 66
+          },
+          "h4ExactClose": 0,
+          "h4Continuous40h": 37,
+          "coveredBeforeMidnightLimit": 0,
+          "calendarSha256": "9fdb911edd0706c53a26578ed6e66f5bd6fe71074ac6b62fbd7fc09a79c5e808"
+        },
+        {
+          "offset": 3,
+          "cutoffMinutes": 180,
+          "counts": {
+            "Covered": 63,
+            "MissingH1": 2,
+            "MissingM1": 1
+          },
+          "h4ExactClose": 65,
+          "h4Continuous40h": 50,
+          "coveredBeforeMidnightLimit": 63,
+          "calendarSha256": "889b919b2ea297d1021a2ca88da8a74e9c6596f65ffb98c9fba6eb94a8e84e4c"
+        },
+        {
+          "offset": 3,
+          "cutoffMinutes": 210,
+          "counts": {
+            "Covered": 63,
+            "MissingH1": 2,
+            "MissingM1": 1
+          },
+          "h4ExactClose": 65,
+          "h4Continuous40h": 50,
+          "coveredBeforeMidnightLimit": 63,
+          "calendarSha256": "889b919b2ea297d1021a2ca88da8a74e9c6596f65ffb98c9fba6eb94a8e84e4c"
+        }
+      ]
+    }
+  ],
+  "prefixOnly": [
+    "2025-09-24",
+    "2025-09-25",
+    "2025-09-26",
+    "2025-09-29",
+    "2025-09-30"
+  ],
+  "futureProposal": {
+    "nominal": 1044,
+    "first": "2017-01-02",
+    "last": "2020-12-31",
+    "calendarSha256": "39ec9f22db11a61c52313a7f75720cda961007acac9b59f569b0c2e6ba3768e9",
+    "qualified": false,
+    "authorized": false
+  },
+  "executionPasses": 2,
+  "nominalOffset": 3,
+  "independent": false,
+  "brokerExecution": false
+}

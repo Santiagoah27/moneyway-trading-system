@@ -1,0 +1,24 @@
+{
+  "classification": "ExposedHistoricalRetrospectiveBenchmark",
+  "revision": 2,
+  "amendment": "Owner-directed diagnostic after the 2022-01-05 failure, before any aggregate economics. No changes to the engine, populations, clocks, cuts, costs or hypotheses.",
+  "originalScopeSha256": "1ff3014981942cb43ab5e81b3debef1e7a78550856a1b15b21e0653584e5ec03",
+  "protocolSha256": "245775a4a39dfcfdabcac47fcfba943180528fbae4c9ede827cbd71b481012c2",
+  "freezeSha256": "6cc2744dad2a32a007ed7b37d15d2ba893b939dd9c47e6eab0da71dac6faad77",
+  "previousApprovalSha256": "c24ae6c726a4aa587361ff2d4be466e8962cc49ef2369f49c8d6436377a641bf",
+  "previousAttemptEvidenceSha256": "5f03e2b875c9ec53d92c770e88fe9257e74ad424d7d20e3d5cbf290d1828e4de",
+  "firstDiagnostic": "2022-01-05",
+  "access": "Separate binary, operator and approval. Same five exposed cohorts and outputs in a new namespace only. No Validation, HeldOut, independent evaluation, original mutation or automatic recovery.",
+  "conditions": [
+    "Evaluate the frozen principal pair first. Reproduce the first incident before advancing past 5 January. Only a reproduced RequireSameEntry rejection can enter standalone diagnostics.",
+    "Reproduce TP-A via V5 and rebind the original pre-pair target comparison. Require identical timing, inventory, timeline and A. Preserve V4 and both individually validated frozen target-arm observations. A standalone B is not a completed paired V5 run.",
+    "Only a target-specific waiting-minute veto or a delayed open beyond that target with a common unchanged reservation, stop, direction and planned identity, confirmed by the frozen entry evaluator, can explain unilateral execution. No outcome-dependent selections.",
+    "On any other change, unproven cause or material anomaly, preserve diagnostics and halt. Never continue with a relaxed invariant. No silent date drops.",
+    "For divergent dates retain each valid individual result. An observed rejection has no trade R. Only its individual session is zero. Withhold both comparisons involving standalone B on these dates. Preserve V4 versus A when measurable. Never set a missing pair to zero.",
+    "List all divergences by date, field and window with individual resolved contributions, frequency among covered dates and totals excluding those days. No inference of a causal target advantage.",
+    "Two fresh sealed passes including the failed date. Disjoint checkpoints. Never resume from the old binary's results."
+  ],
+  "executionPasses": 2,
+  "independent": false,
+  "brokerExecution": false
+}
