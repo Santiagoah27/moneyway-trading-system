@@ -1,0 +1,43 @@
+{
+  "schema": "MoneyWay.Nasdaq.HRetro04.CustodyDecision.1",
+  "scope": "H-RETRO-04",
+  "requestSha256": "2910ff6e5e24aa9f809c604e637d6b9ee08a0a511bb220088bfe6fe16965074c",
+  "protocolSha256": "50ae82962e65d557ffdd35abb8ea7a2cf85d8fed626d06a6973fa5e08856c85d",
+  "inventorySha256": "036cfcdfcb5ae277545a4c2dacdaedf324235bbd8ef8f52d84455589fdff70d0",
+  "calendarSha256": "809b928ec1297d0cd1e11a426fbed50ba2918ed833708bd1f605e134e5ce7d3e",
+  "priorCohortsSha256": "22ad83d8e263caa409eadca23046edefd0903d92042c2c7cc89d1a1637863bdc",
+  "priorAdapterSha256": "8e831a1aaa3644e8415725dd1662c0dca8e6218125a01e451e1050db11f00851",
+  "exposureSha256": "aaec3f387b3ff3efc69958e7ae3ed7f4c32cc1072e44807bae1f0da71d1135b6",
+  "verifierSha256": "9928541903d0f6aed142dff72ca24ed7040c635014d22aba69e734ab263b55d4",
+  "nominalDays": 1043,
+  "priorSessionDates": 1038,
+  "additionalRawOverlap": [
+    "2025-09-24",
+    "2025-09-25",
+    "2025-09-26",
+    "2025-09-29",
+    "2025-09-30"
+  ],
+  "unverifiedDates": [],
+  "adjacentRequestIntersections": [
+    {
+      "id": "jan-apr-2026-a",
+      "from": "2026-01-01T05:00:00",
+      "untilExclusive": "2026-01-01T08:00:00"
+    }
+  ],
+  "overlappingStudyShards": 16,
+  "independentAdmissibleDates": 0,
+  "disposition": "BlockedPriorExposure",
+  "independentCustodyVerified": false,
+  "acquisitionAuthorized": false,
+  "populationSealed": false,
+  "evaluationAuthorized": false,
+  "evaluationExecuted": false,
+  "studyClass": "ExposedControlledRetrospectiveOnly",
+  "extension": "None",
+  "technicalProtocol": "FrozenUnchanged",
+  "ownerSignatureVerified": false,
+  "brokerExecution": false,
+  "canonicalAdmission": false
+}

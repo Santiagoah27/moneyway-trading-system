@@ -1,0 +1,273 @@
+{
+  "schema": "MoneyWay.Nasdaq.HRetro04.PriorExposure.1",
+  "asOfBogota": "2026-12-24",
+  "basis": "MetadataOnly, local cross-check. No independent attestation or price hash recomputation.",
+  "priorPlan": "nasdaq-controlled-retrospective-cohorts-v1.json",
+  "accessSource": "nasdaq-controlled-retrospective-stage2-r3-b4f3ef35ad7d",
+  "verification": "Checked Stage 1 manifest, owner record digest links, run bindings, cursor coverage, intended original pins and checkpoint names. No checkpoint contents or signature validation.",
+  "acquisitionVerification": "Checked plan and manifest digests, recorded frame hashes, source metadata, file sizes and 4096-byte allocation estimate. No raw content access.",
+  "coverageMeaning": "Counts under previous availability model. H4Floor counts at least 10 contiguous bars. No V5 qualification or inference of historical clock.",
+  "exposure": "ControlledRetrospectiveResearch",
+  "oldAuthorization": "99099ddc7e387a2c204fd350bd99a2adfdd1ecdaa9700f982798beff79cac217",
+  "priorApprovalRecordSha256": "92ca314dbe1ea67ca58fc47ff0f9492dae612af63f79d42f9669856d18cc78b5",
+  "coverageMetadataSha256": "864f933b43ae829f64c7d820c6b1d4fe0cf936472d27289357fa66580b9f1b84",
+  "acquisitionAccessSha256": "f11f238eb8f5ed0716c8fc22c53ede2e5e1a396f4a1a5b504f59ebf8b11fe5c6",
+  "cohorts": [
+    {
+      "cohort": "2022",
+      "sessionNames": 260,
+      "accessRecords": 13,
+      "accessSha256": "65d017f07a087280da149d651c738a5a7acd85c0b3b15d7ae2b19e46715d96e1",
+      "bindingSha256": "7a61ce81113ed855d629d95231af2c3b2462e90c27b5e8fa565784d85a62fa8a"
+    },
+    {
+      "cohort": "2023",
+      "sessionNames": 260,
+      "accessRecords": 13,
+      "accessSha256": "c0deb0d2868a809cf4037f2c3816454a989f0383257bfe915377e6bc55d4137a",
+      "bindingSha256": "333f48686910f2915d9190b4db7f4547a4cbbe8c739a720d2f2ea07df12a0ca4"
+    },
+    {
+      "cohort": "2024",
+      "sessionNames": 262,
+      "accessRecords": 14,
+      "accessSha256": "99ed00ef4521b778ed1898129b2678928e328424f60db4a0f8cbec42c38cce1c",
+      "bindingSha256": "b3e37ec3b460a97686960af7eb8ab50e404dc1b44e2684e45a074d0d439ca143"
+    },
+    {
+      "cohort": "jan-sep-2025",
+      "sessionNames": 190,
+      "accessRecords": 10,
+      "accessSha256": "2a2dd5a27ff0e48ac73d5a86ef853fdd8dd223ba792fea97c3bc6ca6099a0f8c",
+      "bindingSha256": "5996ea59e1d63988c3daf618ccabc1b0d1859e305f38b95c9d6fe0c4cd051226"
+    },
+    {
+      "cohort": "oct-dec-2025",
+      "sessionNames": 66,
+      "accessRecords": 4,
+      "accessSha256": "c9e7e5e62203ed2d7a214c1d1d9753f644a20a0786d6055ba29543c324922898",
+      "bindingSha256": "eba2a2090aeda6c106aa40ca4d11153b2c62045b08bb61f894d01e217e6d2d1e"
+    }
+  ],
+  "sessionNames": 1038,
+  "additionalPrefixDates": [
+    "2025-09-24",
+    "2025-09-25",
+    "2025-09-26",
+    "2025-09-29",
+    "2025-09-30"
+  ],
+  "acquisitions": [
+    "2022-Q1",
+    "2022-Q2",
+    "2022-Q3",
+    "2022-Q4",
+    "2023-Q1",
+    "2023-Q2",
+    "2023-Q3",
+    "2023-Q4",
+    "2024-Q1",
+    "2024-Q2",
+    "2024-Q3",
+    "2024-Q4",
+    "2025-Q1",
+    "2025-Q2",
+    "2025-Q3",
+    "oct-dec-2025"
+  ],
+  "originalHashReferences": 64,
+  "logicalBytes": 102596644,
+  "allocatedEstimateAt4KiB": 102719488,
+  "barsByBatchYear": {
+    "2022": {
+      "M1": 348629,
+      "M5": 69840,
+      "H1": 5837,
+      "H4": 1529
+    },
+    "2023": {
+      "M1": 343851,
+      "M5": 70606,
+      "H1": 5891,
+      "H4": 1540
+    },
+    "2024": {
+      "M1": 354503,
+      "M5": 70989,
+      "H1": 5922,
+      "H4": 1547
+    },
+    "2025": {
+      "M1": 351292,
+      "M5": 70287,
+      "H1": 5870,
+      "H4": 1538
+    }
+  },
+  "nativeOpenRange": {
+    "M1": [
+      "2022-01-03 01:00:00",
+      "2025-12-31 19:29:00"
+    ],
+    "M5": [
+      "2022-01-03 01:00:00",
+      "2025-12-31 19:25:00"
+    ],
+    "H1": [
+      "2022-01-03 01:00:00",
+      "2025-12-31 19:00:00"
+    ],
+    "H4": [
+      "2022-01-03 00:00:00",
+      "2025-12-31 16:00:00"
+    ]
+  },
+  "unclassifiedInternalGapCounts": {
+    "2022": {
+      "M1": 651,
+      "M5": 272,
+      "H1": 256,
+      "H4": 53
+    },
+    "2023": {
+      "M1": 7492,
+      "M5": 277,
+      "H1": 255,
+      "H4": 55
+    },
+    "2024": {
+      "M1": 552,
+      "M5": 266,
+      "H1": 255,
+      "H4": 58
+    },
+    "2025": {
+      "M1": 292,
+      "M5": 272,
+      "H1": 263,
+      "H4": 61
+    }
+  },
+  "legacyMetadataScreen": [
+    {
+      "year": "2022",
+      "nominal": 260,
+      "offsetHypothesis": 0,
+      "noLegacyBlockers": 0,
+      "M1": 222,
+      "M5": 251,
+      "H1": 0,
+      "H4Floor": 0
+    },
+    {
+      "year": "2022",
+      "nominal": 260,
+      "offsetHypothesis": 2,
+      "noLegacyBlockers": 0,
+      "M1": 244,
+      "M5": 249,
+      "H1": 0,
+      "H4Floor": 0
+    },
+    {
+      "year": "2022",
+      "nominal": 260,
+      "offsetHypothesis": 3,
+      "noLegacyBlockers": 188,
+      "M1": 243,
+      "M5": 249,
+      "H1": 250,
+      "H4Floor": 200
+    },
+    {
+      "year": "2023",
+      "nominal": 260,
+      "offsetHypothesis": 0,
+      "noLegacyBlockers": 0,
+      "M1": 44,
+      "M5": 251,
+      "H1": 0,
+      "H4Floor": 0
+    },
+    {
+      "year": "2023",
+      "nominal": 260,
+      "offsetHypothesis": 2,
+      "noLegacyBlockers": 0,
+      "M1": 155,
+      "M5": 254,
+      "H1": 0,
+      "H4Floor": 0
+    },
+    {
+      "year": "2023",
+      "nominal": 260,
+      "offsetHypothesis": 3,
+      "noLegacyBlockers": 134,
+      "M1": 175,
+      "M5": 256,
+      "H1": 255,
+      "H4Floor": 199
+    },
+    {
+      "year": "2024",
+      "nominal": 262,
+      "offsetHypothesis": 0,
+      "noLegacyBlockers": 0,
+      "M1": 248,
+      "M5": 258,
+      "H1": 0,
+      "H4Floor": 0
+    },
+    {
+      "year": "2024",
+      "nominal": 262,
+      "offsetHypothesis": 2,
+      "noLegacyBlockers": 0,
+      "M1": 249,
+      "M5": 258,
+      "H1": 2,
+      "H4Floor": 0
+    },
+    {
+      "year": "2024",
+      "nominal": 262,
+      "offsetHypothesis": 3,
+      "noLegacyBlockers": 195,
+      "M1": 253,
+      "M5": 258,
+      "H1": 259,
+      "H4Floor": 198
+    },
+    {
+      "year": "2025",
+      "nominal": 256,
+      "offsetHypothesis": 0,
+      "noLegacyBlockers": 0,
+      "M1": 239,
+      "M5": 247,
+      "H1": 0,
+      "H4Floor": 0
+    },
+    {
+      "year": "2025",
+      "nominal": 256,
+      "offsetHypothesis": 2,
+      "noLegacyBlockers": 0,
+      "M1": 235,
+      "M5": 243,
+      "H1": 0,
+      "H4Floor": 0
+    },
+    {
+      "year": "2025",
+      "nominal": 256,
+      "offsetHypothesis": 3,
+      "noLegacyBlockers": 176,
+      "M1": 232,
+      "M5": 240,
+      "H1": 246,
+      "H4Floor": 193
+    }
+  ]
+}
