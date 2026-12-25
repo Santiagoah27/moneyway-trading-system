@@ -1,0 +1,9 @@
+window	group	n	buy	sc	continuation	barrier	appliedA	medianA	medianB	medianSeparation	medianStopAge	medianLocal	h4	liquidity
+1100	BothLoss	2	1	2	0	0	0	1.02392896	2.36938350	96.20000000	6.0	0.5	Conflict,Indeterminate	LH,LL
+1100	Extension	4	2	3	0	0	0	0.55580017	1.60851648	17.75000000	9.0	1.5	Contrary,Indeterminate,Indeterminate,OppositeAlternative	AL,LH,LH,LL
+1100	Censored	1	1	1	0	0	0	0.60652174	3.78695652	146.30000000	2	2	Indeterminate	LL
+1100	SameWin	2	2	2	0	0	0	0.63537036	0.63537036	0.00000000	86.0	0.0	Indeterminate,MissingCoverage	AL,LL
+1130	BothLoss	2	1	2	0	0	0	1.02392896	2.36938350	96.20000000	6.0	0.5	Conflict,Indeterminate	LH,LL
+1130	Extension	4	2	3	0	0	0	0.55580017	1.60851648	17.75000000	9.0	1.5	Contrary,Indeterminate,Indeterminate,OppositeAlternative	AL,LH,LH,LL
+1130	Censored	1	1	1	0	0	0	0.60652174	3.78695652	146.30000000	2	2	Indeterminate	LL
+1130	SameWin	2	2	2	0	0	0	0.63537036	0.63537036	0.00000000	86.0	0.0	Indeterminate,MissingCoverage	AL,LL

@@ -1,0 +1,54 @@
+{
+  "classification": "ExposedConditionalP1",
+  "passes": 2,
+  "sessions": 583,
+  "windows": 2,
+  "controlsPerSession": 6,
+  "manifestSha256": "7938cde42bf67712f5113f554503e6c4873376314302b6904efe4ab7b87f2f2d",
+  "ownerApprovalSha256": "815a3446b8838d30d703f1d237b23d4653d5b7e85d28ff5d5bb3986d60c597f7",
+  "detachedSignatureSha256": "69a8a876b727c1eecdc89d553336c67149375c15b0bf7c2cd4a0e74dabb80204",
+  "binaryInventorySha256": "b3cb3f27f839245550cf39c71eebaa5af25e3d60bd0f515e1947e8448782c390",
+  "executable": {
+    "workerSha256": "9219b8ef1ed21b022b4dded87ca3db01682b43daff79edb4b8e458c3b6a14a7a",
+    "applicationSha256": "0747b4baa3aadd7b7f1103c3574937fd1b708b99277642ad5fc4bc17ec110882",
+    "domainSha256": "e4064962f579c384020f08b8a07576b1625d62a0c741b5f64beb3886851e6be4"
+  },
+  "bindingSha256": "47e9c6560235f084128606d830f50cb65985f45308417bc098199a4d37c7a0ff",
+  "completionSha256": "78d52046e0d74434d9bbefcc5c71a8f11ce016c4652d54efd8aba82be364a33f",
+  "orderedSessionHashesSha256": "5f04bc70a636f119a3715c71c0afd1f24202c91a5677036cc39647e714b6924b",
+  "cohorts": [
+    {
+      "cohort": "2022",
+      "sessions": 154,
+      "chainTip": "9ae4fa60f10bd1157d3853a8bb34fce8fa9ff72a78362de6cbfd134bc1f7b56d",
+      "orderedFileHashesSha256": "662f6f8ef784f411d28c49bce379e91f3ba9f6fee0c3f9df109d74318437ed26"
+    },
+    {
+      "cohort": "2023",
+      "sessions": 115,
+      "chainTip": "7e43b6170f9d9f01f4d2a03f3351c05639f5f5d5dd2c3e29d783d17ee689ef72",
+      "orderedFileHashesSha256": "2c4564cbffe1aa8a98105bca4a4f87c4cb32f6f64adf82a406b25a60fb742d3b"
+    },
+    {
+      "cohort": "2024",
+      "sessions": 164,
+      "chainTip": "97d53be72e394243e8d901f98a0e40b1894d866ae4a3f5147943ff6559f3bc6e",
+      "orderedFileHashesSha256": "48a9591294e7557242cc5444d170631a9b20dd85ae85ffb257144a22df9a41a6"
+    },
+    {
+      "cohort": "jan-sep-2025",
+      "sessions": 128,
+      "chainTip": "2e27f5cc7c7fd98fe83bc91b388442f62a59c093ce6cdfd02e9c53d750aadfbe",
+      "orderedFileHashesSha256": "8bdb478092d9db4324fc17e1e8f572cc622a628839c7151ec78becbca4c4f52d"
+    },
+    {
+      "cohort": "oct-dec-2025",
+      "sessions": 22,
+      "chainTip": "0628e6c53fb2da67aaa40fabf5500b0286c4fb8e7addbd4fa04e4380f5294678",
+      "orderedFileHashesSha256": "3d4d3c71757b2b82b23e363024d2d68b31dce88250b8239ddf31f6fffc5a6871"
+    }
+  ],
+  "brokerExecution": false,
+  "canonicalAdmission": false,
+  "netR": null
+}
