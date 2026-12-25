@@ -1,0 +1,50 @@
+{
+  "id": "EXP-NQ-HISTORICAL-CLOCK-EVIDENCE-RESOLUTION-V1",
+  "base": "5f667a50b97898683a7a2281b8ee38f87e4938cb",
+  "scope": "ExposedHistoricalRetrospectiveBenchmark",
+  "archiveSha256": "19232458ddf68bb69c6f7ffb8bc27ab66d7964d244628a8186f73f0c488e278e",
+  "permission": "MetadataAndExistingR2ResultsOnly",
+  "priceAccess": false,
+  "newReplay": false,
+  "brokerExecution": false,
+  "canonicalAdmission": false,
+  "conditionalPopulation": "P1",
+  "authenticatedSessions": 0,
+  "counts": {
+    "1100": {
+      "P0": 900,
+      "P1": 583,
+      "P2": 585,
+      "P3Candidate": 315,
+      "P3": 0,
+      "P4": 0
+    },
+    "1130": {
+      "P0": 899,
+      "P1": 583,
+      "P2": 585,
+      "P3Candidate": 314,
+      "P3": 0,
+      "P4": 0
+    }
+  },
+  "lfSha256": {
+    "docs/research/nasdaq-historical-clock-resolution-v1/membership.tsv": "b8c5280f3cbd3bb2dd80f764834892600bd1c569431e832b329f3db91ced840a",
+    "docs/research/nasdaq-historical-clock-resolution-v1/midnight.tsv": "79c5e2ae3aeeebfac35f6e9456717e07b7f393514f6ceb4597a5c192d8c4153b",
+    "docs/research/nasdaq-historical-clock-resolution-v1/probe.md": "2b720b52249d3167298f805f82779a96c9fc9bcf71e4149904eff5710d016494",
+    "docs/research/nasdaq-historical-clock-resolution-v1/protocol.md": "3c7ade5c61b2bb563e12b85383787f17929a730b2623c569199cc0799d9d6bfc",
+    "docs/research/nasdaq-historical-provider-clock-v1/freeze.json": "79f1294b21509d9c34d5b0d9165d91f600f3ede7c1d2743283ffcf9268e13ad7",
+    "docs/research/nasdaq-historical-provider-clock-v1/openings.tsv": "ad88d3a7a2288646c3b7ff90b8b6a77134b9706f70b5c61c083623c59d281f39",
+    "docs/research/nasdaq-historical-provider-clock-v1/reference.tsv": "32443c37d01323435bcc10e78ee3ea82df623dbd7620b61f579e7b7720013fef",
+    "src/backend/MoneyWay.Application/Research/Nasdaq/NasdaqH4DirectionalCompatibility.cs": "7188b09a5190c799a68d15c745947e445f2a7bdf1e93ec2d44c859a2146b38d8",
+    "src/backend/MoneyWay.Application/Research/Nasdaq/NasdaqIntegratedCausalLifecycle.cs": "ba6272d60e5a1e3f9e00afc05948753c206ee9b239718fcec62a71f326591ba7",
+    "src/backend/MoneyWay.Application/Research/Nasdaq/NasdaqIntegratedV4.cs": "e2bffe26386cf42defffa00c559c0ccf435f4e5ba9b7b1b591250f74481adcc4",
+    "src/backend/MoneyWay.Application/Research/Nasdaq/NasdaqIntegratedV5.cs": "e1b25b65f3c3970ac8f974d04e31dd8bcea95b5f5af3fd0bf569e02b7a1360d2",
+    "src/backend/MoneyWay.Worker/NasdaqExposedBenchmark.cs": "7296f37a2bc5abe4660563fe9c988090f2b1c7fc380176517c3b6a74c374581b",
+    "src/backend/MoneyWay.Worker/NasdaqH4PersistentPrefix.cs": "a0d6d3d267b34a9ed49e1cd3a7017f5c0d117ace315df56348e89b31f0342188",
+    "src/backend/MoneyWay.Worker/NasdaqH4ReceiptCompatibility.cs": "a867933cece4a5b4b4b2bd0a46ae79d42db8fc079ab62e766c813a25d7648cf5",
+    "tools/research/audit_nasdaq_v5_attribution.py": "7a593826c173a8495daf0635e117551f447924b425b8905e32877bf6cdb6d3c9",
+    "tools/research/check_nasdaq_clock_archive.py": "963da994d932b47855e085b198b958ce882e78d0e5b618056da9bc9491c4b823",
+    "tools/research/resolve_nasdaq_clock_population.py": "849ee4da0251c891437929bebc151143eea0135596321f49055c9df337f79265"
+  }
+}
