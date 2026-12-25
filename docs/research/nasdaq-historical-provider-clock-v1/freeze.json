@@ -1,0 +1,36 @@
+{
+  "id": "EXP-NQ-HISTORICAL-PROVIDER-CLOCK-AUTHENTICATION-V1",
+  "baseCommit": "e7c1da3bf6fda87e50bf6c451dd819ec54f6822f",
+  "scope": "ExposedHistoricalRetrospectiveBenchmark",
+  "nominal": 1043,
+  "authenticated": 0,
+  "clockScenarios": [
+    "A",
+    "B",
+    "US",
+    "EU",
+    "D"
+  ],
+  "permission": "ArchiveAndMetadataOnly",
+  "economicReplay": false,
+  "executableAuthorization": false,
+  "canonicalAdmission": false,
+  "brokerExecution": false,
+  "archiveSha256": "19232458ddf68bb69c6f7ffb8bc27ab66d7964d244628a8186f73f0c488e278e",
+  "lfSha256": {
+    "docs/research/nasdaq-historical-provider-clock-v1/protocol.md": "e831a460f67ca8c426176795f9d9703844c9bf522f65c64171ae5ea622c24964",
+    "docs/research/nasdaq-historical-provider-clock-v1/native.tsv": "5186088d85b198eb114b7f57471f804be078faa50ef9fe42d2f942c6a0f962f2",
+    "docs/research/nasdaq-historical-provider-clock-v1/sessions.tsv": "3d839fa9c41d4a3c9b38e8f6d91fc5014007d2ec33561344f082c04cff89757e",
+    "docs/research/nasdaq-integrated-v5-exposed-benchmark-v1-scope.json": "1ff3014981942cb43ab5e81b3debef1e7a78550856a1b15b21e0653584e5ec03",
+    "docs/research/nasdaq-integrated-v5-exposed-benchmark-v1-revision-2.json": "f998756cfd9237c3a2da0c23500990f94871318eff3831072ac4e5c8a152456e",
+    "docs/research/nasdaq-integrated-v5-exposed-benchmark-v1-protocol.md": "245775a4a39dfcfdabcac47fcfba943180528fbae4c9ede827cbd71b481012c2",
+    "docs/research/nasdaq-integrated-v5-causal-lifecycle-v1-freeze.json": "6cc2744dad2a32a007ed7b37d15d2ba893b939dd9c47e6eab0da71dac6faad77",
+    "docs/research/nasdaq-integrated-v5-independent-economics-v1-protocol.md": "50ae82962e65d557ffdd35abb8ea7a2cf85d8fed626d06a6973fa5e08856c85d",
+    "tools/research/audit_nasdaq_provider_clock.py": "aedd13834965dcf73bb78898795ed71b81a9529b460fc320302fc93ebf7246de",
+    "tools/research/screen_nasdaq_exposed_benchmark.py": "c6b95bffb4e77a5a5c333422324eb8b9a392c47dc6a87e8481bbd84f4f56ce0f",
+    "tools/research/prepare_nasdaq_controlled_retrospective.py": "4da0eb1f0b6ce6b946b48d4f35a361aeb07075b319c074ce17f86539ee358391",
+    "src/backend/MoneyWay.Worker/NasdaqRetrospectiveDevelopmentCommand.cs": "5cb52fff4d9ca0622bd2a37f2a759bcdfe0a2c88d83cb87db00de78ce05282b4",
+    "src/backend/MoneyWay.Worker/NasdaqExposedBenchmarkCommand.cs": "eea5e2265f4cf264f5f8ea822434a7dd96ee85cddda08015db8664a585e17597",
+    "src/backend/MoneyWay.Worker/NasdaqIntegratedLifecycleEvidence.cs": "29658de6d95d4c2843e399e8fc85a60dd32c43de25a430cf2765ee676b94e33c"
+  }
+}
