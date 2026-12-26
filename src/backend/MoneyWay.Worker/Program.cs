@@ -4,6 +4,9 @@ internal static class WorkerEntryPoint
 {
     private static async Task<int> Main(string[] args)
     {
+        if (args.Length > 0 && args[0] == "nasdaq-entry-risk")
+            return NasdaqEntryRiskCommand.Execute(args, Console.Out, Console.Error);
+
         if (args.Length > 0 && args[0] == "nasdaq-contextual-tp")
             return NasdaqProfitProtectionCommand.Execute(args, Console.Out, Console.Error);
 

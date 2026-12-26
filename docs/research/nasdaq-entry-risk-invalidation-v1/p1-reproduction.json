@@ -1,0 +1,71 @@
+{
+  "classification": "ExposedConditionalP1",
+  "passes": 2,
+  "sessions": 583,
+  "windows": 2,
+  "controlsPerSession": 6,
+  "manifestSha256": "0556a5e24133a5bbd1442849fd379ff17ee61f461f063759268a781d1deefcb7",
+  "ownerApprovalSha256": "791e3365bab38261b7ce64359769a698e695d1de6c24710946ccb2649d99b5a9",
+  "detachedSignatureSha256": "4a952f5a2cd3d325536c31c7d26ce64787c15e610ddc9c4733ed9be9dc6c0c1b",
+  "binaryInventorySha256": "52c4c0f31f73e11a3f4d90d8d8d47140ed543b55fc01cc5076f9b11f11e3eb7e",
+  "executable": {
+    "workerSha256": "8a4591fa4669ae28b1f4f76f71d54bd14f8cc90ad04da5185c57f17e904a868a",
+    "applicationSha256": "71c886a1a55b06c8e96c87488aec98e6bd7ead0ffeea0819751e288126bf9046",
+    "domainSha256": "7481fba8d7405f76d6ca8254bc128a8ec7a4cd52049cc179bcd939e9b268dffe"
+  },
+  "bindingSha256": "50cb0f7a47cbbcf7fa553d30ac22681c75117453896501d38e9c72e5447f99aa",
+  "completionSha256": "da863a00cb5a0d712e45c99aad811a3a7420636461f39fbb5b8336b4a799a93e",
+  "orderedSessionHashesSha256": "72c862689cd94e6948059722d01215219b665af5509203cabae375fa4c2f85e3",
+  "cohorts": [
+    {
+      "cohort": "2022",
+      "sessions": 154,
+      "chainTip": "11c1d2190978ab207d3764643f3c594910f6f6fd2062bad580602093045a6638",
+      "shards": 4,
+      "accessLogSha256": [
+        "ceffc31ecff73596c0f493e40d8b6bb4c23fba147702b730648ae0a90f1ec926",
+        "c52fab1dc394f714b0f398a2d18f56a598a65d864a89274b9888a45da8e2d0ee"
+      ]
+    },
+    {
+      "cohort": "2023",
+      "sessions": 115,
+      "chainTip": "c22597ca17e648d0395f55dfa4721a7e63ab8afc96958cc0ee2bc1cf129b5f63",
+      "shards": 4,
+      "accessLogSha256": [
+        "ed95a669b7368c6488796eea9731f20580baa611c1dbb3d11c2e7c9de989dd98",
+        "3f3423e783fdb41123d8797aa777fa4f43d1f908242a33f264bd9489cd455beb"
+      ]
+    },
+    {
+      "cohort": "2024",
+      "sessions": 164,
+      "chainTip": "67f77b82e64e06434bddb1e5725fdb1e7efc82af054bbc212b474d00a5c83a1f",
+      "shards": 4,
+      "accessLogSha256": [
+        "86a31de3f4adf33e1fa4337fa8397aac4f92ee7f7fd5ce003c70cce60f546b27",
+        "e0daa5a7b46acb953232addc1797d2b264529dd2cb57b374f6252b9e0818674d"
+      ]
+    },
+    {
+      "cohort": "jan-sep-2025",
+      "sessions": 128,
+      "chainTip": "523ef366bf732a216f2061ba81d297a62f112a9194f06ed9aa57b55f71492699",
+      "shards": 3,
+      "accessLogSha256": [
+        "f3fae01c6255964a550c4012a8e62cb8ddf62e0b7e07092222188291aa611aee",
+        "e0c1aa027ca15a06edfdd138edf08b5ad568eb88eeeb36b89d285ca98a4e8f3a"
+      ]
+    },
+    {
+      "cohort": "oct-dec-2025",
+      "sessions": 22,
+      "chainTip": "61fce4d51236d671e7e26ebf852213ee2c61cfa76c4efb9ba0449d4dc28fd069",
+      "shards": 1,
+      "accessLogSha256": [
+        "124a7481a9387006e084f068f5101349430903d9d5018f2beb51bdd8a91df690",
+        "56b9a5e3079216227fb124b4aff744a23603b33fad0feb5567bcd46b4688e638"
+      ]
+    }
+  ]
+}
