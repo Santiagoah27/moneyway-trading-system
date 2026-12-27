@@ -1,0 +1,91 @@
+{
+  "classification": "ExposedConditionalP1",
+  "passes": 2,
+  "sessions": 583,
+  "windows": 2,
+  "controlsPerSession": 6,
+  "manifestSha256": "35e551bc5e2f82f4e6e9d39874edf4ab6bd7465de84c66df65dd60274295d23e",
+  "ownerApprovalSha256": "3ac675ed32ee8d3f8b3573f5dabb6c8c375ff1da89f738c8afaba115ecc9a445",
+  "detachedSignatureSha256": "9af9fb7786d8dbdf270a5eaddbd74dfe7bc9a2ecf5d01def1cf88450dd133404",
+  "binaryInventorySha256": "e0d88b5543bc93424dada8b2b63f4ff25c5fc2387f4e3adcb5767ae524584fee",
+  "executable": {
+    "workerSha256": "b9696d632d111e8311f3cfe0dc88014ca7f0332e51ee07d84555b7ff03e5767b",
+    "applicationSha256": "3afcc9eeae13d2ff0988764d4506b998afa1a0362e29cf986f7f4c53ee8ce4df",
+    "domainSha256": "792c439b984cbff1d7ee20ad1abd3c616c69e91c6cac0d5c038eb60bb89222a5"
+  },
+  "bindingSha256": "4ddfda2a1b7f63af3e72b34ff8308657774bb490f121f208451bcdeda1699ab6",
+  "completionSha256": "7c26bc507eb31102ebd5da1cf9c7d6223cc773b299ab0da404b156faf0e378a7",
+  "orderedSessionHashesSha256": "d2502ee20590f9dbdbc7d7207373ab9c678e5dcc5cfd8176b4b92ad1cc971dfb",
+  "cohorts": [
+    {
+      "cohort": "2022",
+      "sessions": 154,
+      "chainTip": "d3d1a6f51d316f1b69e1d6d47139f548ce0dd256229445224475461e8dc12c97",
+      "shards": 4,
+      "accessLogSha256": [
+        "384912a1d0adeba1fda027a6b7b721ca9dde3063b10703f6447d53e87807760c",
+        "ee9194df869ffd2740cdd4167d26c11f761e9b87f6b34102b750e3e9f6e75722"
+      ]
+    },
+    {
+      "cohort": "2023",
+      "sessions": 115,
+      "chainTip": "d91c6bfb5fcd21b0993d28d131635eba7da6063e3e5cb2c3742f2243bee32dae",
+      "shards": 4,
+      "accessLogSha256": [
+        "d853fa70f50d4d494cac870fad3349b43a3cc60176fe1d7748dfc204f158c79d",
+        "a3c5734856203e080729a3d3d0733448955c4e63d75abf3ae3d6d41defb725f5"
+      ]
+    },
+    {
+      "cohort": "2024",
+      "sessions": 164,
+      "chainTip": "e1db92a19c49cb56aef033d05102afba61b4e3c2e1c4edcb76fb2083739f9067",
+      "shards": 4,
+      "accessLogSha256": [
+        "48ae9a378dc2d7410bdacbc6bc5641375847dbef61c63e425a4cb80cec60150f",
+        "89a62edcbb38db4a2473f8c8f54ea9baae441f29ab3011980015a4feb54fd815"
+      ]
+    },
+    {
+      "cohort": "jan-sep-2025",
+      "sessions": 128,
+      "chainTip": "6573d7d4359e244e502ffea7eba844a7202d0dcbd3d408da8d16937c9493bdd3",
+      "shards": 3,
+      "accessLogSha256": [
+        "7161f6f8466625b0eb52513d5ca419b6e34637dc25ffd3197c722ea138f965af",
+        "650f6be6c94cdd29e175e1cee554b6a08e0e55ea3c51c4237ea141ea3c08cdfb"
+      ]
+    },
+    {
+      "cohort": "oct-dec-2025",
+      "sessions": 22,
+      "chainTip": "fd781a24b533d093cdbbb638cc5ca629f47bfda79551aedae523a2f5b805bf37",
+      "shards": 1,
+      "accessLogSha256": [
+        "fb3961798f57414b482e16fdd7189a3ebbb4bc2484861767774ed5c06538b9e7",
+        "cd4cb98c26012b3e37047fa90a26ea082b381d1588be30d7f1aa7e50d608653c"
+      ]
+    }
+  ],
+  "arms": [
+    "V4",
+    "Off-A",
+    "Off-B",
+    "P0T0-A",
+    "P0T0-B",
+    "P1T0-A",
+    "P1T0-B",
+    "P1T1-A",
+    "P1T1-B",
+    "B1",
+    "B2",
+    "D50",
+    "D+B1",
+    "D+B2",
+    "Off-D+B1",
+    "Off-D+B2"
+  ],
+  "preflightSha256": "e57863d99e581c7dd239db64337796ea5bd03d108339231da843fadd94cdf0c7",
+  "priorHashesSha256": "72c862689cd94e6948059722d01215219b665af5509203cabae375fa4c2f85e3"
+}
