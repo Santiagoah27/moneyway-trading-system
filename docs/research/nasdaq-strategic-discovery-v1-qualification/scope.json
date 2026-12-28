@@ -1,0 +1,48 @@
+{
+  "base": "063b7b392c8cc4824205a3069f1abc457ac5738c",
+  "approvalSha256": "9e6ec747dfc53b14a8ec9536625f664e318fc132b701b5e29b454324df67693a",
+  "owner": "Santiago / explicit instruction Nasdaq Strategic Discovery V1 Protocol Approval & Historical Data Qualification",
+  "custodian": "Codex single operator on owner workstation",
+  "source": "OANDA_Global-Demo-1/US100",
+  "days": [
+    "2017-12-01",
+    "2018-01-09",
+    "2018-04-10",
+    "2018-07-10",
+    "2018-10-09",
+    "2019-01-08",
+    "2019-04-09",
+    "2019-07-09",
+    "2019-10-08",
+    "2020-01-14",
+    "2020-04-14",
+    "2020-07-14",
+    "2020-10-13",
+    "2021-01-12",
+    "2021-04-13",
+    "2021-07-13",
+    "2021-10-12",
+    "2021-11-30"
+  ],
+  "frames": [
+    "M1",
+    "M5",
+    "H1",
+    "H4"
+  ],
+  "request": "copy_rates_range native [00:00,24:00) integer seconds, one request per pair",
+  "queryLimit": 72,
+  "scope": "Blind qualification only",
+  "terminalPid": 8056,
+  "terminalSha256": "7965a5ba452f77523cb3ec25f85e9965a1c6a97edef47116024c7ce77fd9c197",
+  "pythonSha256": "d932e5e2f324d57f392e8fd063dcf6d0185be8a664c57c6d24e7762ed02c28ca",
+  "readerSha256": "a09a62910eee1993dc452ad7e5f6b4eecb4ec075f5a9afc8cc03d0ad6329cd20",
+  "adapterSha256": "b92756775337aff9c82cac078099da63c4486884539708ae0fbda3a7000b991d",
+  "wheels": {
+    "metatrader5-5.0.6231-cp313-cp313-win_amd64.whl": "3a8c8349ce691a4ef05e314afc034ad82f4dbb19415efc7442af5ea075d5e797",
+    "numpy-2.3.5-cp313-cp313-win_amd64.whl": "00dc4e846108a382c5869e77c6ed514394bdeb3403461d25a829711041217d5b"
+  },
+  "previousRecordedIntervalsChecked": 25,
+  "externalHumanHistory": "unverified, full acquisition blocked",
+  "production": false
+}

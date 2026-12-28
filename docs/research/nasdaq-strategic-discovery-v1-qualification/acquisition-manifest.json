@@ -1,0 +1,605 @@
+{
+  "id": "NQ-STRATEGIC-DISCOVERY-C-ACQUISITION-V1",
+  "version": "1.0.0",
+  "base": "063b7b392c8cc4824205a3069f1abc457ac5738c",
+  "ownerProtocol": {
+    "sha256": "9e6ec747dfc53b14a8ec9536625f664e318fc132b701b5e29b454324df67693a",
+    "checkpoint": "063b7b392c8cc4824205a3069f1abc457ac5738c",
+    "candidate": "EXP-NQ-STRUCTURAL-RESUMPTION-V1",
+    "designApproved": true,
+    "authorization": "Owner approval by message, retention probes only",
+    "stressDrawdownR": 10,
+    "monthlyQuota": null,
+    "maxEntries": 1
+  },
+  "state": "Prepared_BlockedPendingSourceQualification",
+  "verdict": "NO_GO",
+  "approvalRequestedNow": false,
+  "acquisitionAuthorized": false,
+  "custody": {
+    "owner": "Santiago",
+    "operator": "Designated blind custodian pending signature",
+    "destination": "C:/MoneyWay/session/nq-strategic-discovery-C-acquisition-v1-063b7b39",
+    "requireNewDirectory": true,
+    "signature": null,
+    "accessLog": "Append-only NDJSON. Record request, time, hashes, result, resource minima and operator. Reveal metadata only."
+  },
+  "qualificationSha256Utf8Lf": {
+    "README.md": "a3050267438630a39af7d7328b85dcb29ba181db7da2633f75254e7b0533ffe3",
+    "scope.json": "38a59313693904bd36076c6d3ea37f435ed7e42e49f91335ec47ac77ba83bd70",
+    "coverage.tsv": "aaca9492f6efb8432de95206322e77508939553a4794bd8168e6c78c66404a5f",
+    "probes.ndjson": "4a6120dbfc0f5e539d38a4b4a055cd81c7fd2dcc595c82c5f196b162c27d4074"
+  },
+  "inventorySha256Utf8Lf": {
+    "README.md": "220e1f0802d690feb3017b484e231115acb8d4875434251809547903e8800a30",
+    "calendar.tsv": "d2f581cb6d4238280ba77a95f39f00de784a89714ee1ab5b69f22f159a434374",
+    "audit.json": "ab5e34fd39c204ffa9802c5eae0cde14990fece5a1d3d8210b03baa5b18d956a"
+  },
+  "population": "C Development only",
+  "instrument": "OANDA_Global-Demo-1/US100",
+  "provider": "OANDA Global Markets Limited",
+  "request": {
+    "rawCoordinate": "MT5 native integer seconds, one closed-open interval per frame and month",
+    "frames": [
+      "M1",
+      "M5",
+      "H1",
+      "H4"
+    ],
+    "shards": [
+      {
+        "startNative": "2017-11-24",
+        "endNativeExclusive": "2017-12-01",
+        "maxRowsByFrame": {
+          "M1": 10080,
+          "M5": 2016,
+          "H1": 168,
+          "H4": 42
+        }
+      },
+      {
+        "startNative": "2017-12-01",
+        "endNativeExclusive": "2018-01-01",
+        "maxRowsByFrame": {
+          "M1": 44640,
+          "M5": 8928,
+          "H1": 744,
+          "H4": 186
+        }
+      },
+      {
+        "startNative": "2018-01-01",
+        "endNativeExclusive": "2018-02-01",
+        "maxRowsByFrame": {
+          "M1": 44640,
+          "M5": 8928,
+          "H1": 744,
+          "H4": 186
+        }
+      },
+      {
+        "startNative": "2018-02-01",
+        "endNativeExclusive": "2018-03-01",
+        "maxRowsByFrame": {
+          "M1": 40320,
+          "M5": 8064,
+          "H1": 672,
+          "H4": 168
+        }
+      },
+      {
+        "startNative": "2018-03-01",
+        "endNativeExclusive": "2018-04-01",
+        "maxRowsByFrame": {
+          "M1": 44640,
+          "M5": 8928,
+          "H1": 744,
+          "H4": 186
+        }
+      },
+      {
+        "startNative": "2018-04-01",
+        "endNativeExclusive": "2018-05-01",
+        "maxRowsByFrame": {
+          "M1": 43200,
+          "M5": 8640,
+          "H1": 720,
+          "H4": 180
+        }
+      },
+      {
+        "startNative": "2018-05-01",
+        "endNativeExclusive": "2018-06-01",
+        "maxRowsByFrame": {
+          "M1": 44640,
+          "M5": 8928,
+          "H1": 744,
+          "H4": 186
+        }
+      },
+      {
+        "startNative": "2018-06-01",
+        "endNativeExclusive": "2018-07-01",
+        "maxRowsByFrame": {
+          "M1": 43200,
+          "M5": 8640,
+          "H1": 720,
+          "H4": 180
+        }
+      },
+      {
+        "startNative": "2018-07-01",
+        "endNativeExclusive": "2018-08-01",
+        "maxRowsByFrame": {
+          "M1": 44640,
+          "M5": 8928,
+          "H1": 744,
+          "H4": 186
+        }
+      },
+      {
+        "startNative": "2018-08-01",
+        "endNativeExclusive": "2018-09-01",
+        "maxRowsByFrame": {
+          "M1": 44640,
+          "M5": 8928,
+          "H1": 744,
+          "H4": 186
+        }
+      },
+      {
+        "startNative": "2018-09-01",
+        "endNativeExclusive": "2018-10-01",
+        "maxRowsByFrame": {
+          "M1": 43200,
+          "M5": 8640,
+          "H1": 720,
+          "H4": 180
+        }
+      },
+      {
+        "startNative": "2018-10-01",
+        "endNativeExclusive": "2018-11-01",
+        "maxRowsByFrame": {
+          "M1": 44640,
+          "M5": 8928,
+          "H1": 744,
+          "H4": 186
+        }
+      },
+      {
+        "startNative": "2018-11-01",
+        "endNativeExclusive": "2018-12-01",
+        "maxRowsByFrame": {
+          "M1": 43200,
+          "M5": 8640,
+          "H1": 720,
+          "H4": 180
+        }
+      },
+      {
+        "startNative": "2018-12-01",
+        "endNativeExclusive": "2019-01-01",
+        "maxRowsByFrame": {
+          "M1": 44640,
+          "M5": 8928,
+          "H1": 744,
+          "H4": 186
+        }
+      },
+      {
+        "startNative": "2019-01-01",
+        "endNativeExclusive": "2019-02-01",
+        "maxRowsByFrame": {
+          "M1": 44640,
+          "M5": 8928,
+          "H1": 744,
+          "H4": 186
+        }
+      },
+      {
+        "startNative": "2019-02-01",
+        "endNativeExclusive": "2019-03-01",
+        "maxRowsByFrame": {
+          "M1": 40320,
+          "M5": 8064,
+          "H1": 672,
+          "H4": 168
+        }
+      },
+      {
+        "startNative": "2019-03-01",
+        "endNativeExclusive": "2019-04-01",
+        "maxRowsByFrame": {
+          "M1": 44640,
+          "M5": 8928,
+          "H1": 744,
+          "H4": 186
+        }
+      },
+      {
+        "startNative": "2019-04-01",
+        "endNativeExclusive": "2019-05-01",
+        "maxRowsByFrame": {
+          "M1": 43200,
+          "M5": 8640,
+          "H1": 720,
+          "H4": 180
+        }
+      },
+      {
+        "startNative": "2019-05-01",
+        "endNativeExclusive": "2019-06-01",
+        "maxRowsByFrame": {
+          "M1": 44640,
+          "M5": 8928,
+          "H1": 744,
+          "H4": 186
+        }
+      },
+      {
+        "startNative": "2019-06-01",
+        "endNativeExclusive": "2019-07-01",
+        "maxRowsByFrame": {
+          "M1": 43200,
+          "M5": 8640,
+          "H1": 720,
+          "H4": 180
+        }
+      },
+      {
+        "startNative": "2019-07-01",
+        "endNativeExclusive": "2019-08-01",
+        "maxRowsByFrame": {
+          "M1": 44640,
+          "M5": 8928,
+          "H1": 744,
+          "H4": 186
+        }
+      },
+      {
+        "startNative": "2019-08-01",
+        "endNativeExclusive": "2019-09-01",
+        "maxRowsByFrame": {
+          "M1": 44640,
+          "M5": 8928,
+          "H1": 744,
+          "H4": 186
+        }
+      },
+      {
+        "startNative": "2019-09-01",
+        "endNativeExclusive": "2019-10-01",
+        "maxRowsByFrame": {
+          "M1": 43200,
+          "M5": 8640,
+          "H1": 720,
+          "H4": 180
+        }
+      },
+      {
+        "startNative": "2019-10-01",
+        "endNativeExclusive": "2019-11-01",
+        "maxRowsByFrame": {
+          "M1": 44640,
+          "M5": 8928,
+          "H1": 744,
+          "H4": 186
+        }
+      },
+      {
+        "startNative": "2019-11-01",
+        "endNativeExclusive": "2019-12-01",
+        "maxRowsByFrame": {
+          "M1": 43200,
+          "M5": 8640,
+          "H1": 720,
+          "H4": 180
+        }
+      },
+      {
+        "startNative": "2019-12-01",
+        "endNativeExclusive": "2020-01-01",
+        "maxRowsByFrame": {
+          "M1": 44640,
+          "M5": 8928,
+          "H1": 744,
+          "H4": 186
+        }
+      },
+      {
+        "startNative": "2020-01-01",
+        "endNativeExclusive": "2020-02-01",
+        "maxRowsByFrame": {
+          "M1": 44640,
+          "M5": 8928,
+          "H1": 744,
+          "H4": 186
+        }
+      },
+      {
+        "startNative": "2020-02-01",
+        "endNativeExclusive": "2020-03-01",
+        "maxRowsByFrame": {
+          "M1": 41760,
+          "M5": 8352,
+          "H1": 696,
+          "H4": 174
+        }
+      },
+      {
+        "startNative": "2020-03-01",
+        "endNativeExclusive": "2020-04-01",
+        "maxRowsByFrame": {
+          "M1": 44640,
+          "M5": 8928,
+          "H1": 744,
+          "H4": 186
+        }
+      },
+      {
+        "startNative": "2020-04-01",
+        "endNativeExclusive": "2020-05-01",
+        "maxRowsByFrame": {
+          "M1": 43200,
+          "M5": 8640,
+          "H1": 720,
+          "H4": 180
+        }
+      },
+      {
+        "startNative": "2020-05-01",
+        "endNativeExclusive": "2020-06-01",
+        "maxRowsByFrame": {
+          "M1": 44640,
+          "M5": 8928,
+          "H1": 744,
+          "H4": 186
+        }
+      },
+      {
+        "startNative": "2020-06-01",
+        "endNativeExclusive": "2020-07-01",
+        "maxRowsByFrame": {
+          "M1": 43200,
+          "M5": 8640,
+          "H1": 720,
+          "H4": 180
+        }
+      },
+      {
+        "startNative": "2020-07-01",
+        "endNativeExclusive": "2020-08-01",
+        "maxRowsByFrame": {
+          "M1": 44640,
+          "M5": 8928,
+          "H1": 744,
+          "H4": 186
+        }
+      },
+      {
+        "startNative": "2020-08-01",
+        "endNativeExclusive": "2020-09-01",
+        "maxRowsByFrame": {
+          "M1": 44640,
+          "M5": 8928,
+          "H1": 744,
+          "H4": 186
+        }
+      },
+      {
+        "startNative": "2020-09-01",
+        "endNativeExclusive": "2020-10-01",
+        "maxRowsByFrame": {
+          "M1": 43200,
+          "M5": 8640,
+          "H1": 720,
+          "H4": 180
+        }
+      },
+      {
+        "startNative": "2020-10-01",
+        "endNativeExclusive": "2020-11-01",
+        "maxRowsByFrame": {
+          "M1": 44640,
+          "M5": 8928,
+          "H1": 744,
+          "H4": 186
+        }
+      },
+      {
+        "startNative": "2020-11-01",
+        "endNativeExclusive": "2020-12-01",
+        "maxRowsByFrame": {
+          "M1": 43200,
+          "M5": 8640,
+          "H1": 720,
+          "H4": 180
+        }
+      },
+      {
+        "startNative": "2020-12-01",
+        "endNativeExclusive": "2021-01-01",
+        "maxRowsByFrame": {
+          "M1": 44640,
+          "M5": 8928,
+          "H1": 744,
+          "H4": 186
+        }
+      },
+      {
+        "startNative": "2021-01-01",
+        "endNativeExclusive": "2021-02-01",
+        "maxRowsByFrame": {
+          "M1": 44640,
+          "M5": 8928,
+          "H1": 744,
+          "H4": 186
+        }
+      },
+      {
+        "startNative": "2021-02-01",
+        "endNativeExclusive": "2021-03-01",
+        "maxRowsByFrame": {
+          "M1": 40320,
+          "M5": 8064,
+          "H1": 672,
+          "H4": 168
+        }
+      },
+      {
+        "startNative": "2021-03-01",
+        "endNativeExclusive": "2021-04-01",
+        "maxRowsByFrame": {
+          "M1": 44640,
+          "M5": 8928,
+          "H1": 744,
+          "H4": 186
+        }
+      },
+      {
+        "startNative": "2021-04-01",
+        "endNativeExclusive": "2021-05-01",
+        "maxRowsByFrame": {
+          "M1": 43200,
+          "M5": 8640,
+          "H1": 720,
+          "H4": 180
+        }
+      },
+      {
+        "startNative": "2021-05-01",
+        "endNativeExclusive": "2021-06-01",
+        "maxRowsByFrame": {
+          "M1": 44640,
+          "M5": 8928,
+          "H1": 744,
+          "H4": 186
+        }
+      },
+      {
+        "startNative": "2021-06-01",
+        "endNativeExclusive": "2021-07-01",
+        "maxRowsByFrame": {
+          "M1": 43200,
+          "M5": 8640,
+          "H1": 720,
+          "H4": 180
+        }
+      },
+      {
+        "startNative": "2021-07-01",
+        "endNativeExclusive": "2021-08-01",
+        "maxRowsByFrame": {
+          "M1": 44640,
+          "M5": 8928,
+          "H1": 744,
+          "H4": 186
+        }
+      },
+      {
+        "startNative": "2021-08-01",
+        "endNativeExclusive": "2021-09-01",
+        "maxRowsByFrame": {
+          "M1": 44640,
+          "M5": 8928,
+          "H1": 744,
+          "H4": 186
+        }
+      },
+      {
+        "startNative": "2021-09-01",
+        "endNativeExclusive": "2021-10-01",
+        "maxRowsByFrame": {
+          "M1": 43200,
+          "M5": 8640,
+          "H1": 720,
+          "H4": 180
+        }
+      },
+      {
+        "startNative": "2021-10-01",
+        "endNativeExclusive": "2021-11-01",
+        "maxRowsByFrame": {
+          "M1": 44640,
+          "M5": 8928,
+          "H1": 744,
+          "H4": 186
+        }
+      },
+      {
+        "startNative": "2021-11-01",
+        "endNativeExclusive": "2021-12-01",
+        "maxRowsByFrame": {
+          "M1": 43200,
+          "M5": 8640,
+          "H1": 720,
+          "H4": 180
+        }
+      },
+      {
+        "startNative": "2021-12-01",
+        "endNativeExclusive": "2021-12-02",
+        "maxRowsByFrame": {
+          "M1": 1440,
+          "M5": 288,
+          "H1": 24,
+          "H4": 6
+        }
+      }
+    ],
+    "maxRequests": 200,
+    "maxRows": 2582502,
+    "parallelism": 1,
+    "retryBudget": 0,
+    "barPayloadCeilingBytes": 330560256,
+    "futureExporterSha256": null,
+    "approvedBinarySha256": null,
+    "licenseEvidence": null,
+    "terminalPinRequired": true,
+    "sourceHashPerShard": true,
+    "readOnlyDemo": true,
+    "onFailure": "Stop and seal last valid batch. Resume only unvisited lots after hash verification."
+  },
+  "guardsGiB": {
+    "before": [
+      16,
+      3.5,
+      6.5
+    ],
+    "sustain": [
+      10,
+      3,
+      6
+    ],
+    "order": [
+      "disk",
+      "availableRam",
+      "commitHeadroom"
+    ],
+    "physicalReserve": 6,
+    "initialPrivateIncrementMiB": 512
+  },
+  "gates": [
+    "Resolve 2020 four-frame absence and systematic missing M1 with source attestation",
+    "Seal dated historical clock, trading calendar, native labels and intraday coverage requirements",
+    "Review external access including warmups and management under all mappings",
+    "Confirm source rights, lock operator, signed reader and executable hashes before activation",
+    "Separate owner approval for full history by hash and signed scope",
+    "Require blind coverage of at least 95 percent globally and per block before scoring"
+  ],
+  "excluded": [
+    "ticks",
+    "orders",
+    "economic scoring",
+    "Validation",
+    "HeldOut",
+    "P1",
+    "independent holdout",
+    "Demo changes",
+    "canonical admission",
+    "broker execution"
+  ],
+  "validatedHistoricalNetCosts": null,
+  "approvalBoundary": "Draft for review. Pin the finalized custodian, exporter, executable and licence before signing the revised digest. No acquisition or strategy evaluation under the current digest."
+}
