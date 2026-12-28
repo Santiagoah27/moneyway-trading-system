@@ -1,0 +1,142 @@
+{
+  "id": "NQ-JFOREX-SAMPLE-20200114-V1",
+  "base": "1afe610fee1a21e16042c1639a66add31e23447e",
+  "auditDateBogota": "2026-12-28",
+  "source": "Owner-supplied JForex Demo export",
+  "symbol": "USATECH.IDX/USD",
+  "exportToken": "USATECHIDXUSD",
+  "observedLauncherProductVersion": "4.27",
+  "originSignature": null,
+  "timezone": "UTC",
+  "period": "M1",
+  "label": "Opening, supported by IHistory and break boundaries",
+  "files": {
+    "bid": {
+      "name": "USATECHIDXUSD_1 Min_Bid_2020.01.14_2020.01.14.csv",
+      "allocatedBytes": 81920,
+      "bytes": 79940,
+      "sha256": "8ff15a693decb094897b4faa1a11430e90de6ae69f5d59563891b0dc4e78a344",
+      "rows": 1335,
+      "duplicate": 0,
+      "inversions": 0,
+      "badOHLC": 0,
+      "zeroVolumes": 0,
+      "fractionalDigits": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "flatPositiveVolumeMinutesUTC": [
+        "23:41",
+        "23:42"
+      ]
+    },
+    "ask": {
+      "name": "USATECHIDXUSD_1 Min_Ask_2020.01.14_2020.01.14.csv",
+      "allocatedBytes": 81920,
+      "bytes": 80455,
+      "sha256": "ec7500c6de0580c1590c786e3c83807f6ec0e753c21b8c1a47450fd06515cb27",
+      "rows": 1335,
+      "duplicate": 0,
+      "inversions": 0,
+      "badOHLC": 0,
+      "zeroVolumes": 0,
+      "fractionalDigits": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "flatPositiveVolumeMinutesUTC": []
+    }
+  },
+  "headers": [
+    "Time (UTC)",
+    "Open",
+    "High",
+    "Low",
+    "Close",
+    "Volume"
+  ],
+  "encoding": "ASCII-compatible, CRLF, comma, decimal point",
+  "timeFormat": "yyyy.MM.dd HH:mm:ss",
+  "timestampSha256IsoUtcSecondsLf": "5db29ac82894be19fc7433f85b56bebdce683b26b07205e364633179ce81989e",
+  "missingUtcHalfOpen": [
+    "21:15",
+    "23:00"
+  ],
+  "missingMinutes": 105,
+  "matchesPublishedWinterBreak": true,
+  "datedCalendarAuthenticated": false,
+  "unpaired": 0,
+  "crossedOhlcComponents": 0,
+  "aligned": {
+    "firstMissingFrom1559UTC": 1275,
+    "fullDayCompleteGroups": {
+      "1": 1335,
+      "240": 5,
+      "5": 267,
+      "60": 22
+    },
+    "opensFrom1330WithCloseBefore1600": 149,
+    "prefixM1": 539,
+    "prefixM5": 107
+  },
+  "excludingReview": {
+    "firstMissingFrom1559UTC": 1275,
+    "fullDayCompleteGroups": {
+      "1": 1333,
+      "240": 5,
+      "5": 266,
+      "60": 21
+    },
+    "opensFrom1330WithCloseBefore1600": 149,
+    "prefixM1": 539,
+    "prefixM5": 107
+  },
+  "spreadCloseIndexUnits": {
+    "day": {
+      "n": 1335,
+      "min": "0.9",
+      "p50": "3.39",
+      "p90": "3.49",
+      "max": "3.61",
+      "zeros": 0
+    },
+    "strictPrefix": {
+      "n": 539,
+      "min": "0.93",
+      "p50": "3.42",
+      "p90": "3.50",
+      "max": "3.57",
+      "zeros": 0
+    },
+    "open1330To1559": {
+      "n": 150,
+      "min": "0.93",
+      "p50": "1.48",
+      "p90": "3.47",
+      "max": "3.55",
+      "zeros": 0
+    },
+    "open1330To1558": {
+      "n": 149,
+      "min": "0.93",
+      "p50": "1.48",
+      "p90": "3.48",
+      "max": "3.55",
+      "zeros": 0
+    }
+  },
+  "spreadConvention": "Ask.close - Bid.close. Median, nearest rank P90. Session windows indexed by M1 open UTC.",
+  "simultaneousTicks": false,
+  "historicalExecutionCostsVerified": false,
+  "context40HoursVerified": false,
+  "managementToBogotaMidnightVerified": false,
+  "providerSigned": false,
+  "priorVerifierSha256": "53cec729156cf976f1f4aeecad7fb780e9deca0b40a6b7663145f513c5d28606",
+  "priorVerifierError": "instrument/side filename",
+  "localVerifierR2Sha256": "7bec3edf2d104787c6826c2971a43aeeca159f8f68229849d5d2026de51e0254",
+  "localOutputSha256": "9680170d36705c2dc2d75e8e4b095616e2e95de2b678ad97a266708302b28fa9"
+}
