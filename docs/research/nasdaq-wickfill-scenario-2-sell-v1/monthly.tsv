@@ -1,0 +1,11 @@
+londonEnd	month	dates	standardOpens	exceedances	crosses	crossHighOnly	crossLowOnly	crossBoth	crossesWithOpen	crossesNoOpen	highNoOpen	lowOnlyNoOpen	unionProxy	noCrossNoOpen	additionalEligible	additionalModeled
+08:00	2026-07	21	1	19	18	5	7	6	1	17	10	7	18	3	ND	ND
+08:00	2026-08	21	4	19	19	4	10	5	4	15	8	7	19	2	ND	ND
+08:00	2026-09	11	1	9	9	6	3	0	1	8	6	2	9	2	ND	ND
+08:00	2026-10	22	3	22	21	7	8	6	3	18	11	7	21	1	ND	ND
+08:00	all	75	9	69	67	22	28	17	9	58	35	23	67	8	ND	ND
+07:00	2026-07	21	1	20	17	5	6	6	1	16	10	6	17	4	ND	ND
+07:00	2026-08	21	4	21	21	4	10	7	4	17	10	7	21	0	ND	ND
+07:00	2026-09	11	1	10	10	7	2	1	1	9	8	1	10	1	ND	ND
+07:00	2026-10	22	3	22	20	7	7	6	3	17	11	6	20	2	ND	ND
+07:00	all	75	9	73	68	23	25	20	9	59	39	20	68	7	ND	ND

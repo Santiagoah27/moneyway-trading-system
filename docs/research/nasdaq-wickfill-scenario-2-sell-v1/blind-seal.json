@@ -1,0 +1,11 @@
+{
+  "phase": "pre-standard-join",
+  "algorithm": "SHA-256 UTF-8 LF",
+  "files": {
+    "freeze.json": "2526d1bd33c1366f2ae81905cdd05d6a91ffc87494143112c65716ba719c249f",
+    "protocol.md": "04931e2f98eef8765a54035128d34d62c513f5a7f923e4fd43ec25d2f7752be3",
+    "preparation.tsv": "a3f3b4785cdf1801549f51d2c3b98f23475c71d6c836ece6514d7e1b1d78c0d7",
+    "observations.tsv": "d89184f68743c5a0cccf398cc3b4ad5caf43e7bc2482b1318dd9313914f272de",
+    "inventory.tsv": "55315401a6d46feecdee99e9f29d14827a6864c7d193d2374ceea5c47b291f90"
+  }
+}
