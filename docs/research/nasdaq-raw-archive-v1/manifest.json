@@ -1,0 +1,116 @@
+{
+  "id": "NQ-RAW-ARCHIVE-V1",
+  "version": "1.0.0",
+  "base": "766daee3dca5c4a873b9071fe2236b5f5acec98c",
+  "dateBogota": "2026-12-28",
+  "contract": "2a9ffac956f4d493ee76fb52a371f09325495cd7709106372d16ac78c3ce4bba",
+  "plan": "82bc9e417ce9a7fed782f3a1a8981f9acebfdc5370ee18923e5435b090f15e7d",
+  "ownerDecision": "Approved separation of acquisition, quarantine and evaluation only",
+  "scope": "C2-C4 exploratory Development",
+  "calendarSha256": "56a5ebce37a7ee1fae84a601f242767d83d596784d7dc5120c71c17ae0ea8016",
+  "sessionsByCycle": {
+    "C2": 260,
+    "C3": 261,
+    "C4": 261
+  },
+  "qualificationIndex": "e6d49a3e94df3b8b2cfc510e6271db5a48b32f1bba9fc4fc96b0886b390bb25a",
+  "derivedFrom": {
+    "NQDiscoveryV2.java": "c5f310d23e24fa282f57d317be5f9e0360ca689510cd00cd318245b97e1c76e6",
+    "monitor.py": "1b26d926da2f94ad5cb1ad488e0e3ba69a8bac2cef035c4b06491c647c587f95"
+  },
+  "rawArchive": {
+    "instrument": "USATECH.IDX/USD",
+    "source": "JForex Desktop Demo local only",
+    "period": "ONE_MIN",
+    "filter": "NO_FILTER",
+    "sides": [
+      "BID",
+      "ASK"
+    ],
+    "blocks": 61,
+    "maxCalls": 122,
+    "maxRows": 3154680,
+    "retries": 0,
+    "maxRowsPerCall": 25920,
+    "firstUTC": "2018-12-01T20:00Z",
+    "endExclusiveUTC": "2021-12-01T05:00Z",
+    "execution": "BlockedPendingRightsOwnerApprovalAndRelease",
+    "authorizedCalls": 0,
+    "pricesAcquired": 0,
+    "attemptBudgetSeconds": 600,
+    "armingSeconds": 1200,
+    "freshnessExclusiveMs": 2500
+  },
+  "guardsGiB": {
+    "order": [
+      "disk",
+      "physicalAvailable",
+      "commitHeadroom"
+    ],
+    "inventoryStart": [
+      16,
+      3.5,
+      6.5
+    ],
+    "continuous": [
+      10,
+      3,
+      6
+    ],
+    "inventoryReserveExcludingTicks": 6,
+    "maxIncrementalPrivateMiB": 512
+  },
+  "station": "C:/MoneyWay/session/nq-raw-archive-v1-766daee3",
+  "stationSha256": {
+    "custody.py": "1d9313ac06431a05ec31882145d863c6bff453c3244ef3088f5cb350290cec3e",
+    "monitor.py": "8087aaae672557fa08f36c0cf758afcce1a7f74e5badeece33621f3587a4643f",
+    "NQRawArchiveV1.java": "a6558fa80a91f373165bccabbc0c3f6854b81ec6adb6ce4ba69d74e39476363c",
+    "proposed-blocks.tsv": "82bc9e417ce9a7fed782f3a1a8981f9acebfdc5370ee18923e5435b090f15e7d"
+  },
+  "preparationOnlyPinSha256": "9624178ddfa6880bb13b61f16cb9d51f6d908ae8c987afc1862e5ad276341db7",
+  "referenceClassSha256": "13cf26f3684c1d611b42ffad61e5a208c916cc84037c4ac7f5cabaabe5535ce2",
+  "librarySha256": {
+    "jforex-api-4.9.8.jar": "2a9924639144e1486ca17e8e28f78c01108bdefc32af9680e9b3fd5a62390205",
+    "jforex-api-4.9.8-sources.jar": "ee67c72ce2588a8cfd388c7c58b4fb999b7bad191a52ecaa11de410671162e0f",
+    "ecj-3.20.0.1d.jar": "91faad2541af8fb9352110495218af946572a3a8dd014373bcee967b4518352e"
+  },
+  "testSha256Utf8Lf": {
+    "NQArchiveOffline.java": "30ba9cebd5103196b25f13a91de617002fd47c8dc41e0b9ce627f3e1b84292f5",
+    "test_nasdaq_raw_archive.py": "962c3984bb3e8bd9c95a956320ea253a701e284eeb50bc14ffbd5dca7002a669",
+    "run_jforex_offline.py": "170674cafbf5160d380f0f06c54053529a998c1faed84872bcb230d38a6c11b4"
+  },
+  "evidenceSha256Utf8Lf": {
+    "README.md": "f5a0d8334e1993759278293c35fad81f9a65f37036da92561cd75700093c5545",
+    "evaluation.md": "ea5d3b43b77ab1e79b6f8c3e62a4dd4564a3fb44cbfb8496c7efb5cd8142e4ef"
+  },
+  "validation": {
+    "unitTestsPassed": 12,
+    "syntheticRequestsByCase": {
+      "liveRejected": 0,
+      "remoteRejected": 0,
+      "unarmedRejected": 0,
+      "duplicateRejected": 1,
+      "crossedRejected": 2,
+      "complete": 122
+    },
+    "syntheticRows": 3154680,
+    "syntheticPairs": 61,
+    "syntheticComparisonDigests": 122,
+    "syntheticFullSeconds": 58.76,
+    "minimumObservedBytesDiskRamHeadroom": [
+      17640968192,
+      4846153728,
+      10515980288
+    ],
+    "realJfxCompiled": false,
+    "desktopSandboxVerified": false,
+    "productionRelease": false
+  },
+  "evaluation": "ProposalOnly",
+  "coveragePctGlobalAndEachCycle": 95,
+  "retentionRights": "Unverified",
+  "independentValidationEligible": false,
+  "economicEvaluationAuthorized": false,
+  "brokerExecution": false,
+  "canonicalAdmission": false
+}
