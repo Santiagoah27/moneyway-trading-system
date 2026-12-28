@@ -1,0 +1,7 @@
+cycle	nominal	minimum	observed	notProbed	positivePrefix	positiveDecision	unresolvedPrefix	positivePrefixBestCaseIfUnprobedPass
+C1	261	248	18	243	3	17	15	246
+C2	260	247	4	256	4	4	0	260
+C3	261	248	4	257	4	4	0	261
+C4	261	248	5	256	4	5	1	260
+All	1043	991	31	1012	15	30	16	1027
+C2-C4	782	743	13	769	12	13	1	781

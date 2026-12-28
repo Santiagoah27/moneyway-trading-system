@@ -1,0 +1,145 @@
+{
+  "id": "NQ-JFOREX-TEMPORAL-STAGE-A-RESULTS-V1",
+  "version": "1.0.0",
+  "base": "bc35ae95a4331261474be7d38d4173067fe8edf6",
+  "approvedStageASha256": "d2455c18bf063eea9e71e4f25b8af1480a93e5219f4cab9b8b408ca53f408189",
+  "frozenProtocolSha256": "9e6ec747dfc53b14a8ec9536625f664e318fc132b701b5e29b454324df67693a",
+  "originalCalendarSha256": "d2f581cb6d4238280ba77a95f39f00de784a89714ee1ab5b69f22f159a434374",
+  "candidate": "EXP-NQ-STRUCTURAL-RESUMPTION-V1",
+  "symbol": "USATECH.IDX/USD",
+  "dateBogota": "2026-12-28",
+  "planSha256": "31745fe5e6951f2777f4d6bb98210c3772a3da5780bd70e988eef765cf728768",
+  "priorResultsSha256": "5a871959df1bd7cdd9ebcf5511ad4baf85c486556db6c41027f20a0919ddcebd",
+  "contentSha256Utf8Lf": {
+    "README.md": "2e2a71c112af89fd0f68e3870bc56e219baf6a3ca206b336efd2fb52d2fe0557",
+    "coverage.tsv": "dd6b402ee47dcd5d67d613bb2600e81ea4621b06288b81d22f55110b155fb749",
+    "receipts.tsv": "ad9a1f7bd0c3123e6c75a41076a08639d49300ef534e43b591be932d23e6efe7",
+    "cycles.tsv": "4b5c373311a3a4aec95f514baa19b07d667612fa85062e7c0fc243b8e292e0e9",
+    "c2-c4-proposal.tsv": "56a5ebce37a7ee1fae84a601f242767d83d596784d7dc5120c71c17ae0ea8016",
+    "c2-c4-review.json": "8993d197b32cddd35f608c5335dce433d7ae0fcd616a39e6314aa7ad5976faa5"
+  },
+  "evidence": {
+    "markerFileCount": 75,
+    "markerIndexSha256": "68cdcb30afef177c56bc8ee5721f9cc8685a821f00d7d13ff27fbf2629912015",
+    "journalSha256": "bc67d6cbdb38f0dc70270c397527c5a25b85a877509e1b09b74898d952f15fbe",
+    "custodySha256": "bc3cd2202f6a132cc1a9c300020765ebfcdab9052509af16052ec9320e65076f",
+    "releaseSha256": "097a99576de9185a6c68bb93cf9887d9b5fe416a2cbaba54f9f7ca65aac8678b",
+    "jfxSha256": "92ed8e6e966c0aedecb07ab48e5201ef4f1d4167e9109d8fcaba605432a1e9c8",
+    "records": 36,
+    "startBogota": "2026-12-28T12:27:36.526-05:00",
+    "completionMarkerBogota": "2026-12-28T12:27:41.268-05:00",
+    "elapsedMs": 4742,
+    "getBarsMs": 1722,
+    "minimumDiskRamCommitHeadroomBytes": [
+      17849602048,
+      4550311936,
+      11018268672
+    ],
+    "maxPrivateIncreaseBytes": 6217728,
+    "totalReturnedRows": 115620
+  },
+  "monitorExitCode": 0,
+  "sent": 18,
+  "responses": 18,
+  "retries": 0,
+  "remaining": 0,
+  "priceDigestsIndependentlyRecomputed": false,
+  "perSideFilterComparison": {
+    "rawAligned": 39420,
+    "retained": 28470,
+    "removedFlatZero": 10950,
+    "positiveRemoved": 0,
+    "zeroRetained": 8927,
+    "rawAbsent": 0
+  },
+  "first14PositiveComponentCounts": {
+    "asia9": 0,
+    "london6": 61,
+    "h4slots10": 37,
+    "lastH4": 9,
+    "pre390": 5372,
+    "pre78": 1061,
+    "decision149": 2083,
+    "decision29": 403,
+    "prefix539": 7455,
+    "prefix107": 1464,
+    "positiveFlatPrefix": 52
+  },
+  "first14FullPrefix": 0,
+  "first14CompleteDecision": 13,
+  "cyclesDiagnostic": {
+    "C1": {
+      "nominal": 261,
+      "observed": 18,
+      "prefix": 3,
+      "decision": 17
+    },
+    "All": {
+      "nominal": 1043,
+      "observed": 31,
+      "prefix": 15,
+      "decision": 30
+    },
+    "C2": {
+      "nominal": 260,
+      "observed": 4,
+      "prefix": 4,
+      "decision": 4
+    },
+    "C2-C4": {
+      "nominal": 782,
+      "observed": 13,
+      "prefix": 12,
+      "decision": 13
+    },
+    "C3": {
+      "nominal": 261,
+      "observed": 4,
+      "prefix": 4,
+      "decision": 4
+    },
+    "C4": {
+      "nominal": 261,
+      "observed": 5,
+      "prefix": 4,
+      "decision": 5
+    }
+  },
+  "decision": "NO_GO_EXPANSION",
+  "c1": {
+    "required": 248,
+    "nominal": 261,
+    "positiveMinutesNotEvidencedAtOpenDates": [
+      "2017-12-01",
+      "2017-12-04",
+      "2017-12-05",
+      "2017-12-06",
+      "2017-12-07",
+      "2017-12-08",
+      "2017-12-11",
+      "2017-12-12",
+      "2017-12-13",
+      "2017-12-14",
+      "2017-12-15",
+      "2017-12-18",
+      "2017-12-19",
+      "2017-12-20",
+      "2018-01-09"
+    ],
+    "minutesPerInitialBlock": 5,
+    "bothFiltersKeepFirstFiveFlatZero": true,
+    "upperIfUnresolvedRemainUncredited": 246,
+    "formalEligibility": "ND",
+    "officialClosureProvenForPattern": false,
+    "confirmedFailureBasedOnVolumeAlone": false
+  },
+  "population95Verified": false,
+  "alternativeReviewOnly": true,
+  "newQueriesAuthorized": false,
+  "stageBAuthorized": false,
+  "fullInventoryAuthorized": false,
+  "economicEvaluationAuthorized": false,
+  "protectedPopulationsAccessed": false,
+  "canonicalAdmission": false,
+  "brokerExecution": false
+}

@@ -1,0 +1,92 @@
+{
+  "id": "NQ-C-DUKA-C2-C4-REVIEW-V1",
+  "status": "ProposalOnly_PendingReview",
+  "base": "bc35ae95a4331261474be7d38d4173067fe8edf6",
+  "approvedStageASha256": "d2455c18bf063eea9e71e4f25b8af1480a93e5219f4cab9b8b408ca53f408189",
+  "frozenProtocolSha256": "9e6ec747dfc53b14a8ec9536625f664e318fc132b701b5e29b454324df67693a",
+  "originalCalendarSha256": "d2f581cb6d4238280ba77a95f39f00de784a89714ee1ab5b69f22f159a434374",
+  "candidate": "EXP-NQ-STRUCTURAL-RESUMPTION-V1",
+  "symbol": "USATECH.IDX/USD",
+  "purpose": "Exploratory Development only",
+  "reason": "Review the predeclared C2-C4 contingency after repeated failure to establish first M5 activity in C1. No proof of historical closure or of isolation to C1.",
+  "calendar": "c2-c4-proposal.tsv",
+  "calendarSha256Utf8Lf": "56a5ebce37a7ee1fae84a601f242767d83d596784d7dc5120c71c17ae0ea8016",
+  "unmodifiedOriginalCycleMembership": [
+    "C2",
+    "C3",
+    "C4"
+  ],
+  "months": 36,
+  "startBogota": "2018-12-01",
+  "endExclusiveBogota": "2021-12-01",
+  "firstWeekday": "2018-12-03",
+  "lastWeekday": "2021-11-30",
+  "proposedHalfBoundaryBogota": "2020-06-01",
+  "coverage": {
+    "allAndEachBlockMinimumPercent": 95,
+    "nominalMinimum": 743,
+    "cyclesDecNov": [
+      [
+        260,
+        247
+      ],
+      [
+        261,
+        248
+      ],
+      [
+        261,
+        248
+      ]
+    ],
+    "denominatorException": "Only documented full closures before revealing signals",
+    "systematicSeasonalLossAllowed": false,
+    "candidateStrictBefore1100Bogota": {
+      "M1": 539,
+      "M5": 107,
+      "fromBogota": "02:00"
+    },
+    "context": {
+      "asiaH1": 9,
+      "londonH1": 6,
+      "h4Hours": 40,
+      "h4Slots": 10,
+      "controlRequirement": "Prove +3 equivalence over full effective prefix or ND"
+    },
+    "management": "First missing M1 or local midnight, unresolved positions censored"
+  },
+  "weekdays": 782,
+  "previouslyProbed": 13,
+  "stillUnprobed": 769,
+  "positivePrefixesDiagnostic": 12,
+  "qualification": "ND",
+  "planningRangeOriginalSessions": [
+    814,
+    4589
+  ],
+  "optimisticShortfall": 32,
+  "sufficiencyVerified": false,
+  "preserve": [
+    "V1 original verdict",
+    "hypothesis and parameters",
+    "risk and cost requirements",
+    "robustness gates",
+    "causal cuts",
+    "exposure exclusions",
+    "no economic selection"
+  ],
+  "requires": [
+    "Independent protocol version and owner review",
+    "Address reduced horizon and power",
+    "Precommit chronological split",
+    "Resolve historical calendar, scale, signal side and comparability",
+    "Separate permission and sealed reader before any new access"
+  ],
+  "newQueriesAuthorized": false,
+  "stageBAuthorized": false,
+  "fullInventoryAuthorized": false,
+  "economicEvaluationAuthorized": false,
+  "protectedPopulationsAccessed": false,
+  "canonicalAdmission": false,
+  "brokerExecution": false
+}
