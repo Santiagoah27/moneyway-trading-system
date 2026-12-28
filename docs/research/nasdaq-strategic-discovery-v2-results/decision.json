@@ -1,0 +1,133 @@
+{
+  "id": "NQ-STRATEGIC-DISCOVERY-V2-TEMPORAL-RESULTS",
+  "version": "2.0.0",
+  "dateBogota": "2026-12-28",
+  "status": "QualificationComplete",
+  "qualification": {
+    "checkpoint": "62bce733c2b532c6b805853edd6fcbe38dee66e7",
+    "manifestSha256Utf8Lf": "f084e31042c04bcd1a8bcad4e662463639ef149f5c56be571003cd8135e12ea5",
+    "journalSha256": "667eda28865f506f3e70831d98018c566e01ef5bee64ac453055de8085eedc12",
+    "releaseSha256": "078bca02a0cfa1963a046899077d64e59c845b7f73cda7be1d87cc5f930e06d1",
+    "observedJfxSha256": "cc0a4bc4dc9b52c985fb89664be483c429e4542c57366913e974fd056991a15f",
+    "localCopy": "C:/MoneyWay/session/nq-discovery-v2-b6882801/sealed-qualification-v2",
+    "localIndexSha256": "e6d49a3e94df3b8b2cfc510e6271db5a48b32f1bba9fc4fc96b0886b390bb25a",
+    "markers": 491,
+    "monitorRecords": 244,
+    "startBogota": "2026-12-28T12:46:51.667-05:00",
+    "completionBogota": "2026-12-28T12:48:17.397-05:00",
+    "permitAgeMs": [
+      0,
+      111
+    ],
+    "priceHashesIndependentlyRecomputed": false,
+    "estimatedMetadataBytesBeforeCopy": 3406880
+  },
+  "contentSha256Utf8Lf": {
+    "README.md": "0b0406ff61cde01d930021e2f818ea2f584f0baf4be89c9433b1be7bf2d48ce7",
+    "audit.json": "03f30ccc27a5bd982172aef27c23e93c5146134f7e716b30177ecc85b207decd",
+    "receipts.tsv": "b3a7bea9a2f2ae22ab2cfee7fc4546ee19f30ee119aa86564a68595ee91bbdf2",
+    "coverage.tsv": "9613f84a588ad1ec69ffc6535e5acd45d20ac107e64b7d780163042964dbe57b",
+    "summary.tsv": "15a27d3bd336ef9ee1d9e1e079cee94aa757fa37e19c895240c3299488de0fa4",
+    "incidents.tsv": "04d583374dcfaaeeff9cb51813a7c504c9a471782134dd2741582629b7d740b1"
+  },
+  "candidate": "EXP-NQ-STRUCTURAL-RESUMPTION-V1",
+  "symbol": "USATECH.IDX/USD",
+  "purpose": "C2-C4 exploratory Development",
+  "priorCalendarSha256": "56a5ebce37a7ee1fae84a601f242767d83d596784d7dc5120c71c17ae0ea8016",
+  "coverage": {
+    "total": {
+      "planned": 782,
+      "paired": 782,
+      "positive": 738,
+      "required": 743,
+      "positivePct": 94.3734,
+      "margin": -5,
+      "zeroEntirePrefix": 8,
+      "partial": 36,
+      "oneInactiveMinute": 15,
+      "inactiveMinutesInPartialPrefixes": 2136,
+      "sensitivityOnlyRemoveEmptyPrefixes": {
+        "denominator": 774,
+        "minimum": 736,
+        "positivePct": 95.3488
+      }
+    },
+    "C2": {
+      "planned": 260,
+      "paired": 260,
+      "positive": 247,
+      "required": 247,
+      "positivePct": 95.0,
+      "margin": 0,
+      "zeroEntirePrefix": 3,
+      "partial": 10,
+      "oneInactiveMinute": 5,
+      "inactiveMinutesInPartialPrefixes": 149,
+      "sensitivityOnlyRemoveEmptyPrefixes": {
+        "denominator": 257,
+        "minimum": 245,
+        "positivePct": 96.1089
+      }
+    },
+    "C3": {
+      "planned": 261,
+      "paired": 261,
+      "positive": 237,
+      "required": 248,
+      "positivePct": 90.8046,
+      "margin": -11,
+      "zeroEntirePrefix": 3,
+      "partial": 21,
+      "oneInactiveMinute": 9,
+      "inactiveMinutesInPartialPrefixes": 1809,
+      "sensitivityOnlyRemoveEmptyPrefixes": {
+        "denominator": 258,
+        "minimum": 246,
+        "positivePct": 91.8605
+      }
+    },
+    "C4": {
+      "planned": 261,
+      "paired": 261,
+      "positive": 254,
+      "required": 248,
+      "positivePct": 97.318,
+      "margin": 6,
+      "zeroEntirePrefix": 2,
+      "partial": 5,
+      "oneInactiveMinute": 1,
+      "inactiveMinutesInPartialPrefixes": 178,
+      "sensitivityOnlyRemoveEmptyPrefixes": {
+        "denominator": 259,
+        "minimum": 247,
+        "positivePct": 98.0695
+      }
+    }
+  },
+  "thresholdPct": 95,
+  "documentedFullDaysDeducted": 0,
+  "availabilityByTimestampCompleteInPrefix": true,
+  "positiveCoveragePassGlobal": false,
+  "positiveCoveragePassEveryCycle": false,
+  "zeroVolumeMeansConfirmedLoss": false,
+  "historicalCausesFullyVerified": false,
+  "temporalQualificationGO": false,
+  "completeAcquisition": "NO_GO",
+  "blockingReasons": [
+    "Global and C3 positive-volume prefix below frozen threshold",
+    "Historical gap attribution incomplete",
+    "Bulk retention rights not established"
+  ],
+  "fullAcquisitionManifestIssued": false,
+  "newMarketQueries": 122,
+  "logicalBudget": 130,
+  "unallocatedCalls": 8,
+  "retries": 0,
+  "approvedNextCalls": 0,
+  "economicEvaluationPerformed": false,
+  "accessedValidationOrHeldOut": false,
+  "originalStageBExecuted": false,
+  "C1Reopened": false,
+  "brokerExecution": false,
+  "canonicalAdmission": false
+}

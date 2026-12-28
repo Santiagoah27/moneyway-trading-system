@@ -1,0 +1,42 @@
+{
+  "stage": "C2-C4",
+  "sent": 122,
+  "responses": 122,
+  "remaining": 0,
+  "records": 244,
+  "monitorMinimumBytes": [
+    17776660480,
+    4005240832,
+    10444959744
+  ],
+  "incrementalPrivatePeakBytes": 19693568,
+  "elapsedMs": 85730,
+  "apiMs": 64034,
+  "receivedRows": 3117240,
+  "journalSha256": "667eda28865f506f3e70831d98018c566e01ef5bee64ac453055de8085eedc12",
+  "counts": {
+    "BID": [
+      105,
+      553012,
+      387,
+      1023836
+    ],
+    "ASK": [
+      105,
+      553012,
+      1165,
+      1023058
+    ]
+  },
+  "countOrder": [
+    "absent",
+    "flatZero",
+    "flatPositive",
+    "rangePositive"
+  ],
+  "unpaired": 0,
+  "duplicates": 0,
+  "crossedComponents": 0,
+  "fullInventoryAuthorized": false,
+  "economicEvaluationAuthorized": false
+}
