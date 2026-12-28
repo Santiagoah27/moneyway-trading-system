@@ -1,0 +1,47 @@
+{
+  "protocol": "NQ-STRATEGIC-DISCOVERY-V1",
+  "version": "1.0.0",
+  "status": "Prepared_PendingOwnerApproval",
+  "base": "92ee8ddbeb5544e9e0fd46c8d0a381576ad73477",
+  "asOfBogota": "2026-12-28",
+  "approvalScope": "DesignOnly",
+  "contentSha256Utf8Lf": {
+    "README.md": "220e1f0802d690feb3017b484e231115acb8d4875434251809547903e8800a30",
+    "calendar.tsv": "d2f581cb6d4238280ba77a95f39f00de784a89714ee1ab5b69f22f159a434374",
+    "audit.json": "ab5e34fd39c204ffa9802c5eae0cde14990fece5a1d3d8210b03baa5b18d956a"
+  },
+  "candidate": "EXP-NQ-STRUCTURAL-RESUMPTION-V1",
+  "source": "OANDA_Global-Demo-1/US100",
+  "plannedPopulation": "C",
+  "firstDay": "2017-12-01",
+  "lastDay": "2021-11-30",
+  "nominalWeekdays": 1043,
+  "eligibilityVerified": false,
+  "annualBlocks": 4,
+  "mandatoryMonthlyTradeQuota": null,
+  "maxEntriesPerSession": 1,
+  "reEntry": false,
+  "proposedStressCloseDrawdownCeilingR": 10,
+  "comparisons": {
+    "primary": 1,
+    "descriptiveControls": 2,
+    "parameterSearches": 0
+  },
+  "approvalDoesNotGrant": [
+    "TerminalAccess",
+    "RetentionProbe",
+    "Acquisition",
+    "TickAccess",
+    "ExecutionRecords",
+    "Implementation",
+    "Replay",
+    "Evaluation",
+    "FundingSimulation",
+    "Validation",
+    "HeldOut",
+    "BrokerExecution",
+    "CanonicalAdmission",
+    "DemoPromotion"
+  ],
+  "ownerSignature": null
+}
