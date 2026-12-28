@@ -1,0 +1,23 @@
+{
+  "calendar": "56a5ebce37a7ee1fae84a601f242767d83d596784d7dc5120c71c17ae0ea8016",
+  "custody": "0d32328020ffd2aa9c04fdcbbc6993f6ef70b392e354b47fff64082fb3fc928b",
+  "decision": "Reject",
+  "outputLF": {
+    "availability.tsv": "5787656f51844f03ee83207526f0fc621c607ce0a69c10c7f229be431d2d10ac",
+    "coverage.tsv": "602eaf45c18fc6e20addef180c51f3f544e342761c96138010b3f94ca7fd2b02",
+    "directions.tsv": "906547b179296347d7c8eacca2cd6a6fe2fb9f7fa182e35cdf2183c574dc0721",
+    "periods.tsv": "e8c1b22f7c2c41f55e53126dde6e05916bf1c19d1af05a9d833f255dbb503997",
+    "private.tsv": "86c677c76220854cb8da84b80ee01e508268076c2cd2fb27161da3b2eaaf6e83",
+    "sensitivity.tsv": "495ecc6d9d10248049c7dd12a816988f58208ed47cc8bf7fce4f6b69c11e3e69",
+    "uncertainty.tsv": "02d011de563a7043c963a83c7c177eeee777194ff50372c45347e0ff38d3b115"
+  },
+  "protocol": "2a9b30aaf4c68d1c1ea062208ce41e9f254f137a01f92132b5b369c9539030ad",
+  "sourceLF": {
+    "audit_nasdaq_interruption_eligibility.py": "82bbb41f21c84e863b45529e2d9311566376f78e15b3a76529bc84e5f17c2155",
+    "custody.py": "1d9313ac06431a05ec31882145d863c6bff453c3244ef3088f5cb350290cec3e",
+    "monitor.py": "8087aaae672557fa08f36c0cf758afcce1a7f74e5badeece33621f3587a4643f",
+    "nasdaq_full_session.py": "a1a5e7bf0e8af7eba78e632ba20e1a6adc58d30ea4114be41707669c73522e27",
+    "nasdaq_market_opportunity.py": "963e733215d1047d6a6b56ab90cb2d1e60efde4dd1f6dc4ee1499ebe911b1455",
+    "nasdaq_recovery_batch.py": "27c88d8827fffd6dd48d6b5282eb689b67704b5a78499363a07cd165bb6d2e38"
+  }
+}
