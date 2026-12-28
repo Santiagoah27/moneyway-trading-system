@@ -1,0 +1,184 @@
+{
+  "id": "NQ-STRATEGIC-DISCOVERY-V2",
+  "version": "2.0.0",
+  "dateBogota": "2026-12-28",
+  "base": "b688280146606162f25b1e7d16547be0b5a1f1ad",
+  "stateAtFreeze": "OwnerAuthorized_QualificationOnly_BeforeQueries",
+  "owner": "Santiago",
+  "approvedProposalSha256": "8993d197b32cddd35f608c5335dce433d7ae0fcd616a39e6314aa7ad5976faa5",
+  "originalProtocolSha256Utf8Lf": "9e6ec747dfc53b14a8ec9536625f664e318fc132b701b5e29b454324df67693a",
+  "calendarSha256Utf8Lf": "56a5ebce37a7ee1fae84a601f242767d83d596784d7dc5120c71c17ae0ea8016",
+  "contentSha256Utf8Lf": {
+    "README.md": "51aa8bca67b03c3e53b47a0473c1447793e27fcb4b401ef16a81a748fe950e17",
+    "qualification.tsv": "806517608400374756429da52b0d49c2927dfb9f8e130c1fdadf8cfa58e5d140"
+  },
+  "population": "C2-C4 exploratory Development",
+  "symbol": "USATECH.IDX/USD",
+  "source": "Dukascopy JForex Demo",
+  "candidate": "EXP-NQ-STRUCTURAL-RESUMPTION-V1",
+  "comparisonBudget": {
+    "primary": 1,
+    "descriptiveControls": 2,
+    "parameterSearches": 0
+  },
+  "parameterSearches": 0,
+  "originalRulesByReference": "NQ-STRATEGIC-DISCOVERY-V1 sections 3-6 including costs and decision criteria, with only the population and date-derived changes in README.md",
+  "maxPassPaths": 2346,
+  "cycles": [
+    "C2",
+    "C3",
+    "C4"
+  ],
+  "startBogota": "2018-12-01",
+  "endExclusiveBogota": "2021-12-01",
+  "nominalWeekdays": 782,
+  "halfBoundaryBogota": "2020-06-01",
+  "nominalHalves": [
+    390,
+    392
+  ],
+  "powerLimitationAccepted": true,
+  "independentFinancialValidation": false,
+  "planningRange": [
+    814,
+    4589
+  ],
+  "C1": "Closed",
+  "coverage": {
+    "allAndEachBlockMinimumPercent": 95,
+    "nominalMinimum": 743,
+    "cyclesDecNov": [
+      [
+        260,
+        247
+      ],
+      [
+        261,
+        248
+      ],
+      [
+        261,
+        248
+      ]
+    ],
+    "denominatorException": "Only documented full closures before revealing signals",
+    "systematicSeasonalLossAllowed": false,
+    "candidateStrictBefore1100Bogota": {
+      "M1": 539,
+      "M5": 107,
+      "fromBogota": "02:00"
+    },
+    "context": {
+      "asiaH1": 9,
+      "londonH1": 6,
+      "h4Hours": 40,
+      "h4Slots": 10,
+      "controlRequirement": "Prove +3 equivalence over full effective prefix or ND"
+    },
+    "management": "First missing M1 or local midnight, unresolved positions censored"
+  },
+  "guardsGiB": {
+    "order": [
+      "disk",
+      "physicalAvailable",
+      "commitHeadroom"
+    ],
+    "inventoryStart": [
+      16,
+      3.5,
+      6.5
+    ],
+    "continuous": [
+      10,
+      3,
+      6
+    ],
+    "inventoryReserveExcludingTicks": 6,
+    "maxIncrementalPrivateMiB": 512
+  },
+  "qualification": {
+    "planSha256": "806517608400374756429da52b0d49c2927dfb9f8e130c1fdadf8cfa58e5d140",
+    "calls": 122,
+    "budget": 130,
+    "remainingUnallocated": 8,
+    "retries": 0,
+    "parallelism": 1,
+    "mode": "DEMO LOCAL",
+    "method": "IHistory.getBars",
+    "frame": "ONE_MIN",
+    "filter": "NO_FILTER",
+    "sides": [
+      "BID",
+      "ASK"
+    ],
+    "startUtc": "2018-12-01T20:00Z",
+    "endExclusiveUtc": "2021-12-01T05:00Z",
+    "maxNewRows": 3117240,
+    "maxRowsPerCall": 27936,
+    "sentAtFreeze": 0,
+    "priceExport": false,
+    "tickRequests": 0,
+    "dailyWindowsOnlyForMetrics": true,
+    "reusedApiDaysUtc": [
+      "2019-01-08",
+      "2019-04-09",
+      "2019-07-09",
+      "2019-10-08",
+      "2020-04-14",
+      "2020-07-14",
+      "2020-10-13",
+      "2021-01-12",
+      "2021-04-13",
+      "2021-07-13",
+      "2021-10-12",
+      "2021-11-30"
+    ],
+    "reusedCsvDayUtc": "2020-01-14",
+    "csvChannelEquivalenceProven": false,
+    "priorApiJournalSha256": "06fd807f0fd6a6a25266253456eed407071f01e77165e4300b0e0310196b80a1",
+    "priorSampleSha256Utf8Lf": "76265051d9583657e8c5bc6a35c3de5509b013218c3ad5778a0bcb71dde653b8",
+    "station": "C:/MoneyWay/session/nq-discovery-v2-b6882801",
+    "stationSha256": {
+      "calendar.tsv": "56a5ebce37a7ee1fae84a601f242767d83d596784d7dc5120c71c17ae0ea8016",
+      "qualification.tsv": "806517608400374756429da52b0d49c2927dfb9f8e130c1fdadf8cfa58e5d140",
+      "reused-masks.json": "b727f85c79bf3d6f8fbbf1371a8c039a2495f05b5e2828b5763a6e786111d3d2",
+      "NQDiscoveryV2.java": "c5f310d23e24fa282f57d317be5f9e0360ca689510cd00cd318245b97e1c76e6",
+      "monitor.py": "1b26d926da2f94ad5cb1ad488e0e3ba69a8bac2cef035c4b06491c647c587f95",
+      "audit.py": "3d0d38fa87df18f081e24f74c5d11e144b61c170e9aa91bbc50cda949ff5ecde",
+      "prepare.py": "ba9d127de65b545aa908ce286498b198147e46d9ec3c7f6d26178ef0f2b2f92e",
+      "verify/NQDiscoveryV2.class": "e9494823bdb36600ab8cfaef9b38b05e15d537efa2a4ec010983eee825131a19",
+      "verify/OfflineOnly.java": "3abac4dabae45a53921416004b962c89cbb16408a8e1758936ee6372562cfafd"
+    },
+    "librarySha256": {
+      "jforex-api-4.9.8.jar": "2a9924639144e1486ca17e8e28f78c01108bdefc32af9680e9b3fd5a62390205",
+      "jforex-api-4.9.8-sources.jar": "ee67c72ce2588a8cfd388c7c58b4fb999b7bad191a52ecaa11de410671162e0f",
+      "ecj-3.20.0.1d.jar": "91faad2541af8fb9352110495218af946572a3a8dd014373bcee967b4518352e"
+    },
+    "outputMustBeNew": "C:/Users/Santi/AppData/Local/Programs/JForex4/Strategies/files/NQDiscovery_806517608400",
+    "releaseRequires": [
+      "Bound manifest",
+      "Owner Desktop compile and local JFX digest",
+      "No other known exposure",
+      "Private technical metadata only",
+      "Initial and sustained guards"
+    ],
+    "armSeconds": 1200,
+    "permitWaitSeconds": 10,
+    "permitAgeMsExclusive": 2500,
+    "sendWindowSeconds": 600,
+    "previousReaderSha256": "04a8ada3c9533afae50bc153f9ae77ad6d97362d0bda7f4d82b85a79cc338e38",
+    "originalStageBUsed": false
+  },
+  "preflightValidation": [
+    "ECJ reference compile",
+    "Simulated 122 calls and 244 journal records",
+    "Simulated 782-session masks and calendar cutoffs",
+    "Missing range, overlap, unpaired and crossed side checks",
+    "Reject live, remote, unarmed, repeat and insufficient initial reserves"
+  ],
+  "priceAcquisitionAuthorized": false,
+  "economicEvaluationAuthorized": false,
+  "validationOrHeldOutAuthorized": false,
+  "canonicalAdmission": false,
+  "brokerExecution": false
+}
