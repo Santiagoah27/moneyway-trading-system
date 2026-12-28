@@ -1,0 +1,59 @@
+{
+  "base": "df1d23e31d1d75785badaf5ede1019a380784bb5",
+  "version": "NQ17ProbeR2",
+  "reportSha256Utf8Lf": "0f1e3f806911b5f67ce24fef3b9bbd401d7da98632aa80274b0b237b4731c649",
+  "priorCheckpointSha256Utf8Lf": "9ff983f16bc95371da7e106be8f3d2bea1c25007fcf98abf890c68459a5d418f",
+  "planSha256Utf8Lf": "8504ae38cbfe912a1a69e4862cb00bbcb0f44ac8d5cc842e10c42f17fef44434",
+  "priorAttempt": {
+    "timezone": "America/Bogota",
+    "monitorExit": "NO START",
+    "monitorExitCode": 0,
+    "directory": "NQ17_8504ae38",
+    "filesSha256": {
+      "1.request": "2fa25b247049bd1b8e229138f2d1a030b1ed4dcb60c52af918dfbf5802742144",
+      "error.txt": "e436d93af528edeada802cd1a4fa086b4cd03e55437c10154f1190f148e07908",
+      "start.txt": "988b2b4427cf1a8f057563d1b6fa630c91d22d4ae8ed6b9ebfc6f700c2d71587"
+    },
+    "localRequestToErrorMs": 10039,
+    "sent": 0,
+    "responseCount": 0
+  },
+  "stationFolder": "C:/MoneyWay/session/nq-jforex-qualification-v1-efa075b3/R2",
+  "stationSha256": {
+    "NQ17ProbeR2.java": "becf8ee475d7cba1434bbd0bfd7e708397baae5f069fdcf05cd1b5372a2c78b8",
+    "verify/NQ17ProbeR2.class": "ea96f3a4ef7e9ec65f699daa2058961db88bdbc014ab0209dd9981e19b97cb30",
+    "monitor.py": "3f7638c246ae06eb3831ce378401ccfba5cfb2a3c15ee1c1c74ddebc56057f6b",
+    "summary.py": "642e70dfa523400e79ca8b2485efc4f121be6a757ace8aaca6128ecf7bc0dd92",
+    "remaining.tsv": "367315614a8adb2c4735b8ce38237163cd6790119d406424681c5d3ecf9ad599",
+    "IniciarMonitor.cmd": "eed612702933bb9d98df0118faa3b82237dfe28c4553d0161bc11152e716d99d",
+    "LEEME.txt": "543f91b349d5f8de4d42a36c6c28d31f49aa1edf16aab146829005e6e933dc29"
+  },
+  "guardLimits": {
+    "order": [
+      "disk",
+      "physicalAvailable",
+      "commitHeadroom"
+    ],
+    "inventoryStart": [
+      16,
+      3.5,
+      6.5
+    ],
+    "continuous": [
+      10,
+      3,
+      6
+    ],
+    "inventoryReserveExcludingTicks": 6,
+    "maxIncrementalPrivateMiB": 512
+  },
+  "directory": "NQ17_8504ae38_R2",
+  "armSeconds": 1200,
+  "permitWaitSeconds": 10,
+  "maxPermitAgeMsExclusive": 2500,
+  "maxRunSeconds": 600,
+  "status": "Compiled_OfflineVerified_PendingLocalRun",
+  "attemptedRealCalls": 0,
+  "remainingLogicalCalls": 34,
+  "fullBatchAuthorized": false
+}
