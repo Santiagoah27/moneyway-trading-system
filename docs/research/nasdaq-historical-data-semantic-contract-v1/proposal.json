@@ -1,0 +1,129 @@
+{
+  "id": "NQ-HISTORICAL-DATA-SEMANTIC-CONTRACT-V1",
+  "version": "1.0.0",
+  "base": "d10fada6cc55e4412a837096cd99ab9391d2c38a",
+  "asOf": "2026-12-28T13:09:38-05:00",
+  "timezone": "America/Bogota",
+  "scope": "Development C2-C4 only",
+  "source": "Dukascopy JForex Demo",
+  "instrument": "USATECH.IDX/USD",
+  "candidate": "EXP-NQ-STRUCTURAL-RESUMPTION-V1",
+  "status": "Proposed_PendingOwnerApproval",
+  "approvalScope": "Separate private raw custody from strategic evaluation. No release of queries, prices or results.",
+  "priorDecisionSuperseded": false,
+  "calendarSha256": "56a5ebce37a7ee1fae84a601f242767d83d596784d7dc5120c71c17ae0ea8016",
+  "indexSha256": "e6d49a3e94df3b8b2cfc510e6271db5a48b32f1bba9fc4fc96b0886b390bb25a",
+  "journalSha256": "667eda28865f506f3e70831d98018c566e01ef5bee64ac453055de8085eedc12",
+  "reconciledReceipts": 122,
+  "inputsSha256Utf8Lf": {
+    "docs/research/nasdaq-strategic-discovery-v1/README.md": "220e1f0802d690feb3017b484e231115acb8d4875434251809547903e8800a30",
+    "docs/research/nasdaq-strategic-discovery-v2/manifest.json": "f084e31042c04bcd1a8bcad4e662463639ef149f5c56be571003cd8135e12ea5",
+    "docs/research/nasdaq-strategic-discovery-v2/README.md": "51aa8bca67b03c3e53b47a0473c1447793e27fcb4b401ef16a81a748fe950e17",
+    "docs/research/nasdaq-strategic-discovery-v2-results/decision.json": "e0fbd0f93a9b68a8755e7b84ca0f4a5228d2b70c3bb068f9d7d3848cc2bf8016",
+    "docs/research/nasdaq-integrated-v5-exposed-benchmark-v1-protocol.md": "245775a4a39dfcfdabcac47fcfba943180528fbae4c9ede827cbd71b481012c2",
+    "src/backend/MoneyWay.Worker/NasdaqExposedBenchmark.cs": "7296f37a2bc5abe4660563fe9c988090f2b1c7fc380176517c3b6a74c374581b",
+    "src/backend/MoneyWay.Application/Research/Nasdaq/NasdaqIntegratedV4.cs": "e2bffe26386cf42defffa00c559c0ccf435f4e5ba9b7b1b591250f74481adcc4",
+    "src/backend/MoneyWay.Application/Research/Nasdaq/NasdaqIntegratedV5.cs": "e1b25b65f3c3970ac8f974d04e31dd8bcea95b5f5af3fd0bf569e02b7a1360d2",
+    "src/backend/MoneyWay.Application/Research/Nasdaq/NasdaqH4PolicyComparison.cs": "2e0900e9609e2e0a04c2bb378a14ec5c405bfa7822c74676c784c104b76e447f"
+  },
+  "evidenceSha256Utf8Lf": {
+    "README.md": "44567199299209a2d5314a091b93a4f9472bd601326a7648593959ae4d6f5304",
+    "archive.md": "9eec58a372a4781e458cb54ce1dca47b2fc3a7facf087e3dbe867f78c00de89e",
+    "sessions.tsv": "df1761cf699507a8e48c712b68dc8ed17101a9bdb766cf5daa78c8ccaebb42db",
+    "residuals.tsv": "d09aa22930c170d4b1c1a08aa21cd3e39cb2947f14d80080b27e2756b62f7693",
+    "proposed-blocks.tsv": "82bc9e417ce9a7fed782f3a1a8981f9acebfdc5370ee18923e5435b090f15e7d"
+  },
+  "states": {
+    "HistoricalDataAvailable": "PairedM1PrefixTimestampsOnly_782of782",
+    "RawArchiveAcquisitionReady": false,
+    "StrategyEvaluationEligible": false,
+    "IndependentValidationEligible": false
+  },
+  "retainedThresholdPctGlobalAndEachCycle": 95,
+  "excludedDays": 0,
+  "technicalScreens": {
+    "total": {
+      "days": 782,
+      "minimum": 743,
+      "frozen": 738,
+      "reconciled": 738,
+      "jointProxy": 426,
+      "h4Continuous": 0,
+      "h4Projected": 572,
+      "h4ProjectedWithFeb17": 573
+    },
+    "C2": {
+      "days": 260,
+      "minimum": 247,
+      "frozen": 247,
+      "reconciled": 247,
+      "jointProxy": 116,
+      "h4Continuous": 0,
+      "h4Projected": 152,
+      "h4ProjectedWithFeb17": 152
+    },
+    "C3": {
+      "days": 261,
+      "minimum": 248,
+      "frozen": 237,
+      "reconciled": 237,
+      "jointProxy": 151,
+      "h4Continuous": 0,
+      "h4Projected": 192,
+      "h4ProjectedWithFeb17": 193
+    },
+    "C4": {
+      "days": 261,
+      "minimum": 248,
+      "frozen": 254,
+      "reconciled": 254,
+      "jointProxy": 159,
+      "h4Continuous": 0,
+      "h4Projected": 228,
+      "h4ProjectedWithFeb17": 228
+    }
+  },
+  "rawArchiveProposal": {
+    "channel": "JForex Desktop Demo IHistory",
+    "filter": "NO_FILTER",
+    "period": "M1",
+    "sides": [
+      "BID",
+      "ASK"
+    ],
+    "startUTC": "2018-12-01T20:00Z",
+    "exclusiveUTC": "2021-12-01T05:00Z",
+    "blocks": 61,
+    "proposedLogicalCalls": 122,
+    "maxRows": 3154680,
+    "maxRetries": 0,
+    "guardsGiB": {
+      "order": [
+        "disk",
+        "physicalAvailable",
+        "commitHeadroom"
+      ],
+      "inventoryStart": [
+        16,
+        3.5,
+        6.5
+      ],
+      "continuous": [
+        10,
+        3,
+        6
+      ],
+      "inventoryReserveExcludingTicks": 6,
+      "maxIncrementalPrivateMiB": 512
+    },
+    "bulkRetentionRights": "Unverified",
+    "release": "Blocked"
+  },
+  "newPriceQueries": 0,
+  "authorizedNewCalls": 0,
+  "priceAcquisitionAuthorized": false,
+  "economicEvaluationAuthorized": false,
+  "validationOrHeldOutAccessed": false,
+  "canonicalAdmission": false,
+  "brokerExecution": false
+}
