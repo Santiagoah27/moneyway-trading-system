@@ -1,0 +1,218 @@
+{
+  "id": "NQ-HISTORICAL-DATA-ACQUISITION-UNBLOCK-V1",
+  "version": "1.0.0",
+  "base": "f3e829b40b1f03379c4be055a03523d0fcc832a8",
+  "dateBogota": "2026-12-28",
+  "state": "BlockedPendingOwnerExport",
+  "decision": "NO_GO_FULL_BATCH",
+  "ownerBatchSignature": null,
+  "approvedSpendUSD": 0,
+  "protocolSha256Utf8Lf": "9e6ec747dfc53b14a8ec9536625f664e318fc132b701b5e29b454324df67693a",
+  "calendarSha256Utf8Lf": "d2f581cb6d4238280ba77a95f39f00de784a89714ee1ab5b69f22f159a434374",
+  "priorManifestSha256Utf8Lf": "e34a45cde282b187cea4457b5c26a249d03a3857f15ef15d6bc8936397092f6b",
+  "reportSha256Utf8Lf": "b3b6a57f7a1dbf974b8d95cb50b26deacf459705325cc29c06b729770b1c9243",
+  "candidate": "EXP-NQ-STRUCTURAL-RESUMPTION-V1",
+  "population": "C-DUKA Development only",
+  "provider": "Dukascopy Bank SA",
+  "route": "JForex Demo / Historical Data Manager / manual owner export",
+  "instrument": "USATECH.IDX/USD",
+  "providerMixing": false,
+  "firstSample": {
+    "dateUtc": "2020-01-14",
+    "startUtcInclusive": "2020-01-14T00:00:00Z",
+    "endUtcExclusive": "2020-01-15T00:00:00Z",
+    "period": "M1",
+    "sides": [
+      "BID",
+      "ASK"
+    ],
+    "format": "Two unmodified UTC CSV files, opening labels",
+    "status": "AwaitingFiles",
+    "files": [],
+    "usageEvidence": null,
+    "verifiedCoverage": null,
+    "tickSpreadVerified": false,
+    "rightsToRetainBulk": false
+  },
+  "station": {
+    "reader": "C:/MoneyWay/session/nq-historical-unblock-v1-f3e829b4/check_jforex_20200114.py",
+    "readerSha256": "53cec729156cf976f1f4aeecad7fb780e9deca0b40a6b7663145f513c5d28606",
+    "evidenceDirectory": "C:/MoneyWay/session/nq-historical-unblock-v1-f3e829b4/evidence",
+    "storesPricesInGit": false,
+    "maxInputMiBPerSide": 4,
+    "sampleOnly": true,
+    "checks": "Synthetic CSV, resource counters, Windows FileStandardInfo, SHA256. Real export pending."
+  },
+  "qualification": {
+    "remainingDatesUtc": [
+      "2017-12-01",
+      "2018-01-09",
+      "2018-04-10",
+      "2018-07-10",
+      "2018-10-09",
+      "2019-01-08",
+      "2019-04-09",
+      "2019-07-09",
+      "2019-10-08",
+      "2020-04-14",
+      "2020-07-14",
+      "2020-10-13",
+      "2021-01-12",
+      "2021-04-13",
+      "2021-07-13",
+      "2021-10-12",
+      "2021-11-30"
+    ],
+    "maxTotalDates": 18,
+    "maxParallelism": 1,
+    "additionalSpendUSD": 0,
+    "require": [
+      "First sample verified",
+      "Identity, rights, clock, price scale and side semantics verified",
+      "First prefix complete on both sides without unexplained placeholders",
+      "Same channel and no extra cost",
+      "No adjacent dates",
+      "Separate review for different export schema"
+    ],
+    "expectedPrefixOpenMinutesUTC": {
+      "M1": [
+        420,
+        958,
+        1
+      ],
+      "M5": [
+        420,
+        950,
+        5
+      ]
+    },
+    "allowAdjacentDays": false
+  },
+  "fallback": {
+    "aws": {
+      "region": "eu-west-1",
+      "bucket": "cfg-public-proper-wallaby",
+      "prefixConfirmed": false,
+      "dailySuffix": "2020/00/14_ticks.bi5",
+      "authenticatedRequests": 0,
+      "proposedFirstDayMaxBytes": 10000000,
+      "proposedFirstDayUSD": 0.01,
+      "proposed18DaysCumulativeUSD": 0.05,
+      "requiresSeparateApproval": true,
+      "authorized": false
+    },
+    "fxcm": {
+      "publicMetadata": {
+        "method": "HEAD",
+        "url": "https://candledata.fxcorporate.com/m1/NAS100/2020/3.csv.gz",
+        "responseDateUtc": "2026-12-28T15:14:59Z",
+        "status": 404,
+        "bodyBytes": 0
+      },
+      "alternateRoute": "Basic Historical Data Downloader / Demo",
+      "symbol": "NAS100",
+      "routeVerified": false,
+      "requiresFreshQualification": true
+    }
+  },
+  "inventory": {
+    "authorized": false,
+    "days": 1469,
+    "zone": "UTC",
+    "startInclusive": "2017-11-24",
+    "endExclusive": "2021-12-02",
+    "partition": "UTC civil months clipped at both ends",
+    "partitions": 50,
+    "firstSessionBogota": "2017-12-01",
+    "lastSessionBogota": "2021-11-30",
+    "nominalWeekdays": 1043,
+    "sides": [
+      "BID",
+      "ASK"
+    ],
+    "sourceFrame": "M1",
+    "derivedFrames": [
+      "M5",
+      "H1",
+      "H4"
+    ],
+    "maxRowsBothSidesAllFrames": 5165004,
+    "includeFullTicks": false,
+    "parallelism": 1,
+    "resume": "Verify last sealed shard, carry context, append access records, never overwrite originals."
+  },
+  "coverage": {
+    "allAndEachBlockMinimumPercent": 95,
+    "nominalMinimum": 991,
+    "cyclesDecNov": [
+      [
+        261,
+        248
+      ],
+      [
+        260,
+        247
+      ],
+      [
+        261,
+        248
+      ],
+      [
+        261,
+        248
+      ]
+    ],
+    "denominatorException": "Only documented full closures before revealing signals",
+    "systematicSeasonalLossAllowed": false,
+    "candidateStrictBefore1100Bogota": {
+      "M1": 539,
+      "M5": 107,
+      "fromBogota": "02:00"
+    },
+    "context": {
+      "asiaH1": 9,
+      "londonH1": 6,
+      "h4Hours": 40,
+      "h4Slots": 10,
+      "controlRequirement": "Prove +3 equivalence over full effective prefix or ND"
+    },
+    "management": "First missing M1 or local midnight, unresolved positions censored"
+  },
+  "guardsGiB": {
+    "order": [
+      "disk",
+      "physicalAvailable",
+      "commitHeadroom"
+    ],
+    "inventoryStart": [
+      16,
+      3.5,
+      6.5
+    ],
+    "continuous": [
+      10,
+      3,
+      6
+    ],
+    "inventoryReserveExcludingTicks": 6,
+    "maxIncrementalPrivateMiB": 512
+  },
+  "batchPrerequisites": [
+    "Qualify source and all 18 probes, including four 2020 dates",
+    "Prove usage, retention and custody, calendar, costs scope and historical specifications",
+    "Review exposure and freeze boundaries and side before signals",
+    "Pin operator, reader, new destination and signed permissions",
+    "Verify reserves before each shard, including two compressed copies if applicable",
+    "Separate signed approval before full inventory"
+  ],
+  "exclusions": [
+    "Validation",
+    "HeldOut",
+    "EconomicBacktest",
+    "BrokerExecution",
+    "CanonicalAdmission",
+    "Deployment",
+    "LiveAccount",
+    "PublicPriceRedistribution"
+  ]
+}
