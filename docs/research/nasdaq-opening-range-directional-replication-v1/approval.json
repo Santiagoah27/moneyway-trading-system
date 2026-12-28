@@ -1,0 +1,20 @@
+{
+  "proposal": "NQ-OPENING-RANGE-DIRECTIONAL-REPLICATION-V1",
+  "version": "1.0.0",
+  "status": "PendingOwnerApproval",
+  "base": "fdd9df948c296323af8ab9d702c28d3c3343d072",
+  "sha256Utf8LF": {
+    "README.md": "ab24a39886dc10c3e19a47ca27da74aa054429117c8a12eaf1582aae177d483a",
+    "plan.json": "53f4bb783e8ac2b2fc9646788834b0d3bd5f3dcd1bd0d80556967f7c6f28690f"
+  },
+  "requiresBeforeAccess": [
+    "explicitOwnerApprovalOfEstimationScope",
+    "independentExposureClearance",
+    "verifiedReaderAndEvaluatorRelease",
+    "providerAndResourceGuards"
+  ],
+  "maxLogicalCalls": 286,
+  "accessGranted": false,
+  "validationOrHeldOut": false,
+  "brokerExecution": false
+}
