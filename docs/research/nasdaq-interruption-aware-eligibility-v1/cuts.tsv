@@ -1,0 +1,7 @@
+dayBogota	side	through	fourthKnown	extremeCloses	pullbackKnown	freezeKnown	state	establishedAt
+2018-12-05	BID	09:30	-	-	-	-	StructurePending	-
+2018-12-05	ASK	09:30	-	-	-	-	StructurePending	-
+2020-01-02	BID	10:24	10:00	09:20,09:30,09:45,09:55	10:01	10:04	TerminalReclaimInterrupted	10:06
+2020-01-02	ASK	10:24	10:00	09:20,09:35,09:45,09:55	10:01	10:04	TerminalReclaimInterrupted	10:06
+2021-03-29	BID	09:12	-	-	-	-	StructurePending	-
+2021-03-29	ASK	09:12	-	-	-	-	StructurePending	-

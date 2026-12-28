@@ -1,0 +1,95 @@
+{
+  "id": "NQ-INTERRUPTION-AWARE-STRATEGIC-ELIGIBILITY-V1",
+  "version": "1.0.0",
+  "base": "abc8c58f3838182227529832471074bdfee09325",
+  "dateBogota": "2026-12-28",
+  "timezone": "America/Bogota",
+  "strategy": "EXP-NQ-STRUCTURAL-RESUMPTION-V1",
+  "instrument": "USATECH.IDX/USD",
+  "source": "Private JForex Demo M1 Bid/Ask archive C2-C4",
+  "custodyIndexSha256": "0d32328020ffd2aa9c04fdcbbc6993f6ef70b392e354b47fff64082fb3fc928b",
+  "calendarSha256Utf8Lf": "56a5ebce37a7ee1fae84a601f242767d83d596784d7dc5120c71c17ae0ea8016",
+  "scope": "Exploratory Development only",
+  "formalVerdict": "NO_GO",
+  "thresholdPctGlobalAndPerCycle": 95,
+  "excludedSessions": 0,
+  "coverage": {
+    "All": {
+      "eligible": 738,
+      "days": 782,
+      "minimum": 743
+    },
+    "C2": {
+      "eligible": 247,
+      "days": 260,
+      "minimum": 247
+    },
+    "C3": {
+      "eligible": 237,
+      "days": 261,
+      "minimum": 248
+    },
+    "C4": {
+      "eligible": 254,
+      "days": 261,
+      "minimum": 248
+    }
+  },
+  "affected": {
+    "count": 44,
+    "emptyPrefix": 8,
+    "partialFormationBroken": 33,
+    "windowInterrupted": 3,
+    "unresolvedDecisions": 43,
+    "priorTerminalNoTrade": [
+      "2020-01-02"
+    ],
+    "evidencedPreGapPositions": 0
+  },
+  "outcomesAssessed": false,
+  "actualCensoredCount": null,
+  "backtestsRun": 0,
+  "newPriceQueries": 0,
+  "validationOrHeldOutAccessed": false,
+  "nextDecision": {
+    "status": "PendingExplicitOwnerApproval",
+    "scope": "Implement, validate and run one descriptive gross assessment only, plus identical integrity repeat per exploration.md",
+    "proposedReference": "BID",
+    "observedDataOnly": true,
+    "controls": "ND until authorized and equivalence established",
+    "parameterSearches": 0,
+    "formalGateOverridden": false,
+    "independentValidationEligible": false
+  },
+  "validations": {
+    "unitTestsPassed": 8,
+    "archiveRows": 3154680,
+    "checkedBlocks": 61,
+    "priorMasksReproduced": 782,
+    "truncatedCutsBySide": 219,
+    "decimalCrossCheck": true
+  },
+  "inputSha256Utf8Lf": {
+    "docs/research/nasdaq-strategic-discovery-v1/README.md": "220e1f0802d690feb3017b484e231115acb8d4875434251809547903e8800a30",
+    "docs/research/nasdaq-strategic-discovery-v2/README.md": "51aa8bca67b03c3e53b47a0473c1447793e27fcb4b401ef16a81a748fe950e17",
+    "docs/research/nasdaq-raw-archive-v1/evaluation.md": "ea5d3b43b77ab1e79b6f8c3e62a4dd4564a3fb44cbfb8496c7efb5cd8142e4ef",
+    "docs/research/nasdaq-raw-archive-v1/execution.md": "38bfb406fcf5da2feb80b0870913dc9c3c74b852d5a17e824902f85ab296165a",
+    "docs/research/nasdaq-historical-data-semantic-contract-v1/README.md": "44567199299209a2d5314a091b93a4f9472bd601326a7648593959ae4d6f5304",
+    "docs/research/nasdaq-strategic-discovery-v2-results/coverage.tsv": "9613f84a588ad1ec69ffc6535e5acd45d20ac107e64b7d780163042964dbe57b",
+    "tools/market-data/jforex/custody.py": "1d9313ac06431a05ec31882145d863c6bff453c3244ef3088f5cb350290cec3e",
+    "tools/market-data/jforex/monitor.py": "8087aaae672557fa08f36c0cf758afcce1a7f74e5badeece33621f3587a4643f"
+  },
+  "codeSha256Utf8Lf": {
+    "tools/research/audit_nasdaq_interruption_eligibility.py": "82bbb41f21c84e863b45529e2d9311566376f78e15b3a76529bc84e5f17c2155",
+    "tests/tools/test_nasdaq_interruption_eligibility.py": "89a83c50a010dead8f90aa93552a8b53e19ed1147df6e81c11deef8afa7ec3a0"
+  },
+  "evidenceSha256Utf8Lf": {
+    "README.md": "841f7da63606d5b01baaafdea7a4124faae1196cc089a1e63d4416775be1d80c",
+    "exploration.md": "2795a5cc64b4a4278f1332b73af8d86fed19fdb44b25ec4a9150b8896450daaf",
+    "sessions.tsv": "f4db64cb449d62204fe1104d7bd1419e69e6c1a7f6a8317f3ee53f7fb37aa664",
+    "incidents.tsv": "19f84bbcd257883c18e340930b6f8ac0a03e2b2d388bb090f28e5ed9d15f4c64",
+    "cuts.tsv": "30fa54ae63c5e5e0a5910cfd19867f8327a8aeeea5a5a99a83c6ab44fab5d800",
+    "decisions.tsv": "24cbe0d1b939325e9ee3451d1a9abb3c6ab9fcaf7d1a280b7ece4da20f0e1402",
+    "summary.tsv": "8ab993db46d17c18dfc79f2a1ff73e8bc9d3a27daecec924e740af1bbe0040e9"
+  }
+}
