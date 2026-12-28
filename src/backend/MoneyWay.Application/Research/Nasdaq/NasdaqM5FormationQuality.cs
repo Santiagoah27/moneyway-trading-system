@@ -12,6 +12,9 @@ public sealed record FormationMark(string Key, DateTimeOffset Signal, string Sta
     string? Reconstructed, DateTimeOffset? Formed, DateTimeOffset? FirstReturn, string[] Exclusions,
     DateTimeOffset? LaterFormation, DateTimeOffset? LaterInversion, DateTimeOffset DiagnosticEnd);
 
+public sealed record RequiredFormationResult(QualityArm[] Exits, FormationRoute[] Routes,
+    QualitySignal[] Signals, ProtectionPath[] Persistence);
+
 public sealed record FormationComparison(NasdaqV5Run[] Controls, QualityArm[] Required,
     FormationRoute[] Routes, FormationMark[] Marks, QualitySignal[] Signals, ProtectionPath[] Persistence)
 {
@@ -38,11 +41,18 @@ public static class NasdaqM5FormationQuality
             frames.Add(frame);
             return frame;
         }, NasdaqIntegratedV5.Matrix(window).Where(c => c.PrincipalPair));
-        var report = control.Acquisition;
-        var input = report.Runs.Single(r => r.Objective == NasdaqV4Objective.B);
-        var prefixes = frames.ToArray();
-        var origins = new Dictionary<string, ScOriginBinding>();
         var branches = new Dictionary<string, NasdaqDownstreamBranch>();
+        var result = RunRequired(market, control.Acquisition, frames.ToArray(), branches, includeC2: false);
+        var marks = control.Runs.Single(x => x.Configuration.Target == QualityPolicy.B).Signals
+            .Select(i => Describe(i.Source, branches[i.Source.Key])).ToArray();
+        return new(control.Runs, result.Exits, result.Routes, marks, result.Signals, result.Persistence);
+    }
+
+    internal static RequiredFormationResult RunRequired(NasdaqV4Market market, NasdaqV4Report report,
+        NasdaqIntegratedPrefix[] prefixes, Dictionary<string, NasdaqDownstreamBranch> branches, bool includeC2)
+    {
+        var input = report.Runs.Single(r => r.Objective == NasdaqV4Objective.B);
+        var origins = new Dictionary<string, ScOriginBinding>();
         var trace = new List<FormationRoute>();
         var trails = new List<PersistenceTrail>();
         var routes = new List<NasdaqV4Route>();
@@ -58,13 +68,14 @@ public static class NasdaqM5FormationQuality
                 continue;
             }
             var path = Reconstruct(report, route, candidate, prefixes);
+            if (includeC2) path = NasdaqM5InversionCandle.Project(path, report.ExclusiveEndUtc);
             var branch = path.Branches.Single();
             branches.Add(route.Key, branch);
             var trigger = branch.Trigger;
             var sc = trigger.Kind == M5ConfirmationKind.StructuralChange
                 ? BindOrigin(report, candidate, prefixes[^1].Rows) : null;
             if (sc != null) origins.Add(route.Key, sc);
-            var decision = Follow(path, sc, report.ExclusiveEndUtc);
+            var decision = Follow(path, sc, report.ExclusiveEndUtc, includeC2);
             var updated = route with { Decision = decision, FirstBlocker = decision.Entry?.Geometry == null ? decision.State : null };
             routes.Add(updated);
             if (decision.State == "ActiveStructuralStopUnavailable")
@@ -86,12 +97,26 @@ public static class NasdaqM5FormationQuality
         var inventory = new PersistenceRun(PersistenceArm.C, ScOriginPolicy.B1, trails.ToArray(), empty, []);
         var clock = NasdaqProtectionTiming.Compare(market, paired, required, prefixes, origins, inventory)
             .Single(t => t.Timing == ProtectionPolicy.P1T1);
-        var (signals, arms) = NasdaqTargetLifecycle.Compare(market, paired, required, prefixes, origins, clock);
-        var exits = arms.Where(a => a.Policy is QualityPolicy.A or QualityPolicy.B).ToArray();
+        var selection = clock;
+        var recovered = includeC2 ? NasdaqM5InversionCandle.Recover(required, branches, clock) : [];
+        if (recovered.Count != 0)
+        {
+            // The frozen target selector otherwise rebuilds persistent branches with strict-only zones.
+            required = required with { Routes = routes.Select(r => recovered.GetValueOrDefault(r.Key, r)).ToArray() };
+            paired = paired with { Runs = [required] };
+            var remaining = inventory with { Trails = trails.Where(t => !recovered.ContainsKey(t.Key)).ToArray() };
+            selection = NasdaqProtectionTiming.Compare(market, paired, required, prefixes, origins, remaining)
+                .Single(t => t.Timing == ProtectionPolicy.P1T1);
+            if (selection.Slot.Reserved != clock.Slot.Reserved || !selection.Slot.Keys.SequenceEqual(clock.Slot.Keys))
+                throw new InvalidOperationException("Rebinding changed the first reservation.");
+        }
+        var (signals, arms) = NasdaqTargetLifecycle.Compare(market, paired, required, prefixes, origins, selection);
+        var sources = signals.Select(i => recovered.ContainsKey(i.Source.Key)
+            ? i.Source with { First = clock.Paths.Single(p => p.Key == i.Source.Key).First } : i.Source).ToArray();
+        var exits = arms.Where(a => a.Policy is QualityPolicy.A or QualityPolicy.B)
+            .Select(a => a.Key != null && recovered.ContainsKey(a.Key) ? a with { Persistent = true } : a).ToArray();
         NasdaqIntegratedV5.RequireSameEntry(exits[0].Slot, exits[1].Slot);
-        var marks = control.Runs.Single(x => x.Configuration.Target == QualityPolicy.B).Signals
-            .Select(i => Describe(i.Source, branches[i.Source.Key])).ToArray();
-        return new(control.Runs, exits, trace.ToArray(), marks, signals.Select(i => i.Source).ToArray(), clock.Paths);
+        return new(exits, trace.ToArray(), sources, clock.Paths);
     }
 
     private static NasdaqDownstreamReport Reconstruct(NasdaqV4Report report, NasdaqV4Route route,
@@ -142,12 +167,14 @@ public static class NasdaqM5FormationQuality
     }
 
     internal static NasdaqDownstreamCut Advance(DateOnly day, M5SequenceConfirmation trigger,
-        NasdaqDownstreamCut raw, string? selected, IReadOnlyList<Candle> minutes, DateTimeOffset end)
+        NasdaqDownstreamCut raw, string? selected, IReadOnlyList<Candle> minutes, DateTimeOffset end,
+        bool includeC2 = false)
     {
         var at = raw.AsOfUtc;
         var zone = raw.Continuation?.Formation;
         if (at >= end) return raw with { State = "ExclusiveWindowEnd", Scan = null };
-        if (zone != null && (zone.C1.OpenTimeUtc < trigger.ConfirmedAtUtc || zone.FormationUtc > at ||
+        if (zone != null && (zone.C1.OpenTimeUtc < trigger.ConfirmedAtUtc &&
+            !(includeC2 && NasdaqM5InversionCandle.Matches(trigger, zone)) || zone.FormationUtc > at ||
             zone.OriginalDirection != trigger.Direction || zone.Id == trigger.OriginZone?.Formation.Id))
             return raw with { State = "ContinuationEvidenceUnresolved", Scan = null };
         // Until C3 the only possible state changes are cancellation or data failure.
@@ -162,7 +189,8 @@ public static class NasdaqM5FormationQuality
         return NasdaqOptionalContinuation.Advance(anchor, trigger, raw, selected, minutes);
     }
 
-    private static ContinuationDecision Follow(NasdaqDownstreamReport path, ScOriginBinding? sc, DateTimeOffset end)
+    private static ContinuationDecision Follow(NasdaqDownstreamReport path, ScOriginBinding? sc, DateTimeOffset end,
+        bool includeC2)
     {
         var branch = path.Branches.Single();
         var cuts = new List<NasdaqDownstreamCut>();
@@ -173,7 +201,7 @@ public static class NasdaqM5FormationQuality
             if (raw.AsOfUtc != branch.Trigger.ConfirmedAtUtc.AddMinutes(cuts.Count))
                 throw new InvalidOperationException("Incomplete formation history.");
             minutes.AddRange(raw.Evidence.Where(r => r.Candle.Timeframe == One).Select(r => r.Candle));
-            var cut = Advance(path.Upstream.Day, branch.Trigger, raw, selected, minutes, end);
+            var cut = Advance(path.Upstream.Day, branch.Trigger, raw, selected, minutes, end, includeC2);
             selected ??= cut.Continuation?.Formation.Id;
             if (sc != null)
             {
