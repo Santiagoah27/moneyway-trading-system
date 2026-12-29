@@ -1,0 +1,35 @@
+{
+  "contextDates": 36,
+  "contextMinutes": 98,
+  "dateBogota": "2026-12-29",
+  "exception": "Only listed UTC intervals exempt from 2022-2025 blanket exclusion. ContextOnly supplies individual marks, never targets. Prior decisions and CoverageBlocked unchanged.",
+  "filter": "NO_FILTER",
+  "frame": "M1",
+  "instrument": "USATECH.IDX/USD",
+  "maxSequentialCalls": 852,
+  "model": "Ridge Full 2020 published fit, unchanged 2026 transfer policy. No refit.",
+  "origin": "4a5b1f47c830923ae9fb43376916b5fdf46a7e68",
+  "pairs": 426,
+  "purpose": "Exposed retrospective Development only. No release of P1, Validation, HeldOut or protected source intervals. No orders.",
+  "retries": 0,
+  "rowsPerSide": 126938,
+  "schema": "MoneyWay.Ridge.Extended.Scope.1",
+  "sessions": 328,
+  "sha256Utf8LF": {
+    "docs/research/nasdaq-conditional-expectation-v1/contract.md": "4483b5ba985ff1d5be8e50d04e31455b635ff8617af1a86137229aba6a09b32c",
+    "docs/research/nasdaq-conditional-expectation-v1/models.tsv": "6615f7e3a8dba60958674c9a3e76dacd629f38d54c8faefdb58adf6dff1d3fb4",
+    "docs/research/nasdaq-h-retro-04-custody-v1-exposure.json": "aaec3f387b3ff3efc69958e7ae3ed7f4c32cc1072e44807bae1f0da71d1135b6",
+    "docs/research/nasdaq-historical-clock-resolution-v1/membership.tsv": "b8c5280f3cbd3bb2dd80f764834892600bd1c569431e832b329f3db91ced840a",
+    "docs/research/nasdaq-ridge-extended-v1/eligibility.tsv": "eefc97e30379ff5006af6798ea899a167b1b392c9bbf8edb7ecacc795d3cdc64",
+    "docs/research/nasdaq-ridge-extended-v1/requests.tsv": "a172ce2270612fdcfe4d61a73454df557b8544ba2c94746b8342e535a42fe05c",
+    "docs/research/nasdaq-ridge-recent-2026/README.md": "3721f87092f556515f64b473df6465bea2c10bc9318f5fd4c789f0e37b13a38d",
+    "docs/research/nasdaq-strategic-discovery-v1/README.md": "220e1f0802d690feb3017b484e231115acb8d4875434251809547903e8800a30"
+  },
+  "sides": [
+    "BID",
+    "ASK"
+  ],
+  "source": "JForex4 Demo Local Run",
+  "status": "ProposedRequiresExplicitOwnerApproval",
+  "usd": 0
+}
