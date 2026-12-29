@@ -64,7 +64,7 @@ def quote(bid, ask, ts):
     return (*b[:4], a[0], a[3]) if b[4] and a[4] else None
 
 
-def quotes(early, days, guard):
+def quotes(early, days, guard, *, select=needed):
     """Validate the sealed chain. Decode only required M1s, even across block boundaries."""
     root, count = (FIRST, 102) if early else (audit.ARCHIVE, 61)
     done = c.read(root / "complete.json")
@@ -77,7 +77,7 @@ def quotes(early, days, guard):
     info = json.loads(done)
     previous = info["plan"]
     cursor = 1385735400000 if early else c.FIRST
-    requested = sorted(needed(days))
+    requested = sorted(select(days))
     result = {}
     for i in range(1, count+1):
         guard()
