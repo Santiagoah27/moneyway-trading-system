@@ -1,0 +1,41 @@
+{
+  "archive": "febb2d9a98367e3ab6a51b83368edf51795bc4a6edf16063d798fe8c5e553903",
+  "calls": 2028,
+  "checkSHA256": "1b9054dba9dbc3b8f5a28275842a8270e285d7856ed05a33f42b7e493d8218e1",
+  "code": {
+    "RidgeExtended.java": "3e2d71d19763c07d5a82c2d12e72f68aad243e4fbba61e32ae1bb1758a6bddd3",
+    "bind.py": "68f3230fee3a1e5097880a8ed62f6e5a905ebd7c01f4d2ac65721fc850e51927",
+    "custody.py": "bfb34d25966afa1b42f251f29fa7b6f28f717c2dd74017fbfe8d80e387d3d273",
+    "evaluate.py": "c23b741915ecb556a4160d56f87f0cc6d74916422b83798d35bbb3135fa515b2",
+    "fixed.py": "e4281f50d442411c8ba7df77691e953ba99bb1b4f9e30f492dc0815e36ca443c",
+    "launch.py": "9bbae56895ef60d7761bdce1e6aa1fdae29f68d224ac7d6b8ae377b7c6ed206d",
+    "prepare.py": "739dab15c85800ff948570cabff80b31c37f1ab14b06a1234860e65c6798782c",
+    "resources.py": "499f65d081202da73bad8fa4b27d4d86e673ab7d49c480f3716bcbb6fb5cdb90",
+    "verify.py": "d9426ca1e0f1e1c14b9af931c60cf1a911ef9736b198a63ba9ca47c7bc0dbe47"
+  },
+  "fixed": "e4281f50d442411c8ba7df77691e953ba99bb1b4f9e30f492dc0815e36ca443c",
+  "identicalLedgerSHA256": "b3c22497ac6fc6de713bcea241b155775f70b53b9764bfbf40ea8d8e028195c4",
+  "identicalSummarySHA256": "11c63e2d2e9c89392786071639630d819c95e3839d2183f01bcf7834b8ccb2ab",
+  "inputs": {
+    "amendment.md": "68e8ae3b2ca8df128894a26bd7f28cfba2e6583fafd189b5464bbe58d2f71ad4",
+    "eligibility.tsv": "0581ab6141c1ce013d95c0c869813490dbdb2b2e4e8f83a670e93fb88146793d",
+    "requests.tsv": "fda43911bd979962804d651bf31f814f5d5efeaa7541d48d1a985d58af6ea594"
+  },
+  "jfx": "245b590cef7a9e2522448a9e9ffd0c2326fef8d3fa52bd617c9dd6bb20ed4f0e",
+  "lastPair": "4505d1cdc88cde20891363d57118d8fe8d1acc6a5cc6c13c5ed4362e9b8c3f97",
+  "package": "e77ebbf28fc08db56dde1af032d5c559ec619b7828f617c59d3ff81cca4dcd83",
+  "pairs": 1014,
+  "payloadBytes": 47291975,
+  "payloadRows": 767452,
+  "periods": "f5232bc414860b8842d125be772aeb04465e5b3161cdb4cb014b36beb7aee576",
+  "plan": "47ef9e106c6efebbe89682739276f31135b17d8f20e8381cb2b60742ae7b3189",
+  "readerElapsedSeconds": 956.014,
+  "research": "Retrospective Development only. Ridge V1 CoverageBlocked.",
+  "resourceExtremaBytes": [
+    19749048320,
+    4437225472,
+    10283282432,
+    950628352
+  ],
+  "validMinutePairs": 383554
+}
