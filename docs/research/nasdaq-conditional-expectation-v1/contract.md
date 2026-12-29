@@ -1,0 +1,36 @@
+# Nasdaq Conditional Economic Expectation Discovery V1
+
+Congelación previa sobre 4c7fbb4829b198aa8f50c88f2d44ff05b31c4fe5. Santiago autoriza una sola evaluación y su reproducción. EXP-NQ-CONDITIONAL-EXPECTATION-V1, candidate experimental MoneyWay 1.0, sin reglas del mentor ni integración. Predicción primaria única. ¿El contexto de seis variables mejora la expectativa bilateral por sesión frente al sesgo medio y al contexto inmediato, supera los controles de exposición y deja saldo positivo bajo fricción adicional? Ningún brazo alternativo podrá promoverse.
+
+## Reloj y observaciones
+
+Solo USATECH.IDX/USD JForex Development expuesto. Mismos 163 pares, sellos, calendarios, recuperación 67, controles de actividad, suspensiones MWCB y DST del [contrato previo](../nasdaq-closing-pressure-v1/contract.md). 2.087 fechas nominales, 2.014 abiertas. M1 por apertura UTC, cierre disponible al completar el minuto. Exigir OHLC coherente, sin cruce y actividad bilateral positiva para cada marca usada. Cero actividad indeterminada. No rellenar. Calendario ET 09:30 a 16:00 o 13:00. Las cinco sesiones previas son las cinco aperturas de contado consecutivas del archivo combinado en orden de calendario, incluso al cambiar de ciclo o custodia. No sustituir fechas problemáticas. Sin contexto exterior a los ocho ciclos.
+
+Cada precio M es el promedio de Bid y Ask del mismo extremo. O apertura de 09:30, C último cierre M1 regular, T cierre de 09:59 conocido a las 10:00. R(a,b) = 10000 × ln(b/a). RV es raíz de suma de cuadrados de R entre marcas sucesivas. Sin anualizar. En orden, a las 10:00 del día t:
+
+1. Retorno anterior R(O[t−1], C[t−1]).
+2. Cuatro sesiones precedentes R(O[t−5], C[t−2]), incluidos los tres intervalos nocturnos internos. Solo requiere esos extremos.
+3. RV anterior desde O hasta C, marcas a cada hora entera ET desde 10:00 hasta cierre inclusive. Rejilla gruesa fija para el régimen diario, incluye el primer tramo de media hora, evita exigir todos los minutos del día previo.
+4. Gap R(C[t−1], O[t]).
+5. Retorno inicial R(O[t], T[t]).
+6. RV de apertura desde O hasta T con los 30 cierres M1, escala corta para la información inmediata.
+
+Sin marca requerida no hay predicción. La primera semana sin historia conserva sus ausencias. Una observación diaria. Entrada proxy al Open de 10:01 tras un minuto de espera y salida al Close de 15:59 o 12:59. E y F son medios de esos extremos. Y = 10000 × (F−E)/E. Coste bilateral realizado K = 5000 × (spread de entrada + spread de salida)/E. BUY Ask a Bid, SELL Bid a Ask, misma escala. No se acredita simultaneidad intraminuto, acceso exacto, tarifas, latencia ni transferencia a OANDA. Excursiones sobre medios de cierres M1 desde entrada hasta salida, con cero incluido, solo si toda esa trayectoria es válida. Un hueco interior conserva extremos. Sin entrada o salida, etiqueta N/D. No excluir al decidir por un hecho posterior.
+
+## Ajuste y política
+
+Tres ciclos iniciales diciembre de 2013 a noviembre de 2016. Entrenar una vez al comenzar diciembre para cada ciclo de 2016–17 a 2020–21, usando exclusivamente todos los ciclos completos anteriores, filas con las seis entradas y etiqueta conocidas, incluso si se habrían abstenido. Sin actualización dentro del ciclo. Normalizar por media y desviación poblacional de cada columna de entrenamiento, escala 1 para constante. Minimizar media de errores cuadrados de Y más suma de cuadrados de pendientes estandarizadas. Intercepto libre = media de Y. λ = 1 fijo en pérdida media, referencia de reducción a la mitad para columnas ortogonales unitarias. Sin selección, interacciones, recortes ni ajuste económico.
+
+Spread en pb = 10000 × (Ask−Bid)/M. Aproximar coste esperado por media entre spread observado en T (proxy próximo a entrada) y media de spreads finales en el entrenamiento, agrupando cierres cortos y normales por escasez de cortos. No entra en el pronóstico bruto. BUY si pronóstico > coste previsto + 2 pb, SELL si < −coste previsto − 2 pb, resto abstención. El margen es solo decisión. Resultado modelado = lado × Y − K, con escenarios adicionales de 1 y 2 pb por exposición, sin volver a seleccionar. Abstención demostrada cero por sesión. Conservar separadamente pronóstico firmado, ventaja prevista por exposición y resultado.
+
+Controles sobre la misma disponibilidad inicial y reloj. InterceptOnly usa solo la media de entrenamiento. Reduced usa Ridge sobre 4–6. Misma política de costes y abstención en ambos. AlwaysBuy se expone siempre que hay contexto. Mix conserva exactamente las fechas expuestas por Full y pondera resultados BUY/SELL según la fracción BUY entre sus resueltas de cada ciclo, sin información direccional diaria. Referencia retrospectiva descriptiva. Diferencias por sesión sobre intersección conocida de cada pareja, incluidas abstenciones a cero. Sin seleccionar candidatos entre controles.
+
+## Suficiencia, incertidumbre y decisión
+
+Inventario de entradas y etiquetas en los ocho ciclos, sin imputación. Exigir al menos 95 % de filas entrenables sobre abiertas en cada entrenamiento acumulado. Evaluación solo en las 1.258 abiertas posteriores. Exigir cobertura económica de Full (resueltas más abstenciones / abiertas) ≥95 % global y en cada ciclo evaluado. Resolución ≥90 % de señales activas, ≥60 resueltas y ≥30 bloques disjuntos informativos de cinco fechas nominales desde inicio de cada ciclo. Reportar siempre criterios fallidos, faltantes y sesgo potencial. Integridad fallida detiene. Insuficiencia de datos bloquea promoción y deja agregados descriptivos.
+
+Remuestreo conjunto, 4.999 réplicas por longitud 5 y 10 de bloques móviles de fechas nominales, dentro de cada ciclo, sin circularidad, truncados, semilla PCG64 20261203 reiniciada por longitud. Reponderar filas completas, conservar sus retardos causales originales. Reajustar en cada réplica las cinco normalizaciones, coeficientes, costes, decisiones y mezclas con las mismas fronteras, sin releer precios. Límites básicos unilaterales separados al 95 % = 2θ menos percentiles 95 y 5 lineales. MDE orientativo 80 % = 2,486475 × EE. No modela regímenes inéditos ni repara selección histórica. Réplicas indefinidas impiden apoyo.
+
+Intersección al 5 % sin escoger entre contrastes. Exigir límites inferiores positivos en ambas longitudes para Full por sesión base y +2 pb y sus cuatro incrementos base. Además, PF >1, media por exposición positiva, ambas mitades de 30 meses positivas, mediana positiva de meses completos con exposición, suma positiva retirando mejor operación y mejor mes por separado, primer empate cronológico. Mostrar ciclos, archivos, exclusión individual de ciclos, concentración, DD aditivo y MAE. Vetos económicos o de estabilidad cierran la especificación aunque la inferencia sea inconclusa. Dos superiores no positivos en un contraste contradicen su signo. Resto inconcluso salvo apoyo exploratorio conjunto. Sin piso de negocio ratificado ni evidencia neta. [Mandato](../nasdaq-economic-feasibility-v1/README.md) vigente. Ninguna apertura de reservas.
+
+USD 0. Un hilo, 30 minutos de cómputo máximo, <250 MiB de artefactos y guardas continuas 10/3/6 GiB libres de disco/RAM/margen. Registro privado por fecha y vínculo a cada ajuste. Publicación solo agregada tras reproducción idéntica.
