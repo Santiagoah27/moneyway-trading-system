@@ -7,19 +7,33 @@ from pipeline import OLD, ST, ROOT, BOX, V2, STOP, c, m, g, Chain, Masks, check,
 PIN = "d50154ab55efe1c1430d277a8fc1c6e940d37ae1d8b39b3a99c8f298eed8b420"
 
 
-EXPIRED = "51c8469be09c588afc28579996ebf834"
+FIRST = "51c8469be09c588afc28579996ebf834"
+EXPIRED = "af26c5bdf2fd52c9044d3833296691bc"
 PARKED = ST/(EXPIRED+".expired.json")
 
 
 def expired(ticket, ready):
+    check(digest(read(ticket)) == "92a876a3d22e14e4e5f91ba5b3372f7bfc1b9812573a43ccf19476de531991c2"
+          and digest(read(ready)) == "7a9fc37b5a35f4a07a68ce9ea23e3d672f5b3991f7fd21548057d8cd65683fb8"
+          and digest(read(ST/(EXPIRED+".usage"))) ==
+          "0341e7c0e2351bcf28e5becc685f6f4550c6f87820b335838cfb29fd45f25a11", "Second ticket drift")
+    unused(EXPIRED, ticket, ready)
+
+
+def first_expiry():
+    ticket, ready = ST/(FIRST+".expired.json"), BOX/(EXPIRED+".prior")
     check(digest(read(ticket)) == "34ebbef0a456936e5a5e0442a83120a8ecd1674be54b8a26aafec72f7bd17340"
           and digest(read(ready)) == "ebdf59522924537537a0acec33487852d8bd533c37b6a4b7f5e6363c98ff5ff9"
-          and digest(read(ST/(EXPIRED+".usage"))) ==
+          and digest(read(ST/(FIRST+".usage"))) ==
           "99b42e8c06272b87e0a4c690f3478f343b9d768e92b1a78c6e582341aede7ac0", "Ticket drift")
-    halt = BOX/(EXPIRED+".halt")
+    unused(FIRST, ticket, ready)
+
+
+def unused(run, ticket, ready):
+    halt = BOX/(run+".halt")
     check(read(halt) == b"" and halt.stat().st_mtime_ns//1000000 >=
           json.loads(read(ticket))["atMs"]+1200000 and
-          {p.suffix for p in BOX.glob(EXPIRED+".*")} == {".halt", ".prior"}
+          {p.name for p in BOX.glob(run+".*")} == {run+".halt", run+".prior"}
           and c.now()-ready.stat().st_mtime_ns//1000000 >= 2500, "Attempt or active monitor")
 
 
@@ -31,8 +45,9 @@ def audit(park=False):
         check(digest(read(ST/name)) == h, "Frozen file")
     old = json.loads(read(OLD/"quarantine/1.grant"))["run"]
     prior = json.loads(read(OLD/"blocked-attempt.json"))
+    first_expiry()
     for name, h in prior["markers"].items():
-        check(digest(read(BOX/(EXPIRED+".prior" if name == "ready" else name))) == h, "Old marker")
+        check(digest(read(BOX/(FIRST+".prior" if name == "ready" else name))) == h, "Old marker")
     for name, h in prior["records"].items():
         check(digest(read(OLD/name)) == h, "Old record")
     if park or not (ST/"armed.json").exists():
