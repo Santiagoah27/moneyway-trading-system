@@ -1,0 +1,21 @@
+# Recuperación histórica V1 · contrato técnico anterior a los envíos
+
+28/12/2026. Autorización del propietario en Independent Historical Replication Recovery V1. Base 79fcdc1a03b7cb245a7b563b5402c7e315bd4085. Se conserva la [réplica cerrada por datos](../nasdaq-opening-range-directional-replication-v1-execution/README.md) y su diario, sin rearmar su lector. La nueva calificación carece de permiso económico.
+
+## Diagnóstico anterior
+
+El registro de JForex4 del 28/12 ahora contiene 19 cargas de segmentos diarios y a las 19:23:49,269 Bogotá informa «No bars loaded» para USATECH.IDX/USD M1 Bid NO_FILTER, 30/11/2011 14:30 a 18/12/2011 14:29 UTC inclusivo. La primera llamada había pasado control de identidad, plazo y modo. El parcial se crea después del retorno de getBars. En el lector original una lista vacía hace fallar el control final de extensión y un nulo falla el control anterior al recorrido. Ambos generan IOException genérica y parcial vacío. El artefacto no distingue esas ramas. No se deduce una fecha inicial de retención, un problema de permisos ni una caída general de la existencia de 19 ficheros vacíos.
+
+## Preselección y límites
+
+Usar exclusivamente JForex4 Demo Local Run, sin Full Access. Instrumento y API históricos originales. La [API](https://www.dukascopy.com/client/javadoc3/com/dukascopy/api/IDataService.html) permite pedir la primera vela M1 del instrumento una vez. Long.MAX_VALUE indica que el servicio no informa de una vela existente. Es un metadato sin distinción de lado. La [consulta de barras](https://www.dukascopy.com/client/javadoc3/com/dukascopy/api/IHistory.html) usa ambas aperturas límite inclusivas. Se conservan NO_FILTER y M1 por cada lado.
+
+Cuatro fechas por ciclo, segundo miércoles de diciembre, marzo, junio y septiembre. Cuatro controles, 01/12/2011 para el extremo inicial, 21/12/2011 fuera del bloque fallido, 10/07/2018 como positivo previo y 30/11/2018 como extremo final. Cada intervalo cubre 09:30 ET del precedente de contado a 15:59 ET del día objetivo. Son 32 intervalos disjuntos de 1.830 minutos, 64 envíos de barras y una lectura de metadatos. Sin reintentos. El control inicial y diciembre de 2011 vuelven a tocar solo subintervalos del Bid fallido para contrastar con Ask y con periodos externos a la caché. Registrar el estado previo de caché por día y lado sin abrir archivos de precio ni borrar nada. La caché automática del proveedor permanece bajo su gestión.
+
+Un permiso por envío, cadena de huellas y comprobación del JFX. Guardas 16/3,5/6,5 GiB iniciales y 10/3/6 GiB continuos (disco, RAM y margen de compromiso), crecimiento privado máximo de 512 MiB. El canal nuevo conserva solo indicadores técnicos. Diferenciar nulo, vacío, tiempo fuera de cuadrícula, desorden o duplicado, ausencia, volumen cero, flat con actividad, actividad no plana, cruce, OHLCV inválido y fallo de API o de escritura. No conservar precios en la estación. Los errores de API, modo, monitor e integridad detienen el flujo. Una respuesta de disponibilidad vacía se registra y permite continuar la preselección.
+
+## Interpretación y alternativa
+
+Exigir bilateralidad, cuadrícula y actividad en las 30 aperturas M1 de hoy y del precedente y en el último minuto de contado. Una interrupción interior no invalida automáticamente los extremos. Clasificar los intervalos sin evidencia como desconocidos. La ausencia de barras en la caché no acredita por sí sola la ausencia en servidor. No extrapolar observaciones trimestrales al 95 %.
+
+Describir el sufijo de sondas consecutivas compatibles hasta noviembre de 2018. Si el extremo temprano resulta incompatible, considerar la mayor cola de ciclos completos diciembre–noviembre con sus controles compatibles, respetando el inicio declarado y el contexto previo. Si hay fallos aislados dentro de la cola, informar su efecto sobre la holgura sin borrar fechas ni asumir pérdidas en todo el periodo. Una cola solo es candidata. Recalcular potencia de planificación central y prudente del [paquete original](../nasdaq-opening-range-directional-replication-v1/README.md) por fechas de contado. Ninguna modificación de población o evaluación sin enmienda. No acceder a Validation, HeldOut ni al histórico económico expuesto.

@@ -1,0 +1,90 @@
+    private String phase = "MODE";
+    private double[][] bids;
+
+    // A missing minute remains zero. Only per-minute technical flags leave memory.
+    private String inspect(List<IBar> rows, boolean ask, long from, int slots) {
+        if (!ask) bids = new double[slots][];
+        if (rows == null) return "NULL";
+        if (rows.isEmpty()) return "EMPTY";
+        char[] mask = new char[slots];
+        java.util.Arrays.fill(mask, '0');
+        long previous = from - MINUTE;
+        for (IBar bar : rows) {
+            long t = bar.getTime();
+            if (t < from || t >= from + slots*MINUTE || t % MINUTE != 0) return "BAD_TIME";
+            if (t <= previous) return "BAD_ORDER";
+            previous = t;
+            int k = (int)((t-from)/MINUTE);
+            double o = bar.getOpen(), h = bar.getHigh(), l = bar.getLow();
+            double c = bar.getClose(), v = bar.getVolume();
+            if (!Double.isFinite(h) || !Double.isFinite(v) || v < 0 || !(l > 0 &&
+                    l <= Math.min(o,c) && h >= Math.max(o,c)) || (v == 0 && h != l)) {
+                mask[k] = '5';
+                continue;
+            }
+            mask[k] = v == 0 ? '1' : (h == l ? '2' : '3');
+            double[] p = {o,h,l,c};
+            if (!ask) bids[k] = p;
+            else if (bids[k] != null) {
+                for (int j = 0; j < 4; j++) if (bids[k][j] > p[j]) mask[k] = '4';
+            }
+        }
+        return new String(mask);
+    }
+
+    private void acquire(IContext c) throws Exception {
+        local(c);
+        Instrument symbol = Instrument.fromString(SYMBOL);
+        check(symbol != null && SYMBOL.equals(symbol.toString()));
+        dir = new File(c.getFilesDir(), "NQCheck_@SHORT@");
+        phase = "TICKET";
+        fresh(marker("ready"));
+        String[] ticket = read("ready").split(" ");
+        check(ticket.length == 3 && ticket[0].equals(PLAN) && ticket[1].matches("[0-9a-f]{32}") &&
+                ticket[2].equals("1") && !marker("1.sent").exists());
+        run = ticket[1];
+        long start = System.nanoTime();
+        save(run + ".start", PLAN + " 1");
+        IHistory history = c.getHistory();
+        for (seq = 1; seq <= 1 + RANGES.length*2; seq++) {
+            phase = "PERMIT";
+            boolean meta = seq == 1;
+            boolean ask = !meta && seq % 2 == 1;
+            int index = (seq-2)/2;
+            long first = meta ? 0 : RANGES[index][0];
+            long last = meta ? 0 : RANGES[index][1];
+            OfferSide side = ask ? OfferSide.ASK : OfferSide.BID;
+            String request = run + " " + PLAN + " " + seq + " " + first + " " + last + " " +
+                    (meta ? "FIRST_M1" : side.name());
+            local(c);
+            check(!marker(seq + ".sent").exists() && !marker(run + ".halt").exists());
+            save(run + "." + seq + ".request", request);
+            await(c, seq + ".ok", request);
+            check(System.nanoTime() - start < 600000000000L);
+            long sent = System.currentTimeMillis();
+            save(seq + ".sent", request + " " + sent);
+            local(c);
+            fresh(marker(seq + ".ok"));
+            check(!marker(run + ".halt").exists());
+            String result;
+            int count = 0;
+            if (meta) {
+                phase = "FIRST_M1";
+                result = Long.toString(c.getDataService().getTimeOfFirstCandle(symbol, Period.ONE_MIN));
+            } else {
+                phase = "GET_BARS";
+                List<IBar> rows = history.getBars(symbol, Period.ONE_MIN, side, Filter.NO_FILTER, first, last);
+                phase = "INSPECT";
+                count = rows == null ? -1 : rows.size();
+                result = inspect(rows, ask, first, (int)((last-first)/MINUTE+1));
+                if (ask) bids = null;
+            }
+            phase = "WRITE_METADATA";
+            save(seq + ".result", request + " " + sent + " " + System.currentTimeMillis() +
+                    " " + count + " " + result);
+            phase = "ACK";
+            await(c, seq + ".ack", run + " " + seq);
+        }
+        phase = "COMPLETE";
+        save(run + ".complete", PLAN);
+    }
