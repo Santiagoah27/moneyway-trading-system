@@ -1,4 +1,8 @@
-# Recuperación de cobertura V3 · punto de reanudación
+# Recuperación de cobertura V3
+
+**Cierre del 29/12/2026.** [Resultados y verificación de la réplica](results.md) · [Recuperación de la consulta 67](recovery-067.md). Adquisición y reproducción terminadas. El 95 % sobre sesiones abiertas se alcanzó globalmente y en los cinco ciclos. El indicio direccional positivo no se replicó. No repetir los lanzamientos.
+
+## Registro histórico del 28/12/2026 · instrucciones de reanudación ya agotadas
 
 **Pendiente de inicio manual en JForex4 Demo.** El monitor venció el 28/12/2026 a las 22:32:50 y a las 22:55:56 de Bogotá. Ninguna de las dos ventanas recibió un inicio admitido durante sus 1.200 segundos. La captura del lector a las 03:34:59 GMT del 29 de diciembre corresponde al intervalo entre ambas. Se verificaron y archivaron los dos tickets vencidos sin modificar el lector. No hubo permiso 8, consulta adicional, descarga duplicada ni evaluación económica. No se ha determinado la elegibilidad final.
 
