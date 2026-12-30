@@ -1,6 +1,12 @@
 # Project purpose
 
-MoneyWay Trading System será una plataforma supervisada y auditable para:
+MoneyWay Trading System es una plataforma supervisada, auditable y versionada de análisis y decisión económica. Su objetivo central es desarrollar una ventaja económica sostenible: seleccionar y gestionar oportunidades con expectativa favorable después de costes y riesgo controlado, no adivinar la siguiente vela, maximizar el acierto ni replicar al mentor como fin último.
+
+Aplicar el [mandato estratégico aceptado ADR 0034](docs/decisions/0034-adopt-economic-decision-system-mandate.md). El conocimiento del mentor se conserva como referencia auditada; las hipótesis estadísticas y de machine learning son candidatas diferenciadas. Toda nueva investigación relevante debe justificar su aporte económico, respetar causalidad, exposición de datos, riesgo, costes y comparadores. No prometer meses positivos ni forzar operaciones. Priorizar Nasdaq y los datos ya autorizados, con USD 0 de gasto adicional salvo aprobación explícita.
+
+Santiago decide y aprueba; ChatGPT aporta contraste estratégico y Codex evidencia del repositorio, revisión independiente e implementación. Mantener contexto compartido mediante documentación y checkpoints, cuestionar propuestas con evidencia y resolver discrepancias materiales con el propietario antes de ampliar el alcance. Este mandato no autoriza cambios operativos, datos protegidos ni nuevas reglas.
+
+La plataforma mantiene las siguientes capacidades:
 
 - Analizar las estrategias MoneyWay Forex y Nasdaq.
 - Evaluar reglas deterministas.

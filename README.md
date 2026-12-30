@@ -6,7 +6,9 @@ MoneyWay Trading System.
 
 ## Purpose
 
-Plataforma supervisada, auditable y versionada para analizar y evaluar las estrategias MoneyWay Forex y Nasdaq.
+Plataforma supervisada, auditable y versionada de análisis y decisión económica para investigar una ventaja sostenible después de costes y con riesgo controlado. El objetivo no es predecir cada movimiento ni copiar al mentor como fin último, sino aprender a seleccionar y gestionar oportunidades con evidencia causal. El conocimiento auditado de Nasdaq y Forex permanece separado; Nasdaq es el foco inmediato de investigación.
+
+Consultar el [mandato estratégico de MoneyWay — ADR 0034](docs/decisions/0034-adopt-economic-decision-system-mandate.md). Su aceptación no autoriza nuevas reglas operativas, acceso a datos protegidos, ejecución real ni promoción de modelos candidatos.
 
 ## Initial capabilities
 

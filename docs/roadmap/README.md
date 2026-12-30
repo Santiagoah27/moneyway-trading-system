@@ -1,5 +1,7 @@
 # Roadmap
 
+La dirección estratégica vigente se establece en el [ADR 0034 — MoneyWay Economic Decision System](../decisions/0034-adopt-economic-decision-system-mandate.md). El objetivo central de las nuevas investigaciones es descubrir y comprobar una ventaja económica sostenible, con prioridad inmediata en Nasdaq y reutilización de datos autorizados. El roadmap económico detallado y su primer batch permanecen pendientes de revisión conjunta y aprobación; esta actualización no promueve estrategias ni altera el estado de las fases existentes.
+
 Fases provisionales:
 
 1. Repository bootstrap.

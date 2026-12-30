@@ -54,6 +54,8 @@ Las decisiones reales se registran y enumeran a continuación.
 - [ADR 0031: Bound prospective research clock mapping](0031-bound-prospective-research-clock-mapping.md) — Status: `Implemented for research`.
 - [ADR 0032: Causal prospective research clock estimate](0032-causal-prospective-research-clock.md) — Status: `Implemented for research`.
 
+- [ADR 0034: Adopt the MoneyWay Economic Decision System mandate](0034-adopt-economic-decision-system-mandate.md) — Status: `Accepted` (strategic direction only; no operational or data-access authorization).
+
 ## Pending proposals
 
 - [ADR 0033 · Independent Nasdaq V4 evaluation under separate custody](0033-propose-isolated-nasdaq-independent-evaluation.md) — `Proposed`, 2026-12-22. Extending Development or trusting a caller-supplied digest would defeat the exposure boundary. The proposed independent reader requires a distinct reviewed grant. Until then only the technical Development control can run.
