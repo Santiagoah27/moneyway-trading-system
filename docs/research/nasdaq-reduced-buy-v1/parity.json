@@ -1,0 +1,147 @@
+{
+  "annual": {
+    "2013": {
+      "context": 228,
+      "labels": 228,
+      "nominal": 260,
+      "opened": 251
+    },
+    "2014": {
+      "context": 240,
+      "labels": 238,
+      "nominal": 261,
+      "opened": 252
+    },
+    "2015": {
+      "context": 250,
+      "labels": 249,
+      "nominal": 262,
+      "opened": 253
+    },
+    "2016": {
+      "abstain": 248,
+      "buy": 2,
+      "context": 250,
+      "formerSell": 0,
+      "labels": 249,
+      "nominal": 261,
+      "opened": 252,
+      "trainingLabels": 715
+    },
+    "2017": {
+      "abstain": 201,
+      "buy": 45,
+      "context": 246,
+      "formerSell": 3,
+      "labels": 245,
+      "nominal": 261,
+      "opened": 252,
+      "trainingLabels": 964
+    },
+    "2018": {
+      "abstain": 245,
+      "buy": 4,
+      "context": 249,
+      "formerSell": 6,
+      "labels": 249,
+      "nominal": 260,
+      "opened": 250,
+      "trainingLabels": 1209
+    },
+    "2019": {
+      "abstain": 236,
+      "buy": 9,
+      "context": 245,
+      "formerSell": 5,
+      "labels": 245,
+      "nominal": 261,
+      "opened": 252,
+      "trainingLabels": 1458
+    },
+    "2020": {
+      "abstain": 199,
+      "buy": 53,
+      "context": 252,
+      "formerSell": 16,
+      "labels": 252,
+      "nominal": 261,
+      "opened": 252,
+      "trainingLabels": 1703
+    },
+    "2021": {
+      "abstain": 121,
+      "buy": 102,
+      "context": 223,
+      "formerSell": 36,
+      "labels": 223,
+      "nominal": 261,
+      "opened": 252,
+      "trainingLabels": 1955
+    },
+    "2022": {
+      "abstain": 178,
+      "buy": 70,
+      "context": 248,
+      "formerSell": 17,
+      "labels": 247,
+      "nominal": 261,
+      "opened": 251,
+      "trainingLabels": 2178
+    },
+    "2023": {
+      "abstain": 197,
+      "buy": 52,
+      "context": 249,
+      "formerSell": 7,
+      "labels": 249,
+      "nominal": 261,
+      "opened": 251,
+      "trainingLabels": 2425
+    },
+    "2024": {
+      "abstain": 154,
+      "buy": 82,
+      "context": 236,
+      "formerSell": 6,
+      "labels": 235,
+      "nominal": 260,
+      "opened": 249,
+      "trainingLabels": 2674
+    },
+    "2025": {
+      "abstain": 57,
+      "buy": 31,
+      "context": 88,
+      "formerSell": 1,
+      "labels": 88,
+      "nominal": 261,
+      "opened": 251,
+      "trainingLabels": 2909
+    }
+  },
+  "candidate": "EXP-NQ-REDUCED-BUY-ONLY-202512-V1",
+  "checks": 2286,
+  "coverage": "CoverageBlocked",
+  "inferenceChain": "75f25283b132971bda28be1440536c24892c681a7eb253c3424c003ba0b75da2",
+  "maxResidual": {
+    "costBp": 7.118086120527778e-10,
+    "featureBp": 4.998952363166609e-10,
+    "forecastBp": 5.75578518180464e-09,
+    "normalized": 3.976086127011058e-11
+  },
+  "minimumDistanceBp": 0.0033881119999996656,
+  "mismatches": 0,
+  "missingRecent": {
+    "Inactive": 10,
+    "NotEvaluable": 17,
+    "ProtectedPrefix": 5,
+    "Unacquired": 178
+  },
+  "modelLF": "21ab31b1c58e4409010be7c921c8815c23e9eaf0e2b75bdfe6e59a7323dcac1d",
+  "publishedLF": {
+    "nasdaq-buy-participation-v1": "f4e0b6b3258c9dcecd41fef29f4991a79f58252a2ac3bc2c13f08da3de504ef1",
+    "nasdaq-conditional-expectation-v1": "c02461f3a889ef907f6474db6d5210befd482b029ee4989ed15abe49729d76ab",
+    "nasdaq-decision-focused-learning-v1": "f21f1bf59c03ab80ae4e9e80a4361cebf25e377b64b5a9e6849b1d5b17452316",
+    "nasdaq-ridge-annual-v2": "26780e28f6306ed239cbfe4287630995db7c54cb4f09d81734b58aabed2037df"
+  }
+}

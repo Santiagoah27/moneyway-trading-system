@@ -1,0 +1,23 @@
+{
+  "authority": "87930a51a843a7b25de4bb4df7f2ab6b9ceeeaaa",
+  "brokerOrders": false,
+  "candidate": "EXP-NQ-REDUCED-BUY-ONLY-202512-V1",
+  "demoAdmission": false,
+  "filesLF": {
+    "docs/research/nasdaq-reduced-buy-v1/README.md": "060b824086b449548705168772145f5e4d0ab8a05b81ea95587565999ef52206",
+    "docs/research/nasdaq-reduced-buy-v1/contract.md": "a031b9a65e570272f09ff44429db553385764e31e8ef8dd5db67d51da340d541",
+    "docs/research/nasdaq-reduced-buy-v1/model.json": "21ab31b1c58e4409010be7c921c8815c23e9eaf0e2b75bdfe6e59a7323dcac1d",
+    "docs/research/nasdaq-reduced-buy-v1/parity.json": "d6220143fabc500b6c405dfd17ba26d421fedbd1df3f171b56627f5370bf7d79",
+    "docs/research/nasdaq-reduced-buy-v1/prospective.md": "bf6c6fde713a3c5e054bd83a4566f3a3298d0b37a7abcdc296bf830d17f18377",
+    "tests/tools/test_nasdaq_reduced_buy.py": "8a3f500ad3d1cbff5c8649b1de4221a8ad6db9fcc1064b3e2abaf788bf0cc741",
+    "tools/research/reduced_buy_v1/inference.py": "05cdef053096c29f4b48c16b68302f25e47762ac9bcaaf787109415d742dd879",
+    "tools/research/reduced_buy_v1/parity.py": "509f7fd1111ed833e4c849c49b8b14727d685cf7dee4ad073f75e10d37bc9b4c",
+    "tools/research/reduced_buy_v1/proof.py": "580d37bcf29a2e1dd626e937ca5d02d305e8769754587c19b35df5e9a83826a4"
+  },
+  "modelCycle": 2025,
+  "prospectiveAuthorized": false,
+  "scope": "offline / synthetic and pre-admitted identity checks only",
+  "stage": "A",
+  "status": "CoverageBlocked",
+  "version": "1.0.0"
+}
