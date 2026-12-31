@@ -1,0 +1,99 @@
+import com.dukascopy.api.*;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+
+// Render for one approved day only. No subscription changes, credentials or order routing.
+public class ReducedShadow implements IStrategy {
+    private static final long O = @OPEN@L, M = 60000L, LAST = @LAST@L;
+    private static final long[] HISTORY = {@HISTORY@};
+    private static final String SYMBOL = "USATECH.IDX/USD";
+    private IContext context;
+    private File inbox;
+    private Instrument instrument;
+    private boolean active;
+
+    long now() { return System.currentTimeMillis(); }
+
+    private void check(boolean ok) throws IOException {
+        if (!ok) throw new IOException("Guard");
+    }
+
+    private void guard() throws IOException {
+        long t = now();
+        File permit = new File(inbox, "heartbeat");
+        check(context.getEngine().getType() == IEngine.Type.DEMO &&
+              context.getEngine().getRunMode() == IEngine.RunMode.LOCAL && !context.isStopped());
+        check(t >= O-30*M && t < LAST+2*M && permit.isFile() &&
+              t >= permit.lastModified() && t-permit.lastModified() < 2500 &&
+              !new File(inbox,"halt").exists());
+        check(context.getSubscribedInstruments().contains(instrument));
+    }
+
+    private void write(String name, String line) throws IOException {
+        File out = new File(inbox, name);
+        check(out.createNewFile());
+        try (FileOutputStream file = new FileOutputStream(out)) {
+            file.write((line + "\n").getBytes(StandardCharsets.US_ASCII));
+            file.getFD().sync();
+        }
+    }
+
+    private String values(IBar b) {
+        return b.getOpen()+","+b.getHigh()+","+b.getLow()+","+b.getClose()+","+b.getVolume();
+    }
+
+    private void stop() {
+        active = false;
+        context.stop();
+    }
+
+    public void onStart(IContext c) {
+        context = c;
+        try {
+            inbox = new File(c.getFilesDir(), "MWReduced-" + O);
+            instrument = Instrument.fromString(SYMBOL);
+            check(SYMBOL.equals(instrument.toString()) && now() < O);
+            guard();
+            write("start", SYMBOL);
+            for (long t : HISTORY) {
+                String stamps = "", prices = "";
+                for (OfferSide side : new OfferSide[]{OfferSide.BID, OfferSide.ASK}) {
+                    guard();
+                    check(now() < O);
+                    write(t+"."+side.name()+".request", Long.toString(now()));
+                    List<IBar> bars = c.getHistory().getBars(instrument, Period.ONE_MIN,
+                            side, Filter.NO_FILTER, 1, t, 0);
+                    long end = now();
+                    guard();
+                    check(end < O && bars.size() == 1 && bars.get(0).getTime() == t);
+                    stamps += ","+end;
+                    prices += ","+values(bars.get(0));
+                }
+                write(t+".pair", t+stamps+prices);
+            }
+            check(now() < O);
+            active = true;
+        } catch (Exception e) { stop(); }
+    }
+
+    public void onBar(Instrument i, Period p, IBar ask, IBar bid) {
+        if (!active || !instrument.equals(i) || !Period.ONE_MIN.equals(p)) return;
+        try {
+            guard();
+            long t = bid.getTime(), end = now();
+            check(t == ask.getTime() && (t-O)%M == 0);
+            if (t < O || (t >= O+30*M && t != O+31*M && t != LAST)) return;
+            check(t+M <= end && end < t+2*M);
+            write(t+".pair", t+","+end+","+end+","+values(bid)+","+values(ask));
+            if (t == LAST) stop();
+        } catch (Exception e) { stop(); }
+    }
+
+    public void onMessage(IMessage message) {
+        if (message.getType() == IMessage.Type.CONNECTION_STATUS) stop();
+    }
+    public void onTick(Instrument i, ITick tick) {}
+    public void onAccount(IAccount account) {}
+    public void onStop() { active = false; }
+}

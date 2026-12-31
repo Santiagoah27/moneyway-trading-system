@@ -20,3 +20,8 @@ docs/research/nasdaq-integrated-v4-independent-economics-v1-protocol.md text eol
 docs/research/nasdaq-reduced-buy-v1/* text eol=lf
 tools/research/reduced_buy_v1/*.py text eol=lf
 tests/tools/test_nasdaq_reduced_buy.py text eol=lf
+# Preserve the dormant shadow package and generated reader identities.
+docs/research/nasdaq-reduced-shadow-v1/* text eol=lf
+tools/research/reduced_shadow_v1/* text eol=lf
+tests/tools/test_reduced_shadow.py text eol=lf
+tests/tools/ReducedShadowOffline.java text eol=lf
